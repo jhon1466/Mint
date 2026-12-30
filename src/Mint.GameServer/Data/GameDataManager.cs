@@ -111,6 +111,7 @@ public sealed class GameDataManager
     public StoreTables Store { get; private init; } = new();
     public RacingTables Racing { get; private init; } = new();
     public CloneTables Clones { get; private init; } = new();
+    public VisionTables Vision { get; private init; } = new();
     public TeachTables Teach { get; private init; } = new();
     public CharacterKits Kits { get; private init; } = new();
     public StealTables Steals { get; private init; } = new();
@@ -243,6 +244,7 @@ public sealed class GameDataManager
             Store = StoreTables.Load(configDir),
             Racing = RacingTables.Load(configDir),
             Clones = CloneTables.Load(configDir),
+            Vision = VisionTables.Load(configDir),
             Teach = TeachTables.Load(configDir),
             Kits = CharacterKits.Load(configDir),
             Steals = StealTables.Load(configDir),
@@ -265,6 +267,7 @@ public sealed class GameDataManager
             DropGroups = LoadDropGroups(Path.Combine(configDir, "Drop", "Client")),
             DropSequences = LoadDropSequences(Path.Combine(configDir, "Drop", "DropSequenceDataTable.json")),
         };
+        manager.Vision.RegisterClones(manager.Clones);
         log?.Invoke($"game configs loaded from {configDir} ({totalTables} JSON tables: {teleports.Count} teleports, {manager.PlayableCharacters.Count} playable chars, {roleLevels.Count} role levels, {fogBlocks.Count} fog blocks, {functionIds.Count} functions, {prologueQuests.Count} unlock quests, {guideIds.Count} guides, {activityLayers.Count + localLayers.Count} data layers)");
         return manager;
     }

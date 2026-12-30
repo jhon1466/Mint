@@ -175,6 +175,8 @@ if (mode == "teach-check") // teach-check [official effects, grants and gauges j
 }
 if (mode == "home-check")
     return HomeCheck.Run(GameDataManager.Load(), Log) ? 0 : 1;
+if (mode == "vision-check") // anomalies: tables, completion, rewards, records, advanced and the red door
+    return await WorldServer.RunVisionCheckAsync(GameDataManager.Load(), Log) ? 0 : 1;
 if (mode == "craft-check")
     return CraftCheck.Run(GameDataManager.Load(), Log) ? 0 : 1;
 if (mode == "module-check") // module-check [official modules json]

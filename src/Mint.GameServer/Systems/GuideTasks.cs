@@ -22,7 +22,12 @@ internal static class GuideTasks
             "ActiveTeleport" => (player.Teleports ?? []).Count(t => t.Unlocked != 0 &&
                 t.PointId.StartsWith(task.Target == "Heterotopia" ? "WertheimerTower" : "MapTransfer", StringComparison.OrdinalIgnoreCase)),
             "SubQuest" => task.Quests.Count > 0 && task.Quests.All(q => QuestSystem.IsDone(player, q)) ? 1 : 0,
-            "CloneCompleted" => (int)Math.Min(task.Amount, CloneSystem.Won(player, task.Target, task.Quests)),
+            "CloneCompleted" => task.Target == "AdvVision"
+                ? (int)Math.Min(task.Amount, VisionSystem.AdvancedWon(data, player, task.Quests, task.CloneLevel > 0 ? task.CloneLevel : 1, DateTimeOffset.UtcNow))
+                : (int)Math.Min(task.Amount, CloneSystem.Won(player, task.Target, task.Quests)),
+            "VisionCompleted" => (int)Math.Min(task.Amount, task.VisionIds.Count > 0
+                ? task.VisionIds.Count(id => VisionSystem.IsCompleted(data, player, id, DateTimeOffset.UtcNow))
+                : VisionSystem.CompletedCount(data, player, DateTimeOffset.UtcNow)),
             "FinishedTrialTeach" => TeachSystem.Of(player).Finished.Count,
             "CityTycoonLevel" => TycoonSystem.Level(player),
             "AbyssCompleted" => AbyssSystem.Passed(player, task.Target, task.Level) ? task.Amount : 0,

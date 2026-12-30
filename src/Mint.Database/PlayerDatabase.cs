@@ -55,15 +55,31 @@ public sealed record PlayerProfile(
 /// <param name="Guides">Tutorials that already came up, finished or not (F-270).</param>
 /// <param name="Songs">Songs won with records (F-271).</param>
 /// <param name="LikedSongs">Songs of the radio marked by the player (F-271).</param>
+/// <param name="Visions">Anomalies, advanced anomalies, comments, rewards and souls (F-273).</param>
 public sealed record PlayerEvents(IReadOnlyList<int>? Levels = null, int Path = 0, int SignDays = 0, long SignDay = 0, int Signed = 0,
     IReadOnlyList<string>? Forks = null, IReadOnlyList<string>? Submitted = null, IReadOnlyList<int>? Chapters = null, PlayerPass? Pass = null,
     string? DiceSkin = null, IReadOnlyList<WornDecoration>? Decorations = null,
     IReadOnlyList<VehicleTuning>? Vehicles = null, PlayerTycoon? Tycoon = null, IReadOnlyList<PlayerStamina>? Staminas = null, PlayerTaxi? Taxi = null, PlayerOrders? Orders = null, PlayerFishing? Fishing = null,
     PlayerModuleLottery? Modules = null, PlayerHome? Home = null, PlayerMapView? MapView = null, PlayerNetFishing? NetFishing = null, PlayerStore? Store = null, PlayerRacing? Racing = null, PlayerClones? Clones = null, PlayerAbyss? Abyss = null,
-    IReadOnlyList<int>? Seen = null, PlayerTeach? Teach = null, IReadOnlyList<string>? Guides = null, IReadOnlyList<string>? Songs = null, IReadOnlyList<string>? LikedSongs = null)
+    IReadOnlyList<int>? Seen = null, PlayerTeach? Teach = null, IReadOnlyList<string>? Guides = null, IReadOnlyList<string>? Songs = null, IReadOnlyList<string>? LikedSongs = null,
+    PlayerVisions? Visions = null)
 {
     public static readonly PlayerEvents Empty = new();
 }
+
+/// <summary>A row of VisionDataRec: 1 locked, 2 waits for its day, 3 active, 4 completed.</summary>
+public sealed record PlayerVision(string Id, int State, long Ticks);
+/// <summary>A row of VisionCategoryDataRec: 1 without comment, 2 with a chosen comment.</summary>
+public sealed record PlayerVisionCategory(string Id, int State, int Comment, long Ticks);
+/// <summary>A row of VisionDifficultyAwardRec: 0 not reached, 1 can be taken, 2 taken.</summary>
+public sealed record PlayerVisionAward(string Id, int State);
+/// <summary>A row of AdvVisionDataRec: 1 locked, 2 can be tried, 3 not cleared, 4 cleared.</summary>
+public sealed record PlayerAdvVision(string Id, int State, int First, long Best, string Text);
+/// <summary>A soul left by a completed anomaly; it waits until the client asks for it.</summary>
+public sealed record PlayerVisionSoul(string Id, bool Claimed, long Ticks);
+/// <summary>Everything the anomaly system saves (F-273). Missing rows are worked out from the game tables.</summary>
+public sealed record PlayerVisions(IReadOnlyList<PlayerVision> Rows, IReadOnlyList<PlayerVisionCategory> Categories,
+    IReadOnlyList<PlayerVisionAward> Awards, IReadOnlyList<PlayerAdvVision> Advanced, IReadOnlyList<PlayerVisionSoul>? Souls = null);
 /// <summary>Lessons to try a character (F-263).</summary>
 /// <param name="Finished">Lessons finished at least once.</param>
 /// <param name="Claimed">Index of the last reward of the guide that was taken.</param>

@@ -11,16 +11,41 @@ namespace Mint.GameServer.Systems;
 internal static class ExplorationSystem
 {
     const int PlayerControllerChannel = 3, PlayerStateChannel = 4;
-    public const int ActivateTeleportFn = 161, SetCurrentTeleportFn = 172, UnlockChestFn = 183, InteractFn = 203, AddDropItemFn = 562;
+    public const int ActivateTeleportFn = 161, SetCurrentTeleportFn = 172, UnlockChestFn = 183, InteractFn = 203, AddDropItemFn = 562, ChestOpenedFn = 105, ChestUnlockedFn = 106;
     internal const int ConfirmInteractFn = 128, InteractFinishedFn = 135, CommonToClientFn = 257, RemoveStoneIconFn = 400;
     const int RoleExpFn = 352, ExploreTipFn = 376, StoneTakenType = 83;
     const int MonsterDropReason = 13, ChestReason = 16, OracleStoneReason = 54;
     /// <summary>drop_MapTransfer is not in the client tables: the official server gave 50 account experience and no items.</summary>
     const int MapTransferExp = 50;
 
-    /// <param name="unlockedChests">Chests that this session reported as unlocked (their guards are beaten).</param>
+    /// <summary>Mark in <see cref="PlayerProfile.Collected"/> of a chest whose guards were beaten and that is still closed.</summary>
+    internal const string UnlockedMark = "unlocked/";
+
+    public static bool IsUnlocked(PlayerProfile player, Collectible chest) =>
+        (player.Collected ?? []).Contains(UnlockedMark + chest.Id, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The client never unlocks a chest by itself: that code only runs on the server, once every guard is dead (F-288).
+    /// The record goes first and the notice after it, because the client reads the record when the notice arrives.
+    /// </summary>
+    public static Outcome? Unlock(PlayerProfile player, Collectible chest) =>
+        !chest.NeedUnlock || IsUnlocked(player, chest) || (player.Collected ?? []).Contains(chest.Id, StringComparer.OrdinalIgnoreCase) ? null
+            : new Outcome(player with { Collected = [.. player.Collected ?? [], UnlockedMark + chest.Id] }, $"{chest.Id} unlocked", []);
+
+    /// <summary>Client_NotifyTreasureBoxUnlock. The game checks no checksum when it is 0, as in the outer objects of its own paths.</summary>
+    public static Outgoing UnlockNotice(Collectible chest) => new ActorReply(PlayerControllerChannel, ChestUnlockedFn,
+        new ActorRef(0, [("/Game/Maps/Map_bigworld/XL_map_bigworld_test/_Generated_/" + chest.Cell, 0), ("XL_map_bigworld_test", 0), ("PersistentLevel", 0), (chest.Actor, 0)]),
+        (w, guid) => w.Object(guid));
+
+    /// <summary>
+    /// Client_NotifyTreasureBoxOpen: the chest plays its opening, loses its icon and dissolves. Without it, it stays there (E-55).
+    /// </summary>
+    static Outgoing[] OpenNotice(ActorRef? chest) =>
+        chest is null ? [] : [new ActorReply(PlayerControllerChannel, ChestOpenedFn, chest, (w, guid) => w.Object(guid))];
+
+    /// <param name="session">Ravens already taken in this session.</param>
     public static Outcome? Handle(GameDataManager data, PlayerProfile player, int channel, int function, RpcReader args,
-        ISet<string> unlockedChests, Random random)
+        ISet<string> session, Random random)
     {
         switch (channel, function)
         {
@@ -28,13 +53,6 @@ internal static class ExplorationSystem
                 return Outcome.Refuse("nothing to store"); // which teleport the player stands next to
             case (PlayerControllerChannel, ActivateTeleportFn):
                 return ActivateTeleport(data, player, args.Name());
-            case (PlayerControllerChannel, UnlockChestFn):
-            {
-                string actor = args.Actor();
-                if (!data.World.ByActor.TryGetValue(actor, out var chest)) return Outcome.Refuse($"unknown chest {actor}");
-                unlockedChests.Add(chest.Id);
-                return Outcome.Refuse($"{chest.Id} unlocked, waiting for the player to open it");
-            }
             case (PlayerControllerChannel, InteractFn):
             {
                 string actor = args.Actor();
@@ -42,10 +60,12 @@ internal static class ExplorationSystem
                 // The official server confirms every request; without the answer the client keeps waiting (F-190).
                 var confirm = new ControllerRpc(ConfirmInteractFn, _ => { });
                 Outgoing[] finished = args.Target is { } at ? [new ActorReply(PlayerControllerChannel, InteractFinishedFn, at, (w, guid) => w.Object(guid).Int32(option))] : [];
+                if (VisionSystem.PockmonOf(data, actor) is { } vision)
+                    return VisionSystem.Interact(data, player, vision, args.Target, option, [confirm, .. finished], DateTimeOffset.UtcNow, random);
                 if (data.World.ByActor.TryGetValue(actor, out var target))
-                    return target.Kind == "OracleStone" ? TakeStone(data, player, target, args.Target, unlockedChests, random, [.. finished, confirm])
-                        : Collect(data, player, target, unlockedChests, random, finished) is { Player: not null } opened ? opened
-                        : new Outcome(player, $"{target.Id} not opened: {Collect(data, player, target, unlockedChests, random, finished).Description}", [confirm]);
+                    return target.Kind == "OracleStone" ? TakeStone(data, player, target, args.Target, session, random, [.. finished, confirm])
+                        : Collect(data, player, target, random, [.. OpenNotice(args.Target), .. finished]) is { Player: not null } opened ? opened
+                        : new Outcome(player, $"{target.Id} not opened: {Collect(data, player, target, random, finished).Description}", [confirm]);
                 if (WorldFlagSystem.CouponOf(actor) is { } coupon)
                 {
                     var taken = WorldFlagSystem.Set(data, player, coupon, true, DateTimeOffset.UtcNow, random);
@@ -68,28 +88,28 @@ internal static class ExplorationSystem
         if (!session.Add("taken/" + stone.Id)) return new Outcome(player, $"{stone.Id} asked again", [finish[^1]]);
         Outgoing[] leave = [new StateRpc(RemoveStoneIconFn, w => w.Name(stone.Id)),
             .. actor is null ? (Outgoing[])[] : [new ActorReply(PlayerStateChannel, CommonToClientFn, actor, (w, guid) => w.HottaInts(StoneTakenType).Object(guid))], .. finish];
-        var given = Collect(data, player, stone, session, random, []);
+        var given = Collect(data, player, stone, random, []);
         return given.Player is null ? new Outcome(player, $"{given.Description}; it leaves", leave) // taken before Mint knew how to remove it
             : given with { Messages = [new StateRpc(ExploreTipFn, w => w.Name(stone.AreaId).Name("OracleStone")), .. leave, .. given.Messages] };
     }
 
-    static Outcome Collect(GameDataManager data, PlayerProfile player, Collectible target, ISet<string> unlockedChests, Random random, Outgoing[] finished)
+    static Outcome Collect(GameDataManager data, PlayerProfile player, Collectible target, Random random, Outgoing[] finished)
     {
         if ((player.Collected ?? []).Contains(target.Id, StringComparer.OrdinalIgnoreCase)) return Outcome.Refuse($"{target.Id} already collected");
-        if (target.NeedUnlock && !unlockedChests.Contains(target.Id)) return Outcome.Refuse($"{target.Id} is still locked");
+        if (target.NeedUnlock && !IsUnlocked(player, target)) return Outcome.Refuse($"{target.Id} is still locked");
         if (RewardSystem.Resolve(data, target.DropId, player.RoleLevel, data.WorldLevel(player.RoleLevel), random) is not { } rewards)
             return Outcome.Refuse($"{target.Id}: reward {target.DropId} is not in the game tables");
 
         bool stone = target.Kind == "OracleStone";
-        var after = RewardSystem.Apply(data, player, rewards) with { Collected = [.. player.Collected ?? [], target.Id] };
+        var after = RewardSystem.Apply(data, player, rewards) with { Collected = [.. (player.Collected ?? []).Where(c => !c.Equals(UnlockedMark + target.Id, StringComparison.OrdinalIgnoreCase)), target.Id] };
         var messages = new List<Outgoing>();
         if (!stone)
         {
-            messages.Add(new ControllerRpc(ConfirmInteractFn, _ => { }));
             messages.Add(new StateRpc(ExploreTipFn, w => w.Name(target.AreaId).Name("TreasureBox")));
         }
         AddRoleExp(data, messages, player, after);
-        messages.AddRange(finished);
+        messages.AddRange(finished); // official order: opened, finished, confirmed and then the items
+        if (!stone) messages.Add(new ControllerRpc(ConfirmInteractFn, _ => { }));
         ProgressionSystem.AddStacks(messages, player, after, stone ? OracleStoneReason : ChestReason, toast: true);
         return new Outcome(after, $"{target.Id} collected", messages);
     }

@@ -149,9 +149,12 @@ internal static class CloneSystem
         {
             case Enter:
             {
-                if (!data.Clones.Clones.TryGetValue(Word(0), out var clone)) return No($"{Word(0)} is not a dungeon for one player");
+                CloneInfo? clone;
+                if (!data.Clones.Clones.TryGetValue(Word(0), out clone) && !data.Vision.Dungeons.TryGetValue(Word(0), out clone))
+                    return No($"{Word(0)} is not a dungeon for one player");
                 if (clone.Nodes.FirstOrDefault(n => n.Level == Value(1)) is not { } node) return No($"{clone.Id} has no difficulty {Value(1)}");
-                if (Closed(data, player, clone) is { } why) return No(why);
+                string? closed = clone.Kind == "AdvVision" ? VisionSystem.AdvClosed(data, player, clone.Id, node.Level, now) : Closed(data, player, clone);
+                if (closed is { } why) return No(why);
                 var next = new Run(clone, node);
                 var inside = With(player, Of(player) with { Inside = clone.Id });
                 return (next, new Outcome(inside, $"into {clone.Id}, difficulty {node.Level}", [State(next), ToStart(next)]));
@@ -180,8 +183,11 @@ internal static class CloneSystem
     static Outcome Exit(GameDataManager data, PlayerProfile player, Run? run)
     {
         string id = run?.Clone.Id ?? Of(player).Inside;
-        if (id.Length == 0 || !data.Clones.Clones.TryGetValue(id, out var clone)) return Outcome.Refuse("the player is in no dungeon");
+        CloneInfo? clone;
+        if (id.Length == 0 || (!data.Clones.Clones.TryGetValue(id, out clone) && !data.Vision.Dungeons.TryGetValue(id, out clone)))
+            return Outcome.Refuse("the player is in no dungeon");
         var outside = With(player, Of(player) with { Inside = "" });
+        if (run is { Clone.Kind: "AdvVision", Step: not Step.Won }) outside = VisionSystem.Abandon(data, outside, run.Clone.Id, run.Node.Level, DateTimeOffset.UtcNow);
         var messages = new List<Outgoing> { State(null), Message(Left, Wrapper.Name(clone.Id), Wrapper.Enum(KindOf(clone))) };
         if (TutorialSystem.Transfer(data, clone.Exit, LoadingType) is { } way) messages.Add(way);
         return new Outcome(outside, $"out of {clone.Id}", messages);
@@ -192,7 +198,7 @@ internal static class CloneSystem
     {
         if (Of(player).Inside is not { Length: > 0 } id) return player;
         var outside = With(player, Of(player) with { Inside = "" });
-        return data.Clones.Clones.TryGetValue(id, out var clone) && data.World.Transfers.TryGetValue(clone.Exit, out var door)
+        return (data.Clones.Clones.TryGetValue(id, out var clone) || data.Vision.Dungeons.TryGetValue(id, out clone)) && data.World.Transfers.TryGetValue(clone.Exit, out var door)
             ? outside with { Map = door.Level.Equals(QuestSystem.BigWorld, StringComparison.OrdinalIgnoreCase) ? null : door.Level, Transform = door.Transform } : outside;
     }
 
@@ -247,11 +253,17 @@ internal static class CloneSystem
         run.Step = intime ? Step.Won : Step.Lost;
         double left = run.Ends - clock;
         var messages = new List<Outgoing> { Data(Result, run, role, enemies) };
-        if (!intime) return new Outcome(player, $"{run.Clone.Id}: too late", messages);
         var after = player;
-        if (!Of(player).Beaten.Contains(run.Clone.Id, StringComparer.OrdinalIgnoreCase))
+        if (run.Clone.Kind == "AdvVision")
         {
-            after = With(player, Of(player) with { Beaten = [.. Of(player).Beaten, run.Clone.Id] });
+            var advanced = VisionSystem.Advance(data, after, run.Clone.Id, run.Node.Level, intime, (long)Math.Max(0, (run.Node.Seconds - left) * 1000), DateTimeOffset.UtcNow);
+            if (advanced.Player is not null) after = advanced.Player;
+            messages.AddRange(advanced.Messages);
+        }
+        if (!intime) return new Outcome(after, $"{run.Clone.Id}: too late", messages);
+        if (!Of(after).Beaten.Contains(run.Clone.Id, StringComparer.OrdinalIgnoreCase))
+        {
+            after = With(after, Of(after) with { Beaten = [.. Of(after).Beaten, run.Clone.Id] });
             messages.Add(Beaten(after));
         }
         after = TycoonSystem.Add(TycoonSystem.Add(after, Wins + run.Clone.Kind), Wins + run.Clone.Id);
@@ -271,6 +283,12 @@ internal static class CloneSystem
     {
         if (run.Step != Step.Won || run.Paid) return Outcome.Refuse($"{run.Clone.Id}: {(run.Paid ? "the reward is taken" : "it is not beaten")}");
         var paid = Reward(data, player, run.Clone, run.Node, twice && run.Clone.Double, now, random);
+        if (run.Clone.Kind == "AdvVision")
+        {
+            if (paid.Player is null) return paid;
+            run.Paid = true;
+            return paid with { Messages = [.. paid.Messages, Data(Sync, run, role, data.Clones.Enemies.GetValueOrDefault(run.Group))] };
+        }
         if (ReferenceEquals(paid.Player, player) || paid.Player is null) return paid;
         run.Paid = true;
         return paid with { Messages = [.. paid.Messages, Data(Sync, run, role, data.Clones.Enemies.GetValueOrDefault(run.Group))] };
@@ -286,6 +304,7 @@ internal static class CloneSystem
 
     static Outcome Reward(GameDataManager data, PlayerProfile player, CloneInfo clone, CloneNode node, bool twice, DateTimeOffset now, Random random)
     {
+        if (clone.Kind == "AdvVision") return VisionSystem.AdvReward(data, player, clone.Id, node.Level, now, random);
         int limit = data.Clones.Weekly.GetValueOrDefault(clone.Kind), taken = Taken(player, clone.Kind, now);
         if (limit > 0 && taken >= limit) return new Outcome(player, $"{clone.Id}: {taken} of {limit} rewards this week", [Tip("ui_clone_weekly_award_receive_limit")]);
         int times = twice ? 2 : 1, cost = node.Stamina * times;

@@ -96,6 +96,13 @@ public sealed partial class WorldServer
                 await SendOutgoingAsync(session, [QuestSystem.Layer(layer, onlyLoaded ? QuestSystem.LayerUnloaded : QuestSystem.LayerInactive)], CancellationToken.None);
             return true;
         }
+        if (channel == 3 && function == ExplorationSystem.UnlockChestFn)
+        {
+            string actor = args.Actor();
+            if (data.World.ByActor.TryGetValue(actor, out var chest)) await UnlockChestAsync(session, chest);
+            else log($"[{session.Endpoint}] unknown chest {actor}");
+            return true;
+        }
         return await ApplyAsync(session, RpcNames.Describe(channel, function), player =>
             WorldFlagSystem.Handle(data, player, channel, function, args, DateTimeOffset.UtcNow, Random.Shared)
             ?? (channel == PlayerStateChannel
@@ -111,7 +118,7 @@ public sealed partial class WorldServer
             ?? MusicSystem.Handle(data, player, channel, function, args)
             ?? FallingSystem.Handle(data, player, channel, function, args, session.Position)
             ?? TutorialSystem.Handle(data, player, channel, function, args)
-            ?? ExplorationSystem.Handle(data, player, channel, function, args, session.UnlockedChests, Random.Shared)
+            ?? ExplorationSystem.Handle(data, player, channel, function, args, session.TakenStones, Random.Shared)
             ?? AchievementSystem.Handle(data, player, channel, function, args)
             ?? EventSystem.Handle(data, player, channel, function, args, DateTimeOffset.UtcNow, Random.Shared)
             ?? CityEventSystem.Handle(data, player, channel, function, args, session.ItemReady, Environment.TickCount64)
@@ -123,6 +130,7 @@ public sealed partial class WorldServer
             ?? RunRace(session, data, player, channel, function, args)
             ?? RunLesson(session, data, player, channel, function, args)
             ?? RunClone(session, data, player, channel, function, args)
+            ?? RunVision(session, data, player, channel, function, args)
             ?? RunAbyss(session, data, player, channel, function, args)
             ?? StoreSystem.Handle(data, player, channel, function, args, DateTimeOffset.UtcNow, Random.Shared)
             ?? Fish(session, data, player, channel, function, args)
@@ -197,6 +205,13 @@ public sealed partial class WorldServer
         _clone = step.Run;
         if (step.Run is { Step: CloneSystem.Step.Entering } run && step.Outcome.Player is not null && (!ReferenceEquals(was, run) || run.Number != attempt)
             && run.Clone.Map.Length == 0 | run.Clone.Map.Equals(session.Map, StringComparison.OrdinalIgnoreCase)) _ = StandInsideAsync(session, data, run, session.Arrivals);
+        return step.Outcome;
+    }
+
+    Outcome? RunVision(WorldSession session, GameDataManager data, PlayerProfile player, int channel, int function, RpcReader args)
+    {
+        if (VisionSystem.Handle(data, player, channel, function, args, session.VisionGameplay, DateTimeOffset.UtcNow, Random.Shared) is not { } step) return null;
+        session.VisionGameplay = step.State;
         return step.Outcome;
     }
 
@@ -571,6 +586,13 @@ public sealed partial class WorldServer
             if (targets > 0) await DefeatedInLessonAsync(session, targets);
             return;
         }
+        if (targets > 0 && _replicationOptions.GameData is { } visionData)
+        {
+            var guids = results.Where(r => r.DeadState == 2 && !r.Target.Summoned).Select(r => r.Target.Guid).OfType<string>().ToList();
+            if (guids.Count > 0) await ApplyAsync(session, "vision", player => VisionSystem.Defeated(visionData, player, guids, DateTimeOffset.UtcNow, Random.Shared));
+            foreach (string guid in guids.Distinct())
+                if (visionData.World.GuardedBy.TryGetValue(guid, out var chest) && session.Battle.Fallen(guid) >= chest.GuardCount) await UnlockChestAsync(session, chest);
+        }
         await ApplyAsync(session, "defeat", player =>
         {
             var counted = DailySystem.Defeated(_replicationOptions.GameData!, player, dead, DateTimeOffset.UtcNow);
@@ -580,6 +602,30 @@ public sealed partial class WorldServer
         if (targets > 0 && _replicationOptions.GameData is { } tables) await CountCloneAsync(session, tables, targets);
         if (targets > 0 && _replicationOptions.GameData is { } abyss && session.Abyss is { } level)
             await ApplyAsync(session, "abyss", player => AbyssSystem.Defeated(abyss, player, level, targets, ServerClock, DateTimeOffset.UtcNow, Random.Shared));
+    }
+
+    /// <summary>Time for the record, which goes by the other connection, to arrive before the notice. The value is Mint's.</summary>
+    const int ChestNoticeMs = 100;
+
+    async Task UnlockChestAsync(WorldSession session, Collectible chest)
+    {
+        bool unlocked = false;
+        await ApplyAsync(session, "chest", player =>
+        {
+            var outcome = ExplorationSystem.Unlock(player, chest);
+            unlocked = outcome is not null;
+            return outcome;
+        });
+        if (unlocked && chest.Cell.Length > 0) _ = NoticeAsync();
+        async Task NoticeAsync()
+        {
+            try
+            {
+                await Task.Delay(ChestNoticeMs);
+                await SendOutgoingAsync(session, [ExplorationSystem.UnlockNotice(chest)], CancellationToken.None);
+            }
+            catch (Exception ex) when (ex is System.Net.Sockets.SocketException or ObjectDisposedException) { log($"[{session.Endpoint}] {chest.Id}: notice not sent"); }
+        }
     }
 
     void SpendStamina(WorldSession session, float cost)
@@ -885,8 +931,15 @@ public sealed partial class WorldServer
         if (VehicleSystem.Owned(data, entering).Count > 0) await SendOutgoingAsync(session, [VehicleSystem.List(data, entering)], ct);
         await SendOutgoingAsync(session, [QuickBarSystem.Bar(entering)], ct);
         await SendOutgoingAsync(session, ModuleSystem.Login(entering), ct);
-        bool inside = _clone is { } run && CloneSystem.Of(entering).Inside == run.Clone.Id && run.Clone.Map.Equals(session.Map, StringComparison.OrdinalIgnoreCase);
-        if (!inside) _clone = null;
+        bool inside = _clone is { } run && run.Clone.Map.Length > 0 && CloneSystem.Of(entering).Inside == run.Clone.Id && run.Clone.Map.Equals(session.Map, StringComparison.OrdinalIgnoreCase);
+        if (!inside)
+        {
+            if (_clone is { Clone.Kind: "AdvVision", Step: not CloneSystem.Step.Won } left)
+                entering = database.Update(uid, p => VisionSystem.Abandon(data, p, left.Clone.Id, left.Node.Level, DateTimeOffset.UtcNow));
+            if (CloneSystem.Of(entering).Inside.Length > 0)
+                entering = database.Update(uid, p => p with { Events = EventSystem.Of(p) with { Clones = CloneSystem.Of(p) with { Inside = "" } } });
+            _clone = null;
+        }
         await SendOutgoingAsync(session, CloneSystem.Login(entering, _clone, DateTimeOffset.UtcNow), ct);
         if (inside) _ = StandInsideAsync(session, data, _clone!, null);
         await SendOutgoingAsync(session, AbyssSystem.Login(data, entering, DateTimeOffset.UtcNow), ct);

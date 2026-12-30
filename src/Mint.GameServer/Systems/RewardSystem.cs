@@ -35,7 +35,23 @@ internal static class RewardSystem
         {
             int level = row.ByWorldLevel ? worldLevel : roleLevel;
             if (level < row.MinLevel || level > row.MaxLevel || row.SequenceId is "" or "None") continue;
-            if (!data.DropSequences.TryGetValue(row.SequenceId, out var sequence)) return null;
+            if (!data.DropSequences.TryGetValue(row.SequenceId, out var sequence))
+            {
+                // DEDUCIDO: all 53 existing droplist_fork_X sequences give 1 fork_X; if a droplist_fork_X is missing (e.g. droplist_fork_Butterfly)
+                // and the fork_X item exists in the game tables, deliver 1 fork_X. If the item does not exist, keep refusing.
+                const string ForkListPrefix = "droplist_fork_";
+                if (row.SequenceId.StartsWith(ForkListPrefix, StringComparison.OrdinalIgnoreCase))
+                {
+                    string forkId = "fork_" + row.SequenceId[ForkListPrefix.Length..];
+                    if (data.Progression.Items.TryGetValue(forkId, out _))
+                    {
+                        long forkAmount = Math.Max(1, row.Multiplier);
+                        result.Add(new Reward(forkId, forkAmount));
+                        continue;
+                    }
+                }
+                return null;
+            }
             int pick = random.Next(Math.Max(1, sequence.Sum(s => s.Weight)));
             var chosen = sequence[0];
             foreach (var candidate in sequence)

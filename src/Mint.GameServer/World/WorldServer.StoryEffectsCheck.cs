@@ -25,6 +25,7 @@ public sealed partial class WorldServer
         using var sink = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
         sink.Client.ReceiveBufferSize = 16 << 20;
         var lines = new List<string>();
+        List<string> Lines() { lock (lines) return [.. lines]; } // see E-52
         try
         {
             var options = new WorldReplicationOptions { GameData = data, Database = new PlayerDatabase("0,0,0|0,0,0|1,1,1", "/Game/X.X_C", path, starter: RewardSystem.DefaultStarter) };
@@ -38,7 +39,7 @@ public sealed partial class WorldServer
             server._connected[endpoint] = new byte[20];
             server._controlStates[endpoint] = control;
             await server.SendInitialReplicationAsync(endpoint, control, CancellationToken.None);
-            if (!server._sessions.TryGetValue(endpoint, out var session)) { Expect(false, $"no entry: {string.Join(" | ", lines.TakeLast(3))}"); return failures; }
+            if (!server._sessions.TryGetValue(endpoint, out var session)) { Expect(false, $"no entry: {string.Join(" | ", Lines().TakeLast(3))}"); return failures; }
 
             FormationPawnEntry Pawn() => session.FormationPawns.First(p => p.ActorGuid == session.ActivePawnGuid);
             KeyValuePair<ulong, AbilitySystem.State> Active() => session.Abilities.First(a => a.Value.Pawn == session.ActivePawnGuid);
@@ -78,7 +79,7 @@ public sealed partial class WorldServer
                 w.WriteBits(49, 6); w.WritePackedUInt32(53);
                 w.WriteBit(true); w.WriteInt32(handle); w.WriteBit(true); w.WriteBit(true); w.WriteBit(true); w.WriteBit(false); w.WriteUInt16(7);
                 await server.HandleAbilitiesAsync(session, component, AbilitySystem.ReadCalls(w.ToRawBytes(), 0, w.Position));
-                Expect(lines.Any(l => l.Contains($"{ability} used, cooldown {cooldown} s")), $"{ability}: {lines.LastOrDefault(l => l.Contains(ability + " used"))}");
+                Expect(Lines().Any(l => l.Contains($"{ability} used, cooldown {cooldown} s")), $"{ability}: {Lines().LastOrDefault(l => l.Contains(ability + " used"))}");
             }
             static bool Near(float a, float b) => Math.Abs(a - b) < 0.02f;
             string[] fast = ["Buff_ReduceCD_SLY_Infinity"];

@@ -260,3 +260,12 @@ aes*.txt
 !/src/Mint.GameServer/Data/Configs/Mint/Gauges.json
 !/src/Mint.GameServer/Data/Configs/Mint/TeachAwards.json
 !/src/Mint.GameServer/Data/Configs/Mint/TrialLessons.json
+# Anomalias (F-273): tablas de visiones
+!/src/Mint.GameServer/Data/Configs/DT_GameplayEntrance.json
+!/src/Mint.GameServer/Data/Configs/DT_VisionSoulDataTable.json
+!/src/Mint.GameServer/Data/Configs/Vision/DT_AdvVision.json
+!/src/Mint.GameServer/Data/Configs/Vision/DT_AdvVisionMonsterPool.json
+!/src/Mint.GameServer/Data/Configs/Vision/DT_AdvVisionSceneData.json
+!/src/Mint.GameServer/Data/Configs/Vision/DT_Vision.json
+!/src/Mint.GameServer/Data/Configs/Vision/DT_VisionCategory.json
+!/src/Mint.GameServer/Data/Configs/Vision/DT_VisionReceiveAward.json

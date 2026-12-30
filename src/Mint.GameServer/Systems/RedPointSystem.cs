@@ -18,6 +18,13 @@ internal static class RedPointSystem
     {
         if (player.Sandbox) yield break;
         var open = FunctionUnlockSystem.UnlockedFunctions(data, player).ToHashSet();
+        var visions = VisionSystem.Effective(data, player, now);
+        if (visions.Awards.Any(a => a.State == 1)) yield return ("Redpoint.VisionAwardReceiveState", "None");
+        foreach (var group in visions.Rows.Where(r => r.State == 4).GroupBy(r => data.Vision.Visions[r.Id].Category))
+            if (!visions.Categories.Any(c => c.Id.Equals(group.Key, StringComparison.OrdinalIgnoreCase)))
+                yield return ("Redpoint.NewVision", group.Last().Id);
+        if (visions.Advanced.Any(a => a.State == 2))
+            yield return ("Redpoint.Menu.BigMap.AdvVision.AdvVisionInnerUI.AdvVisionNewDiffculty", "None");
         if (open.Contains("Achievement"))
             foreach (string category in (player.Achievements ?? []).Where(a => a is { AchievedTicks: not 0, Claimed: false })
                 .Select(a => data.World.Achievements.GetValueOrDefault(a.Id)?.Category).OfType<string>().Distinct())

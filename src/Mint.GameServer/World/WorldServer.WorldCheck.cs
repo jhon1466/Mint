@@ -26,6 +26,7 @@ public sealed partial class WorldServer
             options.GetPlayerProfile();
             db.Update("check", p => QuestSystem.BeginStory(data, p));
             var lines = new List<string>();
+            List<string> Lines() { lock (lines) return [.. lines]; } // pawns load in the background and write here too (E-52)
             var server = new WorldServer(0, l => { lock (lines) lines.Add(l); }, options) { _udp = udp, _pawnLoadDelay = TimeSpan.FromMilliseconds(5) };
             var session = new WorldSession((IPEndPoint)sink.Client.LocalEndPoint!, new ControlSessionState(1, 1, 1, new byte[16]), 1)
             {
@@ -88,7 +89,7 @@ public sealed partial class WorldServer
                     // A helper called by that enemy falls: it has its own health and the quest does not move (F-221).
                     await Call(3, CombatSystem.HitFn, Hit(500, 500, false, helper: 1));
                     await Call(3, CombatSystem.HitFn, Hit(1, 1, true, helper: 1));
-                    Expect(lines.Any(l => l.Contains("1 of them helpers")), "helper defeated");
+                    Expect(Lines().Any(l => l.Contains("1 of them helpers")), "helper defeated");
                     Expect(Player().Quests!.Any(q => q.QuestId == active.Id && q.Progress.GetValueOrDefault(objective.Id) == saved.Progress.GetValueOrDefault(objective.Id)), "enemy at 1 HP does not count yet");
                     await Call(3, CombatSystem.HitFn, Hit(1, 1, true));
                     await Call(3, CombatSystem.HitFn, Hit(1, 1, true)); // already dead
@@ -101,7 +102,7 @@ public sealed partial class WorldServer
                 else await Call(4, QuestSystem.UpdateProgressFn, w => w.Name(active.Id).Name(objective.Id).Int32(objective.Amount).Bool(true));
                 if (Player().Quests!.FirstOrDefault(q => q.QuestId == active.Id) is { } same && same.Progress.GetValueOrDefault(objective.Id) == saved.Progress.GetValueOrDefault(objective.Id))
                 {
-                    Expect(false, $"{active.Id}/{objective.Id} {objective.Type} does not advance: {lines.Last()}");
+                    Expect(false, $"{active.Id}/{objective.Id} {objective.Type} does not advance: {Lines().Last()}");
                     break;
                 }
             }
@@ -133,16 +134,16 @@ public sealed partial class WorldServer
             Expect(session.Returned.Contains("1010"), "1010 was given back");
             uint place = session.SerialOf("1010");
             await server.WelcomeCharactersAsync(session, Player() with { Characters = [.. Player().Characters!, new PlayerCharacter("1010")] });
-            Expect(lines.Last(l => l.Contains("new characters")).EndsWith("1010") && !session.Returned.Contains("1010") && session.SerialOf("1010") == place, "1010 won after it was lent");
+            Expect(Lines().Last(l => l.Contains("new characters")).EndsWith("1010") && !session.Returned.Contains("1010") && session.SerialOf("1010") == place, "1010 won after it was lent");
             // Many tasks adding characters at the same time lose none.
             var everyone = data.Characters.Values.Take(40).ToList();
             await Task.WhenAll(everyone.Select(c => Task.Run(() => session.Meet([c]))));
             Expect(everyone.All(c => session.Roster.Count(r => r.CharacterId == c.CharacterId) == 1), "characters lost in the roster");
             while (sink.Available > 0) await sink.ReceiveAsync();
-            Expect(lines.All(l => !l.Contains("failed") && !l.Contains("not understood")), lines.FirstOrDefault(l => l.Contains("failed") || l.Contains("not understood")) ?? "");
+            Expect(Lines().All(l => !l.Contains("failed") && !l.Contains("not understood")), Lines().FirstOrDefault(l => l.Contains("failed") || l.Contains("not understood")) ?? "");
             await Call(3, TutorialSystem.RequestTransferFn, w => w.Name("CR_Battle_End").Raw.WriteBit(false));
             await Call(3, TutorialSystem.RequestTransferFn, w => { w.Name("q110002"); w.Raw.WriteBit(true); w.Raw.WriteBits(4, 3); });
-            Expect(lines.Count(l => l.Contains("sent to CR_Battle_End (3920.0") || l.Contains("sent to q110002 (3688.3")) == 2, "transfers sent");
+            Expect(Lines().Count(l => l.Contains("sent to CR_Battle_End (3920.0") || l.Contains("sent to q110002 (3688.3")) == 2, "transfers sent");
             Expect(session.StateComponents.Count == 1, "one state component per pawn");
             // The studio door: order, account on the other map, and the change on the gate. Then its way out, which has no order.
             var travelled = new List<string>();
@@ -150,7 +151,7 @@ public sealed partial class WorldServer
             await Call(3, TutorialSystem.RequestTransferFn, w => w.Name("DLC_FilmOrbit_Entrance").Raw.WriteBit(false));
             await Task.Delay(400);
             Expect(travelled is ["DLC_FilmOrbit_map_WP"] && Player().Map == "DLC_FilmOrbit_map_WP" && Player().Transform.StartsWith("18454.926", StringComparison.Ordinal) &&
-                lines.Any(l => l.Contains("sent to DLC_FilmOrbit_Entrance")), $"studio door: {string.Join(",", travelled)} {Player().Map} {Player().Transform}");
+                Lines().Any(l => l.Contains("sent to DLC_FilmOrbit_Entrance")), $"studio door: {string.Join(",", travelled)} {Player().Map} {Player().Transform}");
             string film = "DLC_FilmOrbit_FlimWorld_1_new", filmLayer = data.World.LayerNames[film];
             await server.SendOutgoingAsync(session, [QuestSystem.Layer(filmLayer, QuestSystem.LayerActive)], CancellationToken.None);
             Expect(session.Layers.ContainsKey(filmLayer), "film layer on");
@@ -171,12 +172,12 @@ public sealed partial class WorldServer
             db.Update("check", p => p with { Quests = [new PlayerQuest("q110070_f2_6", new Dictionary<string, int>())], CompletedQuests = [.. p.CompletedQuests ?? [], "q110070_f2_1"] });
             session.Reported(falling); session.Reported(falling);
             await Call(4, FallingSystem.BoxFn, Box(Void));
-            Expect(Player().Map == "DLC_FilmOrbit_map_WP" && Player().Transform.StartsWith("17326.790000,-27721.559", StringComparison.Ordinal) && lines.Any(l => l.Contains("sent to FallingBoxTransferData (17326.79")),
-                $"out of the void: {Player().Transform} {lines.Last()}");
+            Expect(Player().Map == "DLC_FilmOrbit_map_WP" && Player().Transform.StartsWith("17326.790000,-27721.559", StringComparison.Ordinal) && Lines().Any(l => l.Contains("sent to FallingBoxTransferData (17326.79")),
+                $"out of the void: {Player().Transform} {Lines().Last()}");
             await Call(4, FallingSystem.BoxFn, Box("HTFallingTriggerBox_nobody"));
-            Expect(lines.Count(l => l.Contains("sent to FallingBoxTransferData")) == 2, "a void that the tables do not know has a way out too");
+            Expect(Lines().Count(l => l.Contains("sent to FallingBoxTransferData")) == 2, "a void that the tables do not know has a way out too");
             await Call(3, FallingSystem.NearStartFn, w => { w.Raw.WriteBit(true); w.Raw.WriteBits(1, 3); });
-            Expect(lines.Count(l => l.Contains("sent to FallingBoxTransferData")) == 3, "back to the start on request");
+            Expect(Lines().Count(l => l.Contains("sent to FallingBoxTransferData")) == 3, "back to the start on request");
             foreach (var (map, starts) in data.StartPoints)
                 foreach (var (name, box) in starts.Boxes)
                     Expect(box.Restart is null || data.World.Transfers.ContainsKey(box.Restart) || box.Restart.StartsWith("PUKA_SafeTransfer", StringComparison.Ordinal), $"{map} {name}: {box.Restart}");
@@ -239,7 +240,7 @@ public sealed partial class WorldServer
             float tired = session.Stamina.Current;
             await router.DispatchPacketAsync(session, ClientRpcCheck.BuildRequest(fighter.ChannelIndex, sequences[fighter.ChannelIndex] = sequences.GetValueOrDefault(fighter.ChannelIndex) + 1, AbilitySystem.PerfectDodgeFn, CharacterSystem.PawnFunctionCount, w => w.Raw.WriteBit(true)));
             var dodger = session.Abilities.Values.First(a => a.Pawn == fighter.ActorGuid);
-            Expect(lines.Any(l => l.Contains("perfect dodge of ")) && session.Stamina.Current >= tired + StaminaSystem.DodgeCost - 0.01f, $"perfect dodge: {tired} -> {session.Stamina.Current}");
+            Expect(Lines().Any(l => l.Contains("perfect dodge of ")) && session.Stamina.Current >= tired + StaminaSystem.DodgeCost - 0.01f, $"perfect dodge: {tired} -> {session.Stamina.Current}");
             Expect(dodger.End(AbilitySystem.PerfectDodge) is not null && dodger.End(AbilitySystem.PerfectDodge) is null, "the perfect dodge ends once");
             foreach (string failure in FightFailures(data)) failures.Add(failure);
             // The same through the router: stop the fight, draw a weapon, unbalance an enemy.
@@ -346,7 +347,7 @@ public sealed partial class WorldServer
             await Call(4, ProfileSystem.EditFn, w => Portrait(w, "1003"));
             Expect(Player().Avatar == "1019", "portrait of a character not owned refused");
             // Hits of an enemy with 100,000 of health (balance 8) until it breaks, and its recovery.
-            int broken() { lock (lines) return lines.Count(l => l.Contains("lost its balance")); }
+            int broken() { lock (lines) return Lines().Count(l => l.Contains("lost its balance")); }
             for (int i = 0; i < 60 && broken() == 0; i++) await Call(3, CombatSystem.HitFn, Hit(1, 100_000, false, helper: 7, attack: 1761, max: 100_000));
             Expect(broken() == 1, "an enemy that takes many hits loses its balance");
             await Task.Delay(450);
@@ -411,12 +412,14 @@ public sealed partial class WorldServer
             var stone = Find(c => c.Kind == "OracleStone");
             Expect(await Call(3, ExplorationSystem.InteractFn, At(stone.Actor)) >= 7 && Has("OracleStone") == 1, "oracle stone");
             Expect(await Call(3, ExplorationSystem.InteractFn, At(stone.Actor)) == 1 && Has("OracleStone") == 1, "same stone twice");
-            session.UnlockedChests.Clear(); // another login: a raven taken before must still leave, without a second reward
+            session.TakenStones.Clear(); // another login: a raven taken before must still leave, without a second reward
             Expect(await Call(3, ExplorationSystem.InteractFn, At(stone.Actor)) == 4 && Has("OracleStone") == 1, "stone taken in another session");
 
             var chest = Find(c => c.DropId == "drop_a01_strongholdtreasure_lv2");
             Expect(await Call(3, ExplorationSystem.InteractFn, At(chest.Actor)) == 1 && Has("gold") == 0, "locked chest");
             await Call(3, ExplorationSystem.UnlockChestFn, w => w.Actor("/Game/Maps/Cell", "XL_map_bigworld_test", "PersistentLevel", chest.Actor));
+            await Task.Delay(ChestNoticeMs + 100);
+            Expect(await Drain() == 1, "notice of the unlocked chest");
             Expect(await Call(3, ExplorationSystem.InteractFn, At(chest.Actor)) > 8 && Has("gold") == 10000 && Has("Annulith") == 15 &&
                 Has("Equipment_BlueTicket") == 80 && Player().RoleExp == 10, "chest contents");
             Expect(await Call(3, ExplorationSystem.InteractFn, At(chest.Actor)) == 1 && Has("gold") == 10000, "same chest twice");

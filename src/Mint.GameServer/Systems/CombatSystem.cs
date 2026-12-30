@@ -44,12 +44,15 @@ internal static class CombatSystem
     /// <summary>Health of the enemies met in this session, and what the player's characters have lost.</summary>
     internal sealed class Battle
     {
-        readonly Dictionary<string, (string? Guid, float Health, long At)> _health = [];
+        readonly Dictionary<string, (string? Guid, float Health, long At, bool Helper)> _health = [];
 
         public void Respawned(string guid)
         {
             foreach (string key in _health.Where(h => h.Value.Guid == guid).Select(h => h.Key).ToList()) _health.Remove(key);
         }
+
+        /// <summary>Enemies of a spawner that are dead now; the helpers of a boss do not count.</summary>
+        public int Fallen(string guid) => _health.Values.Count(h => h.Guid == guid && !h.Helper && h.Health <= 0);
 
         readonly ConcurrentDictionary<string, float> _lost = new(StringComparer.OrdinalIgnoreCase);
 
@@ -87,7 +90,7 @@ internal static class CombatSystem
             if (hit.Heal && health > 0)
             {
                 float healed = Math.Min(hit.Max, health + Math.Max(0, hit.Damage));
-                _health[hit.Target.Key] = (hit.Target.Guid, healed, now);
+                _health[hit.Target.Key] = (hit.Target.Guid, healed, now, hit.Target.Summoned);
                 return new Result(hit.Target, healed, 0, 0, false, Heal: true);
             }
             if (health <= 0) return enemy ? null : new Result(hit.Target, 1, 0, 0, hit.Lock);
@@ -95,7 +98,7 @@ internal static class CombatSystem
             // An enemy stops at 1 HP; the client then plays its death and sends a last hit marked as lethal.
             bool dies = enemy && hit.Lethal && (guard is null ? health <= 1 : guard.Executed && health <= Math.Max(1, guard.Floor * hit.Max));
             float left = dies ? 0 : guard is null ? Math.Max(1, health - damage) : Math.Max(Math.Min(health, Math.Max(1, guard.Floor * hit.Max)), health - damage);
-            _health[hit.Target.Key] = (hit.Target.Guid, left, now);
+            _health[hit.Target.Key] = (hit.Target.Guid, left, now, hit.Target.Summoned);
             return new Result(hit.Target, left, dies ? 2 : enemy && left <= 1 ? 1 : 0, (int)Math.Min(damage, 1_000_000_000), hit.Lock);
         }
     }

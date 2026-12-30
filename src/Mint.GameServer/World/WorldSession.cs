@@ -47,8 +47,8 @@ internal sealed class WorldSession
     /// <summary>Messages that could not be read and were written to the log; limited, so that they never fill it.</summary>
     public int UnreadLogged { get; set; }
     public string? LastRefusal { get; set; }
-    /// <summary>Guarded chests that the client reported as unlocked in this session.</summary>
-    public HashSet<string> UnlockedChests { get; } = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Ravens taken in this session.</summary>
+    public HashSet<string> TakenStones { get; } = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Lesson that this connection is following.</summary>
     public TeachSystem.Run? Watched { get; set; }
@@ -168,6 +168,8 @@ internal sealed class WorldSession
     public TrialTeam? Trial { get; set; }
     /// <summary>Level of the abyss in progress: its teams take the place of the active one.</summary>
     public AbyssSystem.Run? Abyss { get; set; }
+    /// <summary>Gameplay opened with 634 of the anomalies and its activation id (F-273).</summary>
+    public VisionSystem.GameplayState? VisionGameplay { get; set; }
     /// <summary>The abyss changed the team; true: it also starts again with full health. Done after the answer is sent.</summary>
     public bool? AbyssTeamChange { get; set; }
     public CombatSystem.Battle Battle { get; } = new();

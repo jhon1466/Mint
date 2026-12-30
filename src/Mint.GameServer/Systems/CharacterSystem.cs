@@ -12,10 +12,9 @@ namespace Mint.GameServer.Systems;
 internal static class CharacterSystem
 {
     public const int PawnFunctionCount = 265;
-    // Upper bound from the official 1.6.0 stream (F-174): field 18 is written in 8 bits, so the maximum is at most
-    // 18 + 256 = 274, and Blueprint field 252 exists. Every value in that range gives the same bits for the fields
-    // in use; the former 294 added a ninth bit to fields below 38.
-    public const int PlayerControllerFunctionCount = 274;
+    // 229 net fields + 1, as the engine writes the field number (F-289). The official 1.6.0 stream only reads in full with 233 or
+    // less, and the client's own field 101 needs 230 or more. The former 274 added a bit to fields 102-127 and the client dropped them.
+    public const int PlayerControllerFunctionCount = 230;
     public const int PlayerStateFunctionCount = 907;
     public const int ClientCheckAllCharacterChangeFinishFn = 247;
     public const int ClientRestartFn = 42;

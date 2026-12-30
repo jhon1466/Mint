@@ -22,6 +22,7 @@ public sealed partial class WorldServer
         using var sink = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
         sink.Client.ReceiveBufferSize = 16 << 20;
         var lines = new List<string>();
+        List<string> Lines() { lock (lines) return [.. lines]; } // see E-52
         try
         {
             var options = new WorldReplicationOptions { GameData = data, Database = new PlayerDatabase("0,0,0|0,0,0|1,1,1", "/Game/X.X_C", path, starter: RewardSystem.DefaultStarter) };
@@ -48,7 +49,7 @@ public sealed partial class WorldServer
             var entry = server.SendInitialReplicationAsync(endpoint, state, CancellationToken.None);
             WorldSession? session;
             while (!server._sessions.TryGetValue(endpoint, out session)) { await Task.Delay(5); if (entry.IsCompleted) break; }
-            if (session is null) { Expect(false, $"it stops: {string.Join(" | ", lines.TakeLast(3))}"); return failures; }
+            if (session is null) { Expect(false, $"it stops: {string.Join(" | ", Lines().TakeLast(3))}"); return failures; }
             // The map loads for 6.5 s, and the client asks meanwhile; it goes on asking until the end of the entry.
             int asked = 0;
             while (!entry.IsCompleted)
@@ -184,7 +185,7 @@ public sealed partial class WorldServer
             }
             foreach (string vehicle in new[] { "Vehicle045", "Vehicle045_game" })
                 Expect(VehicleSystem.WeaponOf(vehicle) is { } name && data.Kits.Of(name) is { Grants.Count: 1, Seconds: < 0 }, $"weapon of {vehicle}");
-            Expect(lines.All(l => !l.Contains("not understood") && !l.Contains("Exception")), string.Join(" | ", lines.Where(l => l.Contains("not understood") || l.Contains("Exception")).Take(3)));
+            Expect(Lines().All(l => !l.Contains("not understood") && !l.Contains("Exception")), string.Join(" | ", Lines().Where(l => l.Contains("not understood") || l.Contains("Exception")).Take(3)));
         }
         finally { File.Delete(path); }
         return failures;

@@ -191,7 +191,7 @@ internal static class TeachCheck
             ["1072"] = "f x",
             ["1057"] = "i",
             ["1042"] = "i f b",
-            ["1044"] = "x f b",
+            ["1044"] = "x f 34", // FEllieSpotlightState writes itself: uint32 QRequestId and two bits (client 0x6E52BD0, E-51)
             ["1074"] = "f f b",
             ["1020"] = "i",
             ["1071"] = "i",
@@ -214,7 +214,7 @@ internal static class TeachCheck
             while (read && (next = r.ReadPackedUInt32()) != 0)
             {
                 read = next > last && next <= kinds.Length && kinds[next - 1] != "x" && r.Position < w.Position;
-                if (read) r.ReadBits(kinds[next - 1] switch { "f" or "i" => 32, "b" => 1, var bits => int.Parse(bits) });
+                if (read) for (int left = kinds[next - 1] switch { "f" or "i" => 32, "b" => 1, var bits => int.Parse(bits) }; left > 0 && (read = r.Position < w.Position); left--) r.ReadBit();
                 last = next;
             }
             expect(read && last > 0 && r.Position == w.Position, $"the client cannot read the gauge of {id}");
@@ -266,6 +266,11 @@ internal static class TeachCheck
         var (eri, eriWait) = New("1044");
         eri.Reacted(1); Near(Value(eri, 2), 20, "cheers"); eri.Began("GA_Eri044_Skill"); eri.Moment("Event.Montage.Player.Skill.7"); eri.Ended("GA_Eri044_Skill"); Near(Value(eri, 2), 60, "cheers of the song, once");
         eriWait(2.3); Near(Value(eri, 2), 60, "cheers wait"); eriWait(10); Near(Value(eri, 2), 40, "cheers stay in their stage"); expect(eri.Call("SetCheerValue", 120), "order of a lesson"); Near(Value(eri, 2), 120, "cheers of the lesson");
+        // Her spotlight: the client only takes it with the number of its own request, 0 while Mint does not open that count (0x79908A0).
+        string Spotlight() { var w = new BitWriter(); eri.TakeChanges(all: true).Single(c => c.Handle == 3).Write(w); var r = new BitReader(w.ToRawBytes()); return $"{w.Position}:{r.ReadUInt32()}:{r.ReadBit()}:{r.ReadBit()}"; }
+        expect(Spotlight() == "34:0:False:False", $"spotlight off: {Spotlight()}");
+        eri.Began("GA_Eri044_UltraSkill"); expect(Spotlight() == "34:0:True:False", $"spotlight on: {Spotlight()}");
+        eriWait(26); expect(Spotlight() == "34:0:False:False", $"spotlight ends: {Spotlight()}");
 
         var (exe, exeWait) = New("1074");
         for (int i = 0; i < 2; i++) exe.Hit("GE_Player_Exe_Branch_Damage"); Near(Value(exe, 2), 200, "score"); Near(Value(exe, 1), 2 * 1 + 2 * 1.2f, "frames grow with the rank"); exe.Hurt(); Near(Value(exe, 2), 150, "a hit costs score"); expect(exe.Call("ModifyExeFrame", 50), "frames of a lesson");

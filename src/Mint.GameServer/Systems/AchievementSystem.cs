@@ -30,6 +30,7 @@ internal static class AchievementSystem
         {
             "RoleLevel" when condition == "" => p.RoleLevel,
             "SubmitQuest" when condition is not ("" or "?") => QuestSystem.IsDone(p, condition) ? 1 : 0,
+            "VisionComplete" when condition is not ("" or "?") => VisionSystem.IsCompleted(data, p, condition, DateTimeOffset.UtcNow) ? 1 : 0,
             // The first character does not count: the official account showed 1 when it got its second one.
             "ItemGet" when condition == "ITEM_TYPE_CHARACTER" => Math.Max(0, (p.Characters?.Count ?? 0) - 1),
             "ItemGet" when condition == "ITEM_TYPE_FORK" => p.Obtained?.GetValueOrDefault(RewardSystem.AnyFork) ?? 0,

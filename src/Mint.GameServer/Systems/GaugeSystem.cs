@@ -13,10 +13,10 @@ internal abstract class Gauge(GaugeTables.Row row)
     internal readonly record struct Self(int Level, int Awaken, bool Playing);
     /// <summary>An effect that the gauge puts on its character, or takes away.</summary>
     internal readonly record struct Want(string Effect, bool Remove = false);
-    protected readonly record struct Field(uint Handle, uint Value, int Bits);
+    protected readonly record struct Field(uint Handle, ulong Value, int Bits);
 
     readonly List<Want> _wants = [];
-    readonly Dictionary<uint, uint> _sent = [];
+    readonly Dictionary<uint, ulong> _sent = [];
 
     public GaugeTables.Row Row => row;
     public Self Is { get; set; }
@@ -85,7 +85,7 @@ internal abstract class Gauge(GaugeTables.Row row)
         {
             if (!all && _sent.GetValueOrDefault(field.Handle) == field.Value) continue;
             _sent[field.Handle] = field.Value;
-            changes.Add((field.Handle, w => { if (field.Bits == 32) w.WriteUInt32(field.Value); else for (int i = 0; i < field.Bits; i++) w.WriteBit((field.Value >> i & 1) != 0); }));
+            changes.Add((field.Handle, w => { if (field.Bits == 32) w.WriteUInt32((uint)field.Value); else for (int i = 0; i < field.Bits; i++) w.WriteBit((field.Value >> i & 1) != 0); }));
         }
         return changes;
     }
@@ -263,7 +263,12 @@ internal abstract class Gauge(GaugeTables.Row row)
         }
         protected override void Fight(bool on) { if (!on) Reset(); }
         public override void Reset() { _value = 0; _public.Clear(); _sings = false; _light = double.MinValue / 2; }
-        protected override IEnumerable<Field> Fields() => [Real(2, _value), Flag(3, Now - _light < SpotlightSeconds)];
+        /// <summary>
+        /// FEllieSpotlightState writes itself (client 0x6E52BD0): uint32 QRequestId, bActive and bHasDeathProtection, 34 bits (E-51).
+        /// The client drops it if the number is not the one of its own request (0x79908A0): 0, because Mint does not send NextQRequestId.
+        /// </summary>
+        static Field Spotlight(uint handle, uint request, bool active) => new(handle, request | (active ? 1ul << 32 : 0), 34);
+        protected override IEnumerable<Field> Fields() => [Real(2, _value), Spotlight(3, 0, Now - _light < SpotlightSeconds)];
     }
 
     /// <summary>Exe: frames for the clones, and a mark from the first rank to the sixth.</summary>

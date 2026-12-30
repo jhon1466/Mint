@@ -45,6 +45,7 @@ public static class PlayerRecords
     /// <summary>Tables that change while playing. The official server updates them at once (F-161).</summary>
     public static readonly IReadOnlyList<string> LiveTables = RecordSchemas.Main.Select(t => t.Name)
         .Where(n => n is "BigWorld" or "quest" or "YahahaNeedResetRecord" or "RandomItemDynamicRecord" or "RandomItemPickUpRecord" or "TeleportRecord" or "MiniMapFogRecord" or "MapExploreRec" or "MapExploreNumRec" or "SimpleQuestRecord" or "AchievementRecord" or "MailRecord" or "RedPointServerRec1" || HomeSystem.Tables.Contains(n) || StoreSystem.Tables.Contains(n) || RacingSystem.Tables.Contains(n) || MapMarkSystem.Tables.Contains(n) ||
+            n is "VisionDataRec" or "VisionCategoryDataRec" or "VisionDifficultyAwardRec" or "AdvVisionDataRec" or "AdvVisionWaitUnlockRec" ||
             n.StartsWith("StaticOracleStoneDataRec_", StringComparison.Ordinal) || n.StartsWith("StaticTreasureBoxDataRec_", StringComparison.Ordinal)).ToList();
 
     /// <summary>Live tables that also lose rows.</summary>
@@ -97,17 +98,29 @@ public static class PlayerRecords
         _ when RacingSystem.Rows(table, player, data) is { } racing => racing,
         _ when StoreSystem.Rows(table, player, data) is { } store => store,
         _ when table.StartsWith("StaticOracleStoneDataRec_", StringComparison.Ordinal) => RecordBitset.ToRows(CollectedBits("OracleStone", table, player, data)),
-        _ when table.StartsWith("StaticTreasureBoxDataRec_Envir_", StringComparison.Ordinal) => ChestRows(CollectedBits("Envir", table, player, data), false),
-        _ when table.StartsWith("StaticTreasureBoxDataRec_", StringComparison.Ordinal) => ChestRows(CollectedBits("Common", table, player, data), true),
-        _ => [],
+        _ when table.StartsWith("StaticTreasureBoxDataRec_Envir_", StringComparison.Ordinal) => ChestRows(CollectedBits("Envir", table, player, data), []),
+        _ when table.StartsWith("StaticTreasureBoxDataRec_", StringComparison.Ordinal) => ChestRows(CollectedBits("Common", table, player, data), UnlockedBits(table, player, data)),
+        _ => VisionSystem.RecordRows(table, data, player) ?? [],
     };
 
     static IEnumerable<int> CollectedBits(string kind, string table, PlayerProfile player, GameDataManager? data) =>
         (player.Collected ?? []).Select(id => data?.World.Collectibles.GetValueOrDefault(id))
             .Where(c => c is not null && c.Kind == kind && table.EndsWith("_" + c.AreaId, StringComparison.Ordinal)).Select(c => c!.Index);
 
-    static List<RecordValue[]> ChestRows(IEnumerable<int> opened, bool unlockedToo) =>
-        RecordBitset.ToRows(opened).Select(row => new[] { row[0], row[1], unlockedToo ? row[1] : new RecordValue(RecordType.Raw8, 0) }).ToList();
+    /// <summary>Guarded chests without guards, open or not.</summary>
+    static IEnumerable<int> UnlockedBits(string table, PlayerProfile player, GameDataManager? data) =>
+        CollectedBits("Common", table, player, data).Concat(data is null ? [] : data.World.GuardedBy.Values
+            .Where(c => table.EndsWith("_" + c.AreaId, StringComparison.Ordinal) && Systems.ExplorationSystem.IsUnlocked(player, c)).Select(c => c.Index));
+
+    /// <summary>Column 1 says that a chest is open and column 2 that it is unlocked (client, RVA 0xA02E550).</summary>
+    static List<RecordValue[]> ChestRows(IEnumerable<int> opened, IEnumerable<int> unlocked)
+    {
+        var none = new RecordValue(RecordType.Raw8, 0);
+        var open = RecordBitset.ToRows(opened);
+        var free = RecordBitset.ToRows(unlocked);
+        return open.Concat(free).Select(r => r[0]).Distinct().Select(chunk => new[] { chunk, Of(open, chunk), Of(free, chunk) }).ToList();
+        RecordValue Of(List<RecordValue[]> rows, RecordValue chunk) => rows.FirstOrDefault(r => r[0].Equals(chunk))?[1] ?? none;
+    }
 
     /// <summary>Second 0x671: private spawn tables.</summary>
     public static byte[] BuildExtra(PlayerProfile player)

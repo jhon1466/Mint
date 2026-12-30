@@ -4,7 +4,15 @@ namespace Mint.GameServer.Data;
 
 /// <summary>A chest or oracle stone placed in the map. <paramref name="Index"/> is its bit in the Static*DataRec tables of 0x671.</summary>
 /// <param name="Kind">OracleStone, Common (DT_TreasureboxConfig) or Envir (DT_EnvirTreasureBoxConfig).</param>
-public sealed record Collectible(string Kind, string Id, string AreaId, int Index, string DropId, bool NeedUnlock);
+public sealed record Collectible(string Kind, string Id, string AreaId, int Index, string DropId, bool NeedUnlock)
+{
+    /// <summary>Spawner of the enemies that guard it, as the network writes it, and how many they are (F-288).</summary>
+    public string Guards { get; init; } = "";
+    public int GuardCount { get; init; }
+    /// <summary>Actor in the level and the cell of the map that holds it.</summary>
+    public string Actor { get; init; } = "";
+    public string Cell { get; init; } = "";
+}
 
 /// <summary>Row of a YaHaHa table: <paramref name="Index"/> is its bit in the record <paramref name="Table"/>.</summary>
 public sealed record MapFlag(string Id, string Table, int Index, int CooldownMinutes, string DropId);
@@ -67,6 +75,10 @@ public sealed record GuideTask(string Id, string Objective, string Target, int A
     public bool Core { get; init; }
     /// <summary>Chapter of the guide: the number in its reward (drop_adventure_quest3_reward).</summary>
     public int Chapter { get; } = int.TryParse(string.Concat(DropId.Where(char.IsAsciiDigit)), out int n) ? n : 0;
+    /// <summary>Anomalies asked by a VisionCompleted task; empty means any of them (F-273).</summary>
+    public IReadOnlyList<string> VisionIds { get; init; } = [];
+    /// <summary>Difficulty asked by an advanced anomaly task (0: any).</summary>
+    public int CloneLevel { get; init; }
 }
 
 /// <param name="Condition">Single condition of the table (tag, item type or value); null if there are several.</param>
@@ -88,6 +100,8 @@ public sealed class WorldTables
     public Dictionary<string, QuestChats> QuestChats { get; } = new(Ids);
     public Dictionary<string, RandomDrop> RandomDrops { get; } = new(Ids);
     public Dictionary<string, Collectible> Collectibles { get; } = new(Ids);
+    /// <summary>Chests by the spawner of their guards: one each.</summary>
+    public Dictionary<string, Collectible> GuardedBy { get; } = new(Ids);
     public Dictionary<string, QuestInfo> Quests { get; } = new(Ids);
     public Dictionary<string, TrialTeam> Trials { get; } = new(Ids);
     public Dictionary<string, TransferPoint> Transfers { get; } = new(Ids);
@@ -185,7 +199,12 @@ public sealed class WorldTables
             t.RandomDrops[id] = new RandomDrop(Text(v, "AwardDropID"), Number(v, "PickUpMaxCount")));
         Rows(Path.Combine(directory, "Treasurebox_LevelActors.json"), (actor, v) =>
         {
-            var c = new Collectible(Text(v, "Kind"), Text(v, "Id"), Text(v, "AreaId"), Number(v, "Index"), Text(v, "DropID"), Bool(v, "NeedUnlock"));
+            var c = new Collectible(Text(v, "Kind"), Text(v, "Id"), Text(v, "AreaId"), Number(v, "Index"), Text(v, "DropID"), Bool(v, "NeedUnlock"))
+            {
+                Guards = Text(v, "Guards") is { Length: > 0 } guards ? Systems.VisionSystem.SpawnerHex(guards) : "", GuardCount = Number(v, "GuardCount"),
+                Actor = actor, Cell = Text(v, "Cell"),
+            };
+            if (c.Guards.Length > 0) t.GuardedBy[c.Guards] = c;
             t.ByActor[actor] = c;
             t.Collectibles[c.Id] = c;
         });
@@ -292,7 +311,12 @@ public sealed class WorldTables
             : (Items(o, "NotifyItemTypeArray").Select(n => n.GetString() ?? "").FirstOrDefault() ?? Text(o, "NotifyItemType")).Split("::")[^1];
         return new GuideTask(id, kind, target, Math.Max(1, Number(o, "Amount")), Math.Max(Math.Max(Number(o, "Level"), Number(o, "AbyssLevel")), Number(o, "AbilityLevel")),
             Number(o, "AbilityAmount"), Items(o, kind == "CloneCompleted" ? "CloneIDArray" : "SubQuests").Select(q => q.GetString() ?? "").ToList(),
-            v.TryGetProperty("QuestAwardData", out var prize) ? Text(prize, "AwardGroupID") : "") { Core = Text(o, "ItemType").EndsWith("_CORE", StringComparison.Ordinal) };
+            v.TryGetProperty("QuestAwardData", out var prize) ? Text(prize, "AwardGroupID") : "")
+        {
+            Core = Text(o, "ItemType").EndsWith("_CORE", StringComparison.Ordinal),
+            VisionIds = [.. Items(o, "VisionIDArray").Select(q => q.GetString() ?? "").Where(Named)],
+            CloneLevel = kind == "CloneCompleted" ? (int)Number(o, "CloneDifficultyLevel") : 0,
+        };
     }
 
     /// <summary>What an objective of buying, opening, racing or finishing a domain names. A good with its own name does not look at the shop.</summary>

@@ -4080,7 +4080,10 @@
     "AreaId": "001",
     "Index": 5,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "6NBZOHMZBQ2J8FJC6NNBY73IQ",
+    "Guards": "FD94EDC3-459AFB85-370A4883-9B13B8A7",
+    "GuardCount": 2
    },
    "Lv2_TreasureBox_001_C_UAID_C87F54A88710452D02_1786100109": {
     "Kind": "Common",
@@ -4088,7 +4091,10 @@
     "AreaId": "001",
     "Index": 7,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "7IYTXBAVVMKZN4T8W27PXZ769",
+    "Guards": "F90F022E-43E9D5F9-FBA12DA7-43971E40",
+    "GuardCount": 2
    },
    "Lv2_TreasureBox_001_C_UAID_C87F54A887107A2D02_1982134647": {
     "Kind": "Common",
@@ -4096,7 +4102,10 @@
     "AreaId": "001",
     "Index": 6,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "1E629N5RS21MSV7QDCCVFYE2E",
+    "Guards": "0143480D-4EBCFBC4-D77ECF90-9306B022",
+    "GuardCount": 3
    },
    "Lv2_TreasureBox_001_C_UAID_C87F54A88710ED2C02_1133017130": {
     "Kind": "Common",
@@ -4104,7 +4113,10 @@
     "AreaId": "001",
     "Index": 90,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "9DSA1AGQ27X5C20R7J1QD1P7M",
+    "Guards": "C89EC3EC-4B40265F-40844C83-D62DC2F5",
+    "GuardCount": 3
    },
    "Lv2_TreasureBox_001_C_UAID_C87F54A88710ED2C02_1298490131": {
     "Kind": "Common",
@@ -4112,7 +4124,10 @@
     "AreaId": "001",
     "Index": 1,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "8DVKM46LUTIM8DUVKIS5YY5FJ",
+    "Guards": "37C4415B-4EB548D2-4B425989-E4EA0175",
+    "GuardCount": 3
    },
    "Lv2_TreasureBox_001_C_UAID_C87F54A88710EE2C02_1345820311": {
     "Kind": "Common",
@@ -4120,7 +4135,10 @@
     "AreaId": "001",
     "Index": 2,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "4T1ZCSYWWQD7IS7G1JPIECWKQ",
+    "Guards": "F4E690DE-42B53BEA-E621C5A4-EE15448B",
+    "GuardCount": 3
    },
    "Lv2_TreasureBox_001_C_UAID_C87F54A88710EE2C02_1549642317": {
     "Kind": "Common",
@@ -4128,7 +4146,10 @@
     "AreaId": "001",
     "Index": 3,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "85HJR1V16XFNEQQHBPLQPS8J4",
+    "Guards": "545B786B-4E8EF099-0A547C99-454ABD23",
+    "GuardCount": 3
    },
    "Lv2_TreasureBox_001_C_UAID_C87F54A88710EE2C02_1698258323": {
     "Kind": "Common",
@@ -4136,7 +4157,10 @@
     "AreaId": "001",
     "Index": 4,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "3NSJKEYCBKZYIJNKXP7U5J5S6",
+    "Guards": "5DF4BC4E-4FFEF1AB-A0E84E83-B4372689",
+    "GuardCount": 3
    },
    "Lv2_TreasureBox_001_C_UAID_C87F54D06F66643002_1362163978": {
     "Kind": "Common",
@@ -4144,7 +4168,10 @@
     "AreaId": "001",
     "Index": 8,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "7TO7QJ7IT4J2LCNMTM9FX6CJD",
+    "Guards": "6318B32D-42EC0D71-CCCBAB8B-AF0DDE0F",
+    "GuardCount": 2
    },
    "Lv2_TreasureBox_001_C_UAID_C87F54D06F66643002_1589420980": {
     "Kind": "Common",
@@ -4152,7 +4179,10 @@
     "AreaId": "001",
     "Index": 9,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "BRH1Z8AFMZ2UTIOKXTPXUEDOJ",
+    "Guards": "6CBC3845-4AA0AF16-3A20F4B6-EE650955",
+    "GuardCount": 2
    },
    "Lv2_TreasureBox_002_C_UAID_BCFCE7626E2D85A602_1865033234": {
     "Kind": "Common",
@@ -4160,7 +4190,10 @@
     "AreaId": "002",
     "Index": 18,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "23WBZHWFKZO9QV42Q2HGW7TVB",
+    "Guards": "91289E5C-4CA99B5E-BA69D5B3-ABF7175C",
+    "GuardCount": 1
    },
    "Lv2_TreasureBox_002_C_UAID_BCFCE7626E2D85A602_1865056238": {
     "Kind": "Common",
@@ -4168,7 +4201,10 @@
     "AreaId": "002",
     "Index": 19,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "BC0YEMSAP7PDM9CDDLIVWWT92",
+    "Guards": "565B7393-43C030E9-35A527B7-1A74B15C",
+    "GuardCount": 1
    },
    "Lv2_TreasureBox_002_C_UAID_C87F54A88710222E02_1593791711": {
     "Kind": "Common",
@@ -4176,7 +4212,10 @@
     "AreaId": "002",
     "Index": 13,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "9ANSHKVQVWR3T1KNJZ3C1L46Y",
+    "Guards": "1108F64E-4135DA15-B06705BF-B191E24F",
+    "GuardCount": 2
    },
    "Lv2_TreasureBox_002_C_UAID_C87F54A88710242E02_1642336538": {
     "Kind": "Common",
@@ -4184,7 +4223,10 @@
     "AreaId": "002",
     "Index": 14,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "6BABG4GU9OX4M67V9YHE71O0J",
+    "Guards": "3CB9730B-44C73E03-1F9A99B4-1E3BB36E",
+    "GuardCount": 3
    },
    "Lv2_TreasureBox_002_C_UAID_C87F54A887107FA802_1206969542": {
     "Kind": "Common",
@@ -4192,7 +4234,10 @@
     "AreaId": "002",
     "Index": 91,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "58QJD6T3QL2BDPLD1AF8TS3KG",
+    "Guards": "54ACC952-4479EBE3-E7B6FC98-BB13D6FC",
+    "GuardCount": 3
    },
    "Lv2_TreasureBox_002_C_UAID_C87F54A88710922D02_1342850896": {
     "Kind": "Common",
@@ -4200,7 +4245,10 @@
     "AreaId": "002",
     "Index": 15,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "DDK2E2MZHKFEQHQS8OHGZKDY1",
+    "Guards": "AAE770E9-49F5B8F8-8CD566A3-4EA05086",
+    "GuardCount": 3
    },
    "Lv2_TreasureBox_002_C_UAID_C87F54D06F66653002_1854273166": {
     "Kind": "Common",
@@ -4208,7 +4256,10 @@
     "AreaId": "002",
     "Index": 16,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "CDQYAX6CE05PHAT2HUMF30C67",
+    "Guards": "57FC8DD9-43B37A9F-CB2196AF-0A5C71EB",
+    "GuardCount": 2
    },
    "Lv2_TreasureBox_003_C_UAID_BCFCE7626E2D7DA602_1694936826": {
     "Kind": "Common",
@@ -4216,7 +4267,10 @@
     "AreaId": "002",
     "Index": 94,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "5UGPT1W2O97U4WDJLCCYS6PSA",
+    "Guards": "8AD220E7-4DAFDC84-707E19AD-63F4B29A",
+    "GuardCount": 2
    },
    "Lv2_TreasureBox_003_C_UAID_BCFCE7626E2D7EA602_1140978025": {
     "Kind": "Common",
@@ -4224,7 +4278,10 @@
     "AreaId": "002",
     "Index": 17,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "AOMPY1UK8R3X1ABL344L9MHQZ",
+    "Guards": "BEB93FB6-4051B76B-CFCD1AB5-48DE3BC9",
+    "GuardCount": 2
    },
    "Lv2_TreasureBox_003_C_UAID_C87F54A887101C2E02_1921981722": {
     "Kind": "Common",
@@ -4232,7 +4289,10 @@
     "AreaId": "003",
     "Index": 20,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "14KU7Y0W5RLV60JH6BSG8M4OK",
+    "Guards": "5A383C6D-4308A67B-9353D2B5-C4AE7075",
+    "GuardCount": 3
    },
    "Lv2_TreasureBox_003_C_UAID_C87F54A887101F2E02_1314888401": {
     "Kind": "Common",
@@ -4240,7 +4300,10 @@
     "AreaId": "003",
     "Index": 32,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "6QLP2TLXJ0JBU520KI0IM1J3C",
+    "Guards": "97EDE567-41AC0716-5ECD2FAA-FF07FAE7",
+    "GuardCount": 3
    },
    "Lv2_TreasureBox_003_C_UAID_C87F54A887103FA502_1768995800": {
     "Kind": "Common",
@@ -4248,7 +4311,10 @@
     "AreaId": "003",
     "Index": 23,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "536O6RCXZXYCF23SFMWCZSYWH",
+    "Guards": "EC76FAB1-4BD0168F-4063F88F-615343E6",
+    "GuardCount": 4
    },
    "Lv2_TreasureBox_003_C_UAID_C87F54A887107FA802_1611451543": {
     "Kind": "Common",
@@ -4256,7 +4322,10 @@
     "AreaId": "003",
     "Index": 31,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "1QHTU5XH3DSYGVH5QYS3V33LS",
+    "Guards": "513FFDDC-4AFE7D10-215CD189-B8BFC93D",
+    "GuardCount": 3
    },
    "Lv2_TreasureBox_003_C_UAID_C87F54A887107FA802_1892339548": {
     "Kind": "Common",
@@ -4264,7 +4333,10 @@
     "AreaId": "003",
     "Index": 28,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "1EDLT8DIFT3KB9N417065HOOD",
+    "Guards": "FA281445-42BE5BEB-EE68B291-F2E61452",
+    "GuardCount": 1
    },
    "Lv2_TreasureBox_003_C_UAID_C87F54A8871080A802_1157758725": {
     "Kind": "Common",
@@ -4272,7 +4344,10 @@
     "AreaId": "003",
     "Index": 27,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "6LWVPNZEK5H8MAOQKC602SXIJ",
+    "Guards": "9BA621D2-4B2E41B3-1A1C73B6-FA78EC50",
+    "GuardCount": 1
    },
    "Lv2_TreasureBox_003_C_UAID_C87F54A88710B3A702_1166518624": {
     "Kind": "Common",
@@ -4280,7 +4355,10 @@
     "AreaId": "003",
     "Index": 24,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "7J52O9LVBZVNYRL9JSALAEL4T",
+    "Guards": "2891AB8B-408FE9B9-FC16F094-3F1FCDEA",
+    "GuardCount": 5
    },
    "Lv2_TreasureBox_003_C_UAID_C87F54A88710B3A702_1477086625": {
     "Kind": "Common",
@@ -4288,7 +4366,10 @@
     "AreaId": "003",
     "Index": 25,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "B622L6LNGPCRHKWUCBTCUO9FS",
+    "Guards": "36E1ABB8-4BA3DC5F-856A0B97-952C35B7",
+    "GuardCount": 3
    },
    "Lv2_TreasureBox_003_C_UAID_C87F54A88710B3A702_2025617642": {
     "Kind": "Common",
@@ -4296,7 +4377,10 @@
     "AreaId": "003",
     "Index": 26,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "DQZNI9G3O29IK43QNGO90PG2G",
+    "Guards": "592CF33B-4C55165B-62BD2896-F3CC63CA",
+    "GuardCount": 3
    },
    "Lv2_TreasureBox_003_C_UAID_C87F54A88710EF2C02_1708008506": {
     "Kind": "Common",
@@ -4304,7 +4388,10 @@
     "AreaId": "003",
     "Index": 21,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "AKOCNHIHJC3IMY0H1IJ1CV0NV",
+    "Guards": "3AFAB379-4149091D-8F92A7A4-30A989DF",
+    "GuardCount": 4
    },
    "Lv2_TreasureBox_003_C_UAID_C87F54A88710F12C02_1469621447": {
     "Kind": "Common",
@@ -4312,7 +4399,10 @@
     "AreaId": "003",
     "Index": 22,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "F0L9QP1YXLMVGCO4Q1T2P5OBM",
+    "Guards": "AE104BA0-46A09960-FD0351A9-6A8CCAE5",
+    "GuardCount": 3
    },
    "Lv2_TreasureBox_003_C_UAID_C87F54D06F66643002_1850495983": {
     "Kind": "Common",
@@ -4320,7 +4410,10 @@
     "AreaId": "003",
     "Index": 33,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "DDAHYMAEZ8M0OJNQ6SIF8JMPP",
+    "Guards": "7E70BE26-4256487E-B0C66187-5A8F60DE",
+    "GuardCount": 2
    },
    "Lv2_TreasureBox_003_C_UAID_C87F54D06F66653002_1301017163": {
     "Kind": "Common",
@@ -4328,7 +4421,10 @@
     "AreaId": "003",
     "Index": 34,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "F3LJB6QA5CC9C9QALFN5SRIAS",
+    "Guards": "9B09D249-4A34812C-89939FB8-A7A864B1",
+    "GuardCount": 2
    },
    "Lv2_TreasureBox_003_C_UAID_C87F54D06F66653002_1471810164": {
     "Kind": "Common",
@@ -4336,7 +4432,10 @@
     "AreaId": "003",
     "Index": 35,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "EB2HHFOHVID73IHNJUG02CYKM",
+    "Guards": "1472576C-4DD16882-9DDDDB8E-D8BE4E51",
+    "GuardCount": 2
    },
    "Lv2_TreasureBox_003_C_UAID_C87F54D06F66653002_1606480165": {
     "Kind": "Common",
@@ -4344,7 +4443,10 @@
     "AreaId": "003",
     "Index": 36,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "9S3NGBI4UTJH4JE6511O1MY9T",
+    "Guards": "28386856-4F6732C2-4400C18B-9DCB1DC9",
+    "GuardCount": 2
    },
    "Lv2_TreasureBox_003_C_UAID_CC28AA799B2ACF2D02_1469136501": {
     "Kind": "Common",
@@ -4352,7 +4454,10 @@
     "AreaId": "003",
     "Index": 29,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "BV901824MZWZZYXWBBWQ1TLDC",
+    "Guards": "7DF3EBE4-4E87DB40-A892C8B4-FF247A60",
+    "GuardCount": 4
    },
    "Lv2_TreasureBox_003_C_UAID_CC28AACFC5533B4202_1441297685": {
     "Kind": "Common",
@@ -4360,7 +4465,10 @@
     "AreaId": "003",
     "Index": 30,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "0TTDVG3BRM3RYL82SCFCJRAZT",
+    "Guards": "74FA956F-4DCCB56C-CF04759E-1E6BCCDA",
+    "GuardCount": 2
    },
    "Lv2_TreasureBox_004_C_UAID_BCFCE7626E2D6EA702_1765136512": {
     "Kind": "Common",
@@ -4368,7 +4476,10 @@
     "AreaId": "004",
     "Index": 39,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "1UKVUG4U97PATRL5V77S5IEHW",
+    "Guards": "E4D04216-4FB815C6-43D43590-8B43FF69",
+    "GuardCount": 3
    },
    "Lv2_TreasureBox_004_C_UAID_BCFCE7626E2DD8A602_1665359934": {
     "Kind": "Common",
@@ -4376,7 +4487,10 @@
     "AreaId": "004",
     "Index": 43,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "3GM4SLP1H7F713R7DBRJFLY5U",
+    "Guards": "A3713B91-4FEDBCBB-4FECA3A2-B8E54315",
+    "GuardCount": 1
    },
    "Lv2_TreasureBox_004_C_UAID_BCFCE7626E2DDCA602_1779636665": {
     "Kind": "Common",
@@ -4384,7 +4498,10 @@
     "AreaId": "004",
     "Index": 46,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "1V8HIJ5OWW6S910FYYX86VVYE",
+    "Guards": "F159B3ED-4587FE12-46B4ADAD-5137B2CA",
+    "GuardCount": 3
    },
    "Lv2_TreasureBox_004_C_UAID_CC28AAD1573C535B02_1721025243": {
     "Kind": "Common",
@@ -4392,7 +4509,10 @@
     "AreaId": "004",
     "Index": 37,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "88MA60W8QB728S7VZ0RFJV2W6",
+    "Guards": "E9DDC14B-4DFD5C7A-DDC08991-97EFBA99",
+    "GuardCount": 3
    },
    "Lv2_TreasureBox_004_C_UAID_CC28AAD1573C545B02_1514615442": {
     "Kind": "Common",
@@ -4400,7 +4520,10 @@
     "AreaId": "004",
     "Index": 38,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "CVSM4Y3N4JPQO4ZUSET1S6O2Z",
+    "Guards": "BAAD4648-480BAA7A-A140CCAC-5A64C73C",
+    "GuardCount": 3
    },
    "Lv2_TreasureBox_004_C_UAID_CC28AAD1573C5F5B02_1488515457": {
     "Kind": "Common",
@@ -4408,7 +4531,10 @@
     "AreaId": "004",
     "Index": 40,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "6SW2ZEVMGIL3UISSBJZLC6JPW",
+    "Guards": "D9F4C30F-4B897F32-BE657DAF-9B158EBD",
+    "GuardCount": 1
    },
    "Lv2_TreasureBox_004_C_UAID_CC28AAD1573C5F5B02_1628115458": {
     "Kind": "Common",
@@ -4416,7 +4542,10 @@
     "AreaId": "004",
     "Index": 41,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "32WJBAUHE3TGT317VTWHGQILB",
+    "Guards": "890E764F-4F54AE28-CD773D85-9F998EC9",
+    "GuardCount": 1
    },
    "Lv2_TreasureBox_004_C_UAID_CC28AAD1573C5F5B02_1805515459": {
     "Kind": "Common",
@@ -4424,7 +4553,10 @@
     "AreaId": "004",
     "Index": 42,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "98VALXGPW4J56JPIHRG58491T",
+    "Guards": "8E82E237-4A894737-69211DA3-5CC8C8F7",
+    "GuardCount": 1
    },
    "Lv2_TreasureBox_004_C_UAID_CC28AAD1573C605B02_1197016648": {
     "Kind": "Common",
@@ -4432,7 +4564,10 @@
     "AreaId": "004",
     "Index": 44,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "BGAZFDGDZSY5IAW9R35FH3528",
+    "Guards": "E322A49A-419CED3F-9987EEAC-9B6A9A8B",
+    "GuardCount": 3
    },
    "Lv2_TreasureBox_004_C_UAID_CC28AAD1573C605B02_1912215663": {
     "Kind": "Common",
@@ -4440,7 +4575,10 @@
     "AreaId": "004",
     "Index": 45,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "7Y00NB51QCAIDYY7YR2J97QO0",
+    "Guards": "7466665A-441AC7BA-E687FE91-0ACDB211",
+    "GuardCount": 3
    },
    "Lv2_TreasureBox_005_C_UAID_BCFCE7626E2D375F02_1593930765": {
     "Kind": "Common",
@@ -4448,7 +4586,10 @@
     "AreaId": "005",
     "Index": 50,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "8LKOMJ63B6MHCV05B64LCSQ2J",
+    "Guards": "78A7620D-4AD033B8-E801E19D-780F841D",
+    "GuardCount": 3
    },
    "Lv2_TreasureBox_005_C_UAID_BCFCE7626E2D695F02_1161873517": {
     "Kind": "Common",
@@ -4456,7 +4597,10 @@
     "AreaId": "005",
     "Index": 53,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "CZ2NVWWYJEO8YKX0J2USPHFJ1",
+    "Guards": "201F73E5-44D0AB8F-AB9C869E-A3C28A1A",
+    "GuardCount": 2
    },
    "Lv2_TreasureBox_005_C_UAID_BCFCE7626E2D695F02_1652567521": {
     "Kind": "Common",
@@ -4464,7 +4608,10 @@
     "AreaId": "005",
     "Index": 55,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "656H7LS6WTU2SDLXU4UKO99TQ",
+    "Guards": "5572B4E9-488470F7-AF543BB7-7F8AF4DF",
+    "GuardCount": 2
    },
    "Lv2_TreasureBox_005_C_UAID_BCFCE7626E2D7B5F02_2078738552": {
     "Kind": "Common",
@@ -4472,7 +4619,10 @@
     "AreaId": "005",
     "Index": 61,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "F2ZTV4ZLZFLBIJS2GANF6HDF5",
+    "Guards": "A5D07A70-408CDF5D-E728D696-FAC73EEA",
+    "GuardCount": 1
    },
    "Lv2_TreasureBox_005_C_UAID_BCFCE7626E2D7B5F02_2090223553": {
     "Kind": "Common",
@@ -4480,7 +4630,10 @@
     "AreaId": "005",
     "Index": 62,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "BN9FSATB7CKWQ8NT26RQZSAX1",
+    "Guards": "4BAA10E8-4626DC01-04365786-128EEC07",
+    "GuardCount": 1
    },
    "Lv2_TreasureBox_005_C_UAID_BCFCE7626E2DBC5F02_1273445927": {
     "Kind": "Common",
@@ -4488,7 +4641,10 @@
     "AreaId": "005",
     "Index": 58,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "89690YO58IFON02HDMPESETH4",
+    "Guards": "B2BED034-4F3AF50B-3E90C593-41A3542A",
+    "GuardCount": 1
    },
    "Lv2_TreasureBox_005_C_UAID_BCFCE7626E2DD75D02_1852135669": {
     "Kind": "Common",
@@ -4496,7 +4652,10 @@
     "AreaId": "005",
     "Index": 51,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "5M41RNVYV2WGOWWX4XHDG1TIT",
+    "Guards": "14E76826-449E44E5-7AF346BF-1ED71636",
+    "GuardCount": 3
    },
    "Lv2_TreasureBox_005_C_UAID_BCFCE7626E2DE85D02_1346098880": {
     "Kind": "Common",
@@ -4504,7 +4663,10 @@
     "AreaId": "005",
     "Index": 52,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "5ZNYPROLZ639S472G45R1L5UP",
+    "Guards": "2B6767FF-4309FCFE-522B04A4-4FE3462C",
+    "GuardCount": 2
    },
    "Lv2_TreasureBox_005_C_UAID_C87F54A88710296002_1776226642": {
     "Kind": "Common",
@@ -4512,7 +4674,10 @@
     "AreaId": "005",
     "Index": 59,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "5Q10FIV8PUSTU83V426HVJ1QT",
+    "Guards": "AC1E273C-4690E7D0-08A5789F-0E37A8DA",
+    "GuardCount": 1
    },
    "Lv2_TreasureBox_005_C_UAID_C87F54A887102D6002_2004245581": {
     "Kind": "Common",
@@ -4520,7 +4685,10 @@
     "AreaId": "005",
     "Index": 63,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "9LW9XG4D6CT8355H5PZ6T9AF3",
+    "Guards": "2EEF0C58-43DB817E-1D061CB4-2ACA27E0",
+    "GuardCount": 1
    },
    "Lv2_TreasureBox_005_C_UAID_C87F54A887102E6002_1562433764": {
     "Kind": "Common",
@@ -4528,7 +4696,10 @@
     "AreaId": "005",
     "Index": 64,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "AYIYK5TJMCRQRJC4M8JQD03MC",
+    "Guards": "276A3191-4EFF0C29-9BC4D38D-1AEF7CDD",
+    "GuardCount": 1
    },
    "Lv2_TreasureBox_005_C_UAID_C87F54A887102F6002_1415390032": {
     "Kind": "Common",
@@ -4536,7 +4707,10 @@
     "AreaId": "005",
     "Index": 65,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "B8QZ89KCS4Z9JP3TA04V8GW6D",
+    "Guards": "36617B3D-4C018A65-2B46BDAF-5BBE2656",
+    "GuardCount": 1
    },
    "Lv2_TreasureBox_005_C_UAID_C87F54A88710306002_1281975419": {
     "Kind": "Common",
@@ -4544,7 +4718,10 @@
     "AreaId": "005",
     "Index": 57,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "7DT8GO7S0IQT6X7XY0ZLJB7MY",
+    "Guards": "3ED07964-4991E9E6-7236D580-4A353130",
+    "GuardCount": 3
    },
    "Lv2_TreasureBox_005_C_UAID_C87F54A88710396302_1991957459": {
     "Kind": "Common",
@@ -4552,7 +4729,10 @@
     "AreaId": "005",
     "Index": 54,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "2D86TOIG24427BR8QIITVV2QT",
+    "Guards": "698802A0-41EB053D-AD780EB6-809828AA",
+    "GuardCount": 2
    },
    "Lv2_TreasureBox_005_C_UAID_C87F54A88710416202_2076643820": {
     "Kind": "Common",
@@ -4560,7 +4740,10 @@
     "AreaId": "005",
     "Index": 60,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "1RSEHC7V32AQTUXU6JQDNNWI6",
+    "Guards": "C2487FE7-477F4069-1A268BB8-D7604311",
+    "GuardCount": 1
    },
    "Lv2_TreasureBox_005_C_UAID_C87F54A88710FAAA02_1500449507": {
     "Kind": "Common",
@@ -4568,7 +4751,10 @@
     "AreaId": "005",
     "Index": 56,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "2AKFXMI1TMQU8WRVVA7O3AWUX",
+    "Guards": "005C946A-4C4CCADF-A26DDFB3-84CBF191",
+    "GuardCount": 2
    },
    "Lv2_TreasureBox_009_C_UAID_BCFCE76D27770FD902_1430346776": {
     "Kind": "Common",
@@ -4576,7 +4762,10 @@
     "AreaId": "009",
     "Index": 97,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "06HQCG2PKTG6INJBIXBK1BZCF",
+    "Guards": "9012A5DB-42F0014F-FF55CA92-8A3F58D0",
+    "GuardCount": 3
    },
    "Lv2_TreasureBox_009_C_UAID_BCFCE76D27774ADB02_1816028870": {
     "Kind": "Common",
@@ -4584,7 +4773,10 @@
     "AreaId": "009",
     "Index": 101,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "CU3WDLJX0R14AH4LE7YYB19IN",
+    "Guards": "D4BBAE12-4F0E49A6-25CFAB89-5BDB8A18",
+    "GuardCount": 2
    },
    "Lv2_TreasureBox_009_C_UAID_BCFCE76D277752DA02_1783081476": {
     "Kind": "Common",
@@ -4592,7 +4784,10 @@
     "AreaId": "009",
     "Index": 99,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "6AO7T2FP1D6UHNV3AROTKHG9X",
+    "Guards": "A1FD3C7F-4C8392B4-05D9798C-67144D79",
+    "GuardCount": 3
    },
    "Lv2_TreasureBox_009_C_UAID_BCFCE76D27776AD902_1672319715": {
     "Kind": "Common",
@@ -4600,7 +4795,10 @@
     "AreaId": "009",
     "Index": 98,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "56RTP38DVMP0EM2L6OZVOLSEA",
+    "Guards": "A890063F-48A32A47-12C6A195-011BC2FD",
+    "GuardCount": 1
    },
    "Lv2_TreasureBox_009_C_UAID_BCFCE76D2777B8DA02_1361797342": {
     "Kind": "Common",
@@ -4608,7 +4806,10 @@
     "AreaId": "009",
     "Index": 100,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "0QXZQ3QE24N056X6PJ9B8JXZU",
+    "Guards": "CF1C3860-44DE96D0-3E9751B4-5D7DC851",
+    "GuardCount": 1
    },
    "Lv2_TreasureBox_009_C_UAID_BCFCE76D2777E6DC02_1663991309": {
     "Kind": "Common",
@@ -4616,7 +4817,10 @@
     "AreaId": "009",
     "Index": 104,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "4HNQDOXHJ3D9T7GAN1KOO914P",
+    "Guards": "C9E993B6-4835E7C9-5700C1AF-6346E64A",
+    "GuardCount": 1
    },
    "Lv2_TreasureBox_009_C_UAID_BCFCE76D2777EBDC02_1624918226": {
     "Kind": "Common",
@@ -4624,7 +4828,10 @@
     "AreaId": "009",
     "Index": 105,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "1O94IXCEDB1OM0JNSJ30RZOWR",
+    "Guards": "E8C536C5-4E942E3C-87C7CF99-6357737B",
+    "GuardCount": 3
    },
    "Lv3_TreasureBox_001_C_UAID_C87F54A887107EA802_2087811108": {
     "Kind": "Common",
@@ -4632,7 +4839,10 @@
     "AreaId": "001",
     "Index": 92,
     "DropID": "drop_a01_strongholdtreasure_lv3",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "8H4VE15I4KRDRME1PHVYDQPHO",
+    "Guards": "F0C5A487-4346A24D-08266B93-CA16BEAE",
+    "GuardCount": 2
    },
    "Lv3_TreasureBox_001_C_UAID_C87F54A88710DB2D02_1723490819": {
     "Kind": "Common",
@@ -4640,7 +4850,10 @@
     "AreaId": "001",
     "Index": 67,
     "DropID": "drop_a01_strongholdtreasure_lv3",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "DBAA53TN2C52FIGKQRKJ57PPF",
+    "Guards": "B18FEA70-4A95D0C4-B45FC384-B1F7D8F7",
+    "GuardCount": 2
    },
    "Lv3_TreasureBox_002_C_UAID_C87F54A88710942D02_1862946735": {
     "Kind": "Common",
@@ -4648,7 +4861,10 @@
     "AreaId": "002",
     "Index": 89,
     "DropID": "drop_a01_strongholdtreasure_lv2",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "8CVW675IDACS4JN2PRNK8E67X",
+    "Guards": "B8EF92A0-4F5E1D19-E588FA90-BA7941D5",
+    "GuardCount": 3
    },
    "Lv3_TreasureBox_003_C_UAID_C87F54A887101A2E02_1878979496": {
     "Kind": "Common",
@@ -4656,7 +4872,10 @@
     "AreaId": "003",
     "Index": 71,
     "DropID": "drop_a01_strongholdtreasure_lv3",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "3H12GML6W3CO9PLBOFQ2ITDLG",
+    "Guards": "2DE652E2-4FBD3EA8-0136D581-1D3DF316",
+    "GuardCount": 2
    },
    "Lv3_TreasureBox_003_C_UAID_C87F54A887103CA502_1989813952": {
     "Kind": "Common",
@@ -4664,7 +4883,10 @@
     "AreaId": "003",
     "Index": 93,
     "DropID": "drop_a01_strongholdtreasure_lv3",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "AL0BNB1OKHBP7YV93A5YPAKRJ",
+    "Guards": "2A8EA4B9-47EFE46C-BF37E5B3-7B4F331F",
+    "GuardCount": 1
    },
    "Lv3_TreasureBox_003_C_UAID_C87F54A88710933002_1534857511": {
     "Kind": "Common",
@@ -4672,7 +4894,10 @@
     "AreaId": "003",
     "Index": 69,
     "DropID": "drop_a01_strongholdtreasure_lv3",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "3YOOX7P4QOZW6Z86ZBLVEY88A",
+    "Guards": "E6E2D017-44513358-2904158E-B99ABB07",
+    "GuardCount": 2
    },
    "Lv3_TreasureBox_003_C_UAID_C87F54A88710DE2D02_2001903563": {
     "Kind": "Common",
@@ -4680,7 +4905,10 @@
     "AreaId": "003",
     "Index": 70,
     "DropID": "drop_a01_strongholdtreasure_lv3",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "CA84N1U7OZDT86KJ2K27U6C3U",
+    "Guards": "C564EA8D-48DF8077-D6CC39A9-5C4A4098",
+    "GuardCount": 2
    },
    "Lv3_TreasureBox_003_C_UAID_CC28AACFC553B24402_1167579766": {
     "Kind": "Common",
@@ -4688,7 +4916,10 @@
     "AreaId": "003",
     "Index": 72,
     "DropID": "drop_a01_strongholdtreasure_lv3",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "1VXXIB7N0AVK461J6NI3O4F0P",
+    "Guards": "FA8A16A4-4D1D53BF-F8C4DD8A-FBF61627",
+    "GuardCount": 2
    },
    "Lv3_TreasureBox_004_C_UAID_BCFCE7626E2DD4A602_2014541224": {
     "Kind": "Common",
@@ -4696,7 +4927,10 @@
     "AreaId": "004",
     "Index": 76,
     "DropID": "drop_a01_strongholdtreasure_lv3",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "ER1RMS6SEKIYRR7VG2SHI39P5",
+    "Guards": "CA5FB264-4FA7B7BB-EBF4F19D-7EFC85B9",
+    "GuardCount": 3
    },
    "Lv3_TreasureBox_004_C_UAID_CC28AAD1573C5C5B02_2010932916": {
     "Kind": "Common",
@@ -4704,7 +4938,10 @@
     "AreaId": "004",
     "Index": 73,
     "DropID": "drop_a01_strongholdtreasure_lv3",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "AI53TXZARY2JTF2TFPAIJ3RMR",
+    "Guards": "42D869FE-400A14B8-425281BE-1A6CAB8D",
+    "GuardCount": 3
    },
    "Lv3_TreasureBox_004_C_UAID_CC28AAD1573C5D5B02_1276920094": {
     "Kind": "Common",
@@ -4712,7 +4949,10 @@
     "AreaId": "004",
     "Index": 74,
     "DropID": "drop_a01_strongholdtreasure_lv3",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "5A943N275P68FBWP1ACX6LIGN",
+    "Guards": "38800B2F-45E4327F-DC93DCA5-423217CD",
+    "GuardCount": 3
    },
    "Lv3_TreasureBox_004_C_UAID_CC28AAD1573C5D5B02_1633691096": {
     "Kind": "Common",
@@ -4720,7 +4960,10 @@
     "AreaId": "004",
     "Index": 75,
     "DropID": "drop_a01_strongholdtreasure_lv3",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "24RRRDBU1ZSCFWGKLXX6TGYRI",
+    "Guards": "12F138DA-41E0A257-889E23B9-ADA54724",
+    "GuardCount": 3
    },
    "Lv3_TreasureBox_005_C_UAID_BCFCE7626E2D73A702_1411545248": {
     "Kind": "Common",
@@ -4728,7 +4971,10 @@
     "AreaId": "004",
     "Index": 77,
     "DropID": "drop_a01_strongholdtreasure_lv3",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "67RBDRAN098HUYCYRHM0O3RBP",
+    "Guards": "6B24AA4D-43700A60-92602181-02621C9F",
+    "GuardCount": 1
    },
    "Lv3_TreasureBox_005_C_UAID_C87F54A887108EA502_1473182159": {
     "Kind": "Common",
@@ -4736,7 +4982,10 @@
     "AreaId": "005",
     "Index": 81,
     "DropID": "drop_a01_strongholdtreasure_lv3",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "B8QZ89KCS4Z9JP3TA04V8GW6D",
+    "Guards": "D47786C0-43A4531D-FE55B593-BFABD51B",
+    "GuardCount": 1
    },
    "Lv3_TreasureBox_005_C_UAID_C87F54A88710C25F02_1780436964": {
     "Kind": "Common",
@@ -4744,7 +4993,10 @@
     "AreaId": "005",
     "Index": 80,
     "DropID": "drop_a01_strongholdtreasure_lv3",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "6EK6P6AC4U8HXYLUVR2AR23EK",
+    "Guards": "7A9D186B-4EF64BD4-E54BD690-CE5A648A",
+    "GuardCount": 3
    },
    "Lv3_TreasureBox_005_C_UAID_C87F54A88710DA5F02_1846205213": {
     "Kind": "Common",
@@ -4752,7 +5004,10 @@
     "AreaId": "005",
     "Index": 79,
     "DropID": "drop_a01_strongholdtreasure_lv3",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "11B2WKANKGIL7EN8QBTURCM97",
+    "Guards": "320B755F-4297007F-7C3105B5-0EDEB38D",
+    "GuardCount": 4
    },
    "Lv3_TreasureBox_005_C_UAID_C87F54A88710DB5F02_1727676407": {
     "Kind": "Common",
@@ -4760,7 +5015,10 @@
     "AreaId": "005",
     "Index": 78,
     "DropID": "drop_a01_strongholdtreasure_lv3",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "B8QZ89KCS4Z9JP3TA04V8GW6D",
+    "Guards": "4EB29EEB-4B591F32-4AD27598-06588463",
+    "GuardCount": 3
    },
    "Lv3_TreasureBox_009_C_UAID_BCFCE76D27770BDA02_1190629856": {
     "Kind": "Common",
@@ -4768,7 +5026,10 @@
     "AreaId": "009",
     "Index": 103,
     "DropID": "drop_a01_strongholdtreasure_lv3",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "CWUJSREAUDZVN2FUE9MFZS24G",
+    "Guards": "2F9D8EBE-42A35EF8-855DD29A-C86BB22A",
+    "GuardCount": 3
    },
    "Lv3_TreasureBox_009_C_UAID_BCFCE76D2777FFD902_1448014694": {
     "Kind": "Common",
@@ -4776,7 +5037,10 @@
     "AreaId": "009",
     "Index": 102,
     "DropID": "drop_a01_strongholdtreasure_lv3",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "6PNXQ34RHSI9PPWBYCKWXCH8V",
+    "Guards": "B59C183A-4EF02845-F2E3E4AB-73275E65",
+    "GuardCount": 1
    },
    "Lv3_WorldSafeBox_Base_C_UAID_C87F54A8871083D202_2131177453": {
     "Kind": "Common",
@@ -4824,7 +5088,10 @@
     "AreaId": "005",
     "Index": 82,
     "DropID": "drop_a01_strongholdtreasure_lv4",
-    "NeedUnlock": true
+    "NeedUnlock": true,
+    "Cell": "9ZDIS9VRXL0BYRLY9NGES1XBW",
+    "Guards": "6CD1411D-4EE6A363-B653E0AC-92EF8905",
+    "GuardCount": 4
    }
   }
  }
