@@ -681,6 +681,7 @@ public sealed partial class WorldServer
             await SendPartyItemsAsync(session, CancellationToken.None);
             _ = ChangeLentTeamAsync(session, before);
         }
+        await FitStoryEffectsAsync(session);
         if (player.Sandbox) return;
         ScheduleTimers(session, data, player, TimeSpan.Zero);
         if (QuestSystem.Pending(data, player, "ROLE_LEVEL").Any(p => (player.Quests!.First(q => q.QuestId == p.Quest.Id)).Progress.GetValueOrDefault(p.Objective.Id) < Math.Min(player.RoleLevel, p.Objective.Amount)))

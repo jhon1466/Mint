@@ -80,6 +80,18 @@ internal static class QuestSystem
         Dictionary<string, int>? Own(Dictionary<string, int>? skills) => skills?.ToDictionary(s => s.Key.Replace("Female" + data.Protagonists[0][1..], "Female" + data.Protagonists[1][1..], StringComparison.OrdinalIgnoreCase), s => s.Value, StringComparer.OrdinalIgnoreCase);
     }
 
+    /// <summary>Con_Wuchao of the game: the team cannot be changed only inside that level.</summary>
+    static readonly Dictionary<string, string> EffectLevels = new(StringComparer.OrdinalIgnoreCase) { ["Buff_CantChangeplayer_WXY"] = "DLC_WuChao" };
+
+    /// <summary>Effects of the quests in progress, with the quest that puts each one (F-281).</summary>
+    public static IEnumerable<(string Quest, string Effect)> Effects(GameDataManager data, PlayerProfile player, string map) =>
+        from active in player.Quests ?? []
+        let quest = data.World.Quests.GetValueOrDefault(active.QuestId)
+        where quest is not null
+        from effect in quest.Effects
+        where !EffectLevels.TryGetValue(effect, out string? level) || level.Equals(map, StringComparison.OrdinalIgnoreCase)
+        select (quest.Id, effect);
+
     /// <summary>Objectives in progress of one type. An objective waits for those before it, unless any of them is enough.</summary>
     public static IEnumerable<(QuestInfo Quest, QuestObjective Objective)> Pending(GameDataManager data, PlayerProfile player, string type)
     {

@@ -124,7 +124,7 @@ public sealed partial class WorldServer
             }
             if (ability.Input is not (AbilitySystem.SkillInput or AbilitySystem.UltraInput)) continue;
             ultimate |= ability.Input == AbilitySystem.UltraInput;
-            float seconds = _replicationOptions.GameData?.Abilities.Seconds(ability.Name) ?? 0;
+            float seconds = (_replicationOptions.GameData?.Abilities.Seconds(ability.Name) ?? 0) * state.RestPart;
             log($"[{session.Endpoint}] {ability.Name} used, cooldown {seconds} s, key {key}, energy {session.Energy.Of(state.CharacterId, float.MaxValue):0.#}, stamina {session.Stamina.Current:0}");
             if (ability.Name.Equals(AbilitySystem.SkillUses.Skill, StringComparison.OrdinalIgnoreCase) && !await SpendUseAsync(session, component, state, key)) continue;
             if (seconds > 0 && !FreeSkills)
@@ -137,7 +137,7 @@ public sealed partial class WorldServer
             if (AbilitySystem.Step(call) is not { } step || state.Ability(step.Handle) is not { } doing) continue;
             if (step.Act != TeachSystem.Act.End && AbilitySystem.SkillUses.Costs(step.Section) && doing.Name.Equals(AbilitySystem.SkillUses.Skill, StringComparison.OrdinalIgnoreCase) &&
                 await SpendUseAsync(session, component, state, null) && !FreeSkills && _replicationOptions.GameData?.Abilities.Seconds(doing.Name) is > 0 and var rest)
-                Cool(doing.Input, doing, rest, AbilitySystem.CooldownPackage, AbilitySystem.CooldownObject, AbilitySystem.Tags(doing.Name[..doing.Name.LastIndexOf('_')], doing.Input), null);
+                Cool(doing.Input, doing, rest * state.RestPart, AbilitySystem.CooldownPackage, AbilitySystem.CooldownObject, AbilitySystem.Tags(doing.Name[..doing.Name.LastIndexOf('_')], doing.Input), null);
             TellGauges(session, g => { if (step.Act == TeachSystem.Act.End) g.Ended(doing.Name); else g.Section(doing.Name, step.Section); }, state.Pawn);
             await UsedInLessonAsync(session, step.Act, doing.Name, step.Section);
         }
@@ -207,7 +207,8 @@ public sealed partial class WorldServer
 
     /// <summary>
     /// An attack gives its own energy to its author and 60 % of it to the rest of the party, once however many enemies it hits
-    /// (F-199, 509 of 514 official increases; the others reached the maximum). The client adds the author's part by itself.
+    /// (F-199, 509 of 514 official increases; the others reached the maximum). The client adds the author's part by itself, but the
+    /// official server also tells it the real value from time to time (F-281): Mint does when the ultimate becomes ready.
     /// </summary>
     async Task AddEnergyAsync(WorldSession session, IReadOnlyList<CombatSystem.Hit> hits)
     {
@@ -219,10 +220,14 @@ public sealed partial class WorldServer
             float max = _replicationOptions.GetCharacterStats(pawn.CharacterId).ChargeMax, before = session.Energy.Of(pawn.CharacterId, max);
             bool author = pawn.CharacterId.Equals(hit.Source.CharacterId, StringComparison.OrdinalIgnoreCase);
             TellGauges(session, g => g.Charged(author ? energy : energy * data.Abilities.TeamShare), pawn.ActorGuid);
-            float now = session.Energy.Change(pawn.CharacterId, author ? energy : energy * data.Abilities.TeamShare, max);
-            if (now != before && !(author && pawn.ActorGuid == session.ActivePawnGuid)) await SendEnergyAsync(session, pawn.CharacterId, now);
+            float now = session.Energy.Change(pawn.CharacterId, (author ? energy : energy * data.Abilities.TeamShare) * EnergyRate(session, pawn), max);
+            if (now != before && (!author || pawn.ActorGuid != session.ActivePawnGuid || now >= max)) await SendEnergyAsync(session, pawn.CharacterId, now);
         }
     }
+
+    /// <summary>ChargeGetEfficiency: 1, what the equipment adds and what the effects of the story add (x3.4, x1 and x3 in the official prologue, F-281).</summary>
+    float EnergyRate(WorldSession session, FormationPawnEntry pawn) => 1 + (_replicationOptions.GetCharacterStats(pawn.CharacterId).Added?.GetValueOrDefault("ChargeGetEfficiencyBase") ?? 0) +
+        (session.Abilities.Values.FirstOrDefault(s => s.Pawn == pawn.ActorGuid)?.EnergyHelp ?? 0);
 
     /// <summary>
     /// The ring gauge (F-211): each attack fills the one of its author, 34 of 34 official increases. When a character leaves with

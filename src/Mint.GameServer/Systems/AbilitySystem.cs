@@ -106,6 +106,22 @@ internal static class AbilitySystem
     public const string PerfectDodgePackage = "/Game/Blueprints/Abilities/Buff/Common/Buff_ExtremeEvade", PerfectDodgeObject = "Default__Buff_ExtremeEvade_C";
     public const string AttributesPackage = "/Script/HTGame", AttributesObject = "GameplayAttributeSet";
     public const uint EnergyHandle = 24; // ChargeCurrent
+
+    /// <summary>
+    /// Effects marked as the server's that fill the ultimate at once: PParameter1 of the effect (F-281). The client asks for the
+    /// first one in the fight of Skia, and does not go on until the ultimate can be used.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, float> Refills = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Buff_UltraSkillEnergyAdd_SLY"] = 100, ["Buff_UltraSkillEnergyAdd"] = 999,
+    };
+
+    /// <summary>Effects that change how much energy the attacks give (ChargeGetEfficiencyAdd) and the rest of the skills (CooldownReduction, %) (F-281).</summary>
+    public static readonly IReadOnlyDictionary<string, (float Energy, float Cooldown)> Helps = new Dictionary<string, (float, float)>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Buff_AddEnergy_SLY_Infinity"] = (2, 0), ["Buff_AddEnergy_SLY_Infinity_lacrimosa"] = (2.4f, 0), ["Buff_AddEnergy_SLY_Infinity_skia"] = (0, 0),
+        ["Buff_ReduceCD_SLY_Infinity"] = (0, 50), ["Buff_AddEnergy_LX_Infinity"] = (2, 50),
+    };
     /// <summary>CurAllSumHeterochrome: one gauge for each element, from Cosmos to Lakshana.</summary>
     public const uint RingHandle = 30;
     public const float RingMax = 100;
@@ -187,6 +203,11 @@ internal static class AbilitySystem
         public string Stolen { get; set; } = "";
         /// <summary>Effects that the lesson put on this character (packages).</summary>
         public HashSet<string> Lesson { get; } = new(StringComparer.OrdinalIgnoreCase);
+        /// <summary>Effects that the quests in progress keep on this character.</summary>
+        public HashSet<string> Story { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public float EnergyHelp => Helps.Where(h => h.Value.Energy != 0 && BuffOf(h.Key) is not null).Sum(h => h.Value.Energy);
+        /// <summary>Part of its rest that a skill keeps.</summary>
+        public float RestPart => 1 - Math.Min(100, Helps.Where(h => h.Value.Cooldown != 0 && BuffOf(h.Key) is not null).Sum(h => h.Value.Cooldown)) / 100;
         /// <summary>One change of effects at a time.</summary>
         public SemaphoreSlim Gate { get; } = new(1, 1);
         /// <summary>Effects that the server gave by itself, and when.</summary>

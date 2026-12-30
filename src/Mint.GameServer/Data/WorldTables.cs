@@ -51,7 +51,11 @@ public sealed record TrialTeam(string TrialId, IReadOnlyList<TrialCharacter> Cha
 public sealed record QuestLayer(string Name, string Begin, string End, bool OnlyLoad, string Asset = "");
 public sealed record QuestInfo(string Id, bool Enabled, bool AnyObjective, IReadOnlyList<QuestObjective> Objectives, IReadOnlyList<string> PreQuests,
     bool AnyPreQuest, int NeedLevel, IReadOnlyList<string> Next, bool AutoNext, bool NeedSubmit, bool Loop, string AwardDropId, bool ShowAward,
-    string UnlockTeleportId, bool Main = false, string TrialId = "", QuestLocation? Location = null);
+    string UnlockTeleportId, bool Main = false, string TrialId = "", QuestLocation? Location = null)
+{
+    /// <summary>Effects that the server puts on the player while the quest is in progress (BuffInfo, F-281).</summary>
+    public IReadOnlyList<string> Effects { get; init; } = [];
+}
 
 /// <summary>Phone chats of a quest: the one that offers it, the one it brings when accepted, and those it brings when finished.</summary>
 public sealed record QuestChats(string? Offer, string? OnAccept, IReadOnlyList<string> OnFinish);
@@ -209,7 +213,11 @@ public sealed class WorldTables
                     Named(Text(v, "UnlockTeleportID")) ? Text(v, "UnlockTeleportID") : "",
                     // Main story: chapters MP (prologue) and MU, whatever the quest type.
                     Text(v, "ChapterID") is var chapter && (chapter.StartsWith("MU", StringComparison.Ordinal) || chapter.StartsWith("MP", StringComparison.Ordinal)),
-                    Named(Text(v, "TrialCharacterID")) ? Text(v, "TrialCharacterID") : "", Location(v)));
+                    Named(Text(v, "TrialCharacterID")) ? Text(v, "TrialCharacterID") : "", Location(v))
+                {
+                    Effects = v.TryGetProperty("BuffInfo", out var buffs) && buffs.ValueKind == JsonValueKind.Object
+                        ? [.. Items(buffs, "AddBuffList").Select(b => Text(b, "AssetPathName")).Where(Named).Select(p => p[(p.LastIndexOf('/') + 1)..].Split('.')[0])] : [],
+                });
             });
         var skills = new Dictionary<string, Dictionary<string, int>>(Ids);
         Rows(Path.Combine(directory, "Character", "Trial", "DT_TrialSkillDataTable.json"), (id, v) => skills[id] = Items(v, "TrialAbilityConfig")

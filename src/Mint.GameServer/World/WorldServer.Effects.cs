@@ -32,11 +32,74 @@ public sealed partial class WorldServer
         try
         {
             if (function == AbilitySystem.RemoveEffectFn) await RemoveEffectAsync(session, found.Key, state, name, request.Times, timeOut: false, 0);
+            else if (AbilitySystem.Refills.TryGetValue(name, out float energy)) await RefillAsync(session, state.CharacterId, energy);
             else if (data.Kits.Of(name) is not { } kit) { if (session.MarkC2SBunchSeen(-1, true, name.GetHashCode())) log($"[{session.Endpoint}] effect {name} is not in the tables"); }
             else if (!(state.Served.TryGetValue(kit.Name, out long at) && Environment.TickCount64 - at < SameEffectMs)) await GiveEffectAsync(session, found.Key, state, kit, request.Times, chained: false, 0);
         }
         finally { state.Gate.Release(); }
         await AfterEffectAsync(session, name, function == AbilitySystem.ApplyEffectFn);
+    }
+
+    async Task RefillAsync(WorldSession session, string characterId, float energy)
+    {
+        float now = session.Energy.Change(characterId, energy, _replicationOptions.GetCharacterStats(characterId).ChargeMax);
+        await SendEnergyAsync(session, characterId, now); // even if Mint already counted it full: the client may not
+        log($"[{session.Endpoint}] ultimate of {characterId} filled: {now:0.#}");
+    }
+
+    /// <summary>
+    /// The effects of the quests in progress go on the character that the player controls, and leave with the quest (F-281).
+    /// Those that last some seconds are given once, when the quest begins.
+    /// </summary>
+    async Task FitStoryEffectsAsync(WorldSession session)
+    {
+        try
+        {
+            if (_replicationOptions is not { GameData: { } data } || _replicationOptions.GetPlayerProfile() is not { } player || InLessons(session)) return;
+            // While the team changes, the new characters are still coming: whoever brings them calls again.
+            if (!session.FormationPawns.Select(p => p.CharacterId).SequenceEqual(session.Party)) return;
+            var states = session.Abilities.Where(a => session.FormationPawns.Any(p => p.ActorGuid == a.Value.Pawn)).ToList();
+            if (states.All(a => a.Value.Pawn != session.ActivePawnGuid)) return;
+            var lasting = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var brief = new List<CharacterKits.Effect>();
+            lock (session.StoryLock)
+            {
+                bool first = session.EffectQuests is null;
+                var begun = session.EffectQuests ??= new(StringComparer.OrdinalIgnoreCase);
+                foreach (var quest in QuestSystem.Effects(data, player, session.Map).GroupBy(e => e.Quest).ToList())
+                {
+                    bool begins = begun.Add(quest.Key) && !first;
+                    foreach (var (_, name) in quest)
+                        if (data.Kits.Of(name) is not { } kit) { if (begins || first) log($"[{session.Endpoint}] effect {name} of {quest.Key} is not in the tables"); }
+                        else if (kit.Seconds < 0) lasting.Add(kit.Name);
+                        else if (begins) brief.Add(kit);
+                }
+            }
+            foreach (var (component, state) in states)
+            {
+                bool active = state.Pawn == session.ActivePawnGuid;
+                await state.Gate.WaitAsync();
+                try
+                {
+                    foreach (string gone in state.Story.Where(e => !active || !lasting.Contains(e)).ToList())
+                    {
+                        state.Story.Remove(gone);
+                        await RemoveEffectAsync(session, component, state, gone, -1, timeOut: false, 0);
+                    }
+                    if (!active) continue;
+                    foreach (string name in lasting.Where(state.Story.Add).ToList()) await GiveAsync(name);
+                    foreach (var kit in brief) await GiveAsync(kit.Name);
+                }
+                finally { state.Gate.Release(); }
+
+                Task GiveAsync(string name)
+                {
+                    state.Served[name] = Environment.TickCount64;
+                    return GiveEffectAsync(session, component, state, data.Kits.Of(name)!, 1, chained: true, 0);
+                }
+            }
+        }
+        catch (Exception ex) { log($"[{session.Endpoint}] story effects: {ex.GetType().Name}: {ex.Message}"); }
     }
 
     /// <summary>An ability reached a moment that turns effects on.</summary>

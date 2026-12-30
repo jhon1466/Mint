@@ -152,6 +152,8 @@ internal sealed class WorldSession
     public object StoryLock { get; } = new();
     /// <summary>Lent characters that the client gave back: they keep their serial, but it has to get them again if the player wins them.</summary>
     public HashSet<string> Returned { get; } = [];
+    /// <summary>Quests whose effects were already begun; null until the first look, when the short ones are already over.</summary>
+    public HashSet<string>? EffectQuests { get; set; }
     /// <summary>Adds characters at the end, so that nobody changes serial. Returns those that were not there.</summary>
     public List<CharacterConfig> Meet(IEnumerable<CharacterConfig> characters)
     {

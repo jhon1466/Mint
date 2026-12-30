@@ -62,6 +62,7 @@ public sealed partial class WorldServer(int port, Action<string> log, WorldRepli
                     _replicationOptions.SaveActiveCharacter(entering);
                     if (leaving is not null) _ = RelayAsync(session, leaving, entering);
                     _ = ChangedInLessonAsync(session);
+                    _ = FitStoryEffectsAsync(session);
                 }),
             onHeartbeat: session => SendHeartbeatResponseAsync(session, CancellationToken.None),
             onMove: (session, channel, timeStamp) => CharacterSystem.AcknowledgeMoveAsync(_udp, session, channel, timeStamp,
@@ -642,6 +643,7 @@ public sealed partial class WorldServer(int port, Action<string> log, WorldRepli
             await AnswerLevelsAsync(session, []);
             if (city) _ = RefreshStreetItemsAsync(session);
             _ = SendClockAsync(session);
+            await FitStoryEffectsAsync(session);
             await SendHeartbeatResponseAsync(session, ct);
             log($"[{endpoint}] character inventory ({ownedCharacters.Count} chars), abilities & possession sent (Pawn NetGUID={pawnActor.ActorGuid})");
 
