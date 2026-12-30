@@ -69,6 +69,8 @@ internal sealed class WorldSession
     public OrderSystem.Job Delivery { get; set; } = new();
     public FishingSystem.Line Fishing { get; set; } = new();
     public NetFishingSystem.Round? NetFishing { get; set; }
+    /// <summary>Vehicle that the player drives.</summary>
+    public string? Vehicle { get; set; }
     /// <summary>Round of the store run by hand.</summary>
     public StoreOnlineSystem.Game? Store { get; set; }
     /// <summary>Race that is being run (F-252).</summary>

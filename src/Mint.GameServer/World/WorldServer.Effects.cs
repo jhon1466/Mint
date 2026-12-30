@@ -18,8 +18,8 @@ public sealed partial class WorldServer
     static readonly (int Input, string Tag)[] InputTags = [(0, "Ability.Melee"), (AbilitySystem.SkillInput, "Ability.Skill"), (AbilitySystem.UltraInput, "Ability.UltraSkill")];
 
     /// <summary>Level of what an effect gives: the one of the ability of the character that uses the same button, or 1.</summary>
-    int GrantLevel(string characterId, int input) =>
-        _replicationOptions.GameData?.CharacterAbilities.GetValueOrDefault(characterId)?.FirstOrDefault(a => InputTags.Any(t => t.Input == input && t.Tag == a.SkillTag)) is { } ability
+    int GrantLevel(string characterId, string effect, int input) =>
+        VehicleSystem.WeaponEffects.Contains(effect) ? 1 : _replicationOptions.GameData?.CharacterAbilities.GetValueOrDefault(characterId)?.FirstOrDefault(a => InputTags.Any(t => t.Input == input && t.Tag == a.SkillTag)) is { } ability
             ? Math.Max(1, _replicationOptions.GetCharacterAbilityLevel(characterId, ability.SkillId)) : 1;
 
     /// <summary>A pawn asks for an effect, or to lose it.</summary>
@@ -80,7 +80,7 @@ public sealed partial class WorldServer
             await PutEffectAsync(session, component, state, kit, stack, clock);
             if (chained) state.Chained[kit.Name] = true; else state.Chained.TryRemove(kit.Name, out _);
             if (kit.Grants.Count > 0)
-                await GrantAsync(session, component, state, kit.Name, [.. kit.Grants.Select(g => (g.Ability, g.Input, GrantLevel(state.CharacterId, g.Input)))]);
+                await GrantAsync(session, component, state, kit.Name, [.. kit.Grants.Select(g => (g.Ability, g.Input, GrantLevel(state.CharacterId, kit.Name, g.Input)))]);
         }
         TellGauges(session, g => g.Effect(kit.Name, true), state.Pawn);
         if (chained) await FollowLinksAsync(session, component, state, kit.Begin, stack, depth);
@@ -165,6 +165,45 @@ public sealed partial class WorldServer
             await ApplyAsync(session, "lesson", player => TeachSystem.Given(data, player, run, name, (long)session.RoleId, ServerClock, Environment.TickCount64, DateTimeOffset.UtcNow, Random.Shared));
     }
 
+    // --- weapon of a vehicle
+
+    const int GotOnFn = 168, GettingOffFn = 176, GotOffFn = 167; // PlayerController
+
+    /// <summary>
+    /// The driver takes the weapon of the vehicle, or leaves it (F-272). The client only enters the state: what lets him shoot is
+    /// an effect that is marked as the server's, and that brings the ability.
+    /// </summary>
+    async Task HandleVehicleCombatAsync(WorldSession session, ulong pawn, bool entered)
+    {
+        if (!entered) { await DropVehicleWeaponAsync(session, pawn); return; }
+        if (_replicationOptions.GameData is not { } data || session.Abilities.FirstOrDefault(a => a.Value.Pawn == pawn) is not { Value: { } state } found) return;
+        // The player may have been driving since before this session: only the tank can enter this state.
+        string vehicle = session.Vehicle ?? "Vehicle045";
+        if (VehicleSystem.WeaponOf(vehicle) is not { } name || data.Kits.Of(name) is not { } kit) { log($"[{session.Endpoint}] {vehicle} has no known weapon"); return; }
+        await state.Gate.WaitAsync();
+        try
+        {
+            if (state.BuffOf(name) is not null) return;
+            state.Served[kit.Name] = Environment.TickCount64;
+            await GiveEffectAsync(session, found.Key, state, kit, 1, chained: false, 0);
+        }
+        finally { state.Gate.Release(); }
+    }
+
+    async Task DropVehicleWeaponAsync(WorldSession session, ulong pawn)
+    {
+        if (session.Abilities.FirstOrDefault(a => a.Value.Pawn == pawn) is not { Value: { } state } found) return;
+        await state.Gate.WaitAsync();
+        try { foreach (string name in VehicleSystem.WeaponEffects) await RemoveEffectAsync(session, found.Key, state, name, -1, timeOut: false, 0); }
+        finally { state.Gate.Release(); }
+    }
+
+    async Task LeaveVehicleAsync(WorldSession session)
+    {
+        session.Vehicle = null;
+        foreach (var pawn in session.FormationPawns) await DropVehicleWeaponAsync(session, pawn.ActorGuid);
+    }
+
     // --- uses of a skill (Chiichan)
 
     Task SendUsesAsync(WorldSession session, AbilitySystem.State state, ushort? key) => state.Uses is not { } uses ? Task.CompletedTask
@@ -217,7 +256,7 @@ public sealed partial class WorldServer
             if (!state.Stolen.Equals(steal.Id, StringComparison.OrdinalIgnoreCase))
             {
                 if (state.TakeBack(StealSource) is { } back) await SendAbilityFieldsAsync(session, found.Key, state, back);
-                await GrantAsync(session, found.Key, state, StealSource, [(steal.Ability, AbilitySystem.StolenInput, GrantLevel(Lacrimosa, AbilitySystem.SkillInput))]);
+                await GrantAsync(session, found.Key, state, StealSource, [(steal.Ability, AbilitySystem.StolenInput, GrantLevel(Lacrimosa, StealEffect, AbilitySystem.SkillInput))]);
                 state.Stolen = steal.Id;
             }
             string ability = $"{steal.Ability}.{steal.Ability[(steal.Ability.LastIndexOf('/') + 1)..]}_C", avatar = $"{steal.Avatar}.{steal.AvatarName}_C";

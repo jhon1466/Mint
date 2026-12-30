@@ -64,6 +64,7 @@ aes*.txt
 !/src/Mint.GameServer/Data/Configs/FunctionUnlockDataTable.json
 !/src/Mint.GameServer/Data/Configs/LocalPlayerDataLayerTable.json
 !/src/Mint.GameServer/Data/Configs/Treasurebox_LevelActors.json
+!/src/Mint.GameServer/Data/Configs/Music/DT_PlayerMusic.json
 !/src/Mint.GameServer/Data/Configs/Vehicle/DT_VehicleData.json
 !/src/Mint.GameServer/Data/Configs/Vehicle/DT_VehicleItemData.json
 !/src/Mint.GameServer/Data/Configs/Vehicle/DT_vehicleModuleData.json

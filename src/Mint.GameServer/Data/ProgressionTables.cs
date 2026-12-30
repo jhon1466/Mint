@@ -39,6 +39,10 @@ public sealed record SalePeriod(DateTimeOffset? Start, DateTimeOffset? End)
 }
 public sealed record GoodsCondition(string Type, string TargetId, long Amount);
 
+/// <param name="Free">Everybody has it: no item nor quest gives it.</param>
+/// <param name="Listed">It is for the radio; the others belong to other screens.</param>
+public sealed record SongInfo(string Id, string Title, bool Free, bool Listed);
+
 /// <summary>Upgrade, item and shop tables of the 1.6.0 client (exported with Mint.TableExport, F-157).</summary>
 public sealed class ProgressionTables
 {
@@ -56,6 +60,10 @@ public sealed class ProgressionTables
     public Dictionary<string, string> Decorations { get; } = new(Ids);
     /// <summary>Dice of the gacha; the item that gives one has the same id.</summary>
     public List<string> DiceSkins { get; } = [];
+    /// <summary>Songs of the radio, in the order of the table (F-271).</summary>
+    public List<SongInfo> Songs { get; } = [];
+    /// <summary>Songs of each record or album of the bag.</summary>
+    public Dictionary<string, IReadOnlyList<string>> Records { get; } = new(Ids);
     public Dictionary<string, VehiclePart> VehicleParts { get; } = new(Ids);
     /// <summary>Items that unlock a part of a vehicle (paint, smoke, marks).</summary>
     public HashSet<string> VehiclePaints { get; } = new(Ids);
@@ -109,11 +117,20 @@ public sealed class ProgressionTables
                     drop = tools.EnumerateArray().Where(d => d.ValueKind == JsonValueKind.Object && Text(d, "TreasureBoxType").EndsWith("_FiXED", StringComparison.Ordinal))
                         .Select(d => Text(d, "DropID")).FirstOrDefault(d => d is not ("" or "None"));
                 }
+                if (Text(v, "ItemType").EndsWith("::ITEM_TYPE_MUSIC", StringComparison.Ordinal) && v.TryGetProperty("ToolDatas", out var music) && music.ValueKind == JsonValueKind.Array)
+                {
+                    var songs = music.EnumerateArray().Where(d => d.ValueKind == JsonValueKind.Object).SelectMany(d =>
+                        d.TryGetProperty("MusicIDs", out var many) && many.ValueKind == JsonValueKind.Array ? many.EnumerateArray().Select(m => m.GetString() ?? "") : [Text(d, "MusicID")])
+                        .Where(m => m is not ("" or "None")).ToList();
+                    if (songs.Count > 0) t.Records[id] = songs;
+                }
                 t.Items[id] = new ItemInfo(Text(v, "ItemType").Split("::ITEM_TYPE_")[^1], Number(v, "MaxAmount"),
                     (int)Number(element, "EXP"), Costs(Text(element, "CostGold")), drop, autoUse, look, maleLook,
                     Text(v, "ItemQuality").Split("QUALITY_")[^1], melt.GetValueOrDefault(Text(v, "MeltPackID")),
                     v.TryGetProperty("bCanDiscard", out var discard) && discard.ValueKind == JsonValueKind.True && Text(v, "DiscardDropID") is "" or "None");
             });
+        Rows(directory, "Music/DT_PlayerMusic", (id, v) => t.Songs.Add(new SongInfo(id, Text(Object(v, "MusicTitle"), "SourceString"),
+            Text(v, "SourceItemID") is "" or "None" && Text(v, "SourceQuestID") is "" or "None", Bool(v, "bIsListMusic"))));
         Rows(directory, "Vehicle/DT_vehicleModuleData", (id, v) =>
         {
             string vehicle = Text(v, "VehicleID");

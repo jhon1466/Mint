@@ -73,7 +73,8 @@ public sealed partial class WorldServer(int port, Action<string> log, WorldRepli
             onRequest: HandleRequestAsync,
             onLevels: AnswerLevelsAsync,
             onEffect: HandleEffectAsync,
-            onGauge: AskGaugeAsync);
+            onGauge: AskGaugeAsync,
+            onVehicleCombat: HandleVehicleCombatAsync);
         log($"world listening on udp :{Port}");
     }
 
@@ -569,15 +570,13 @@ public sealed partial class WorldServer(int port, Action<string> log, WorldRepli
             if (!_controlStates.TryGetValue(endpoint, out var stillCurrent) || !ReferenceEquals(stillCurrent, state))
                 return;
 
-            {
-                psNextSeq = await FunctionUnlockSystem.SendFinishAllGuidesAsync(
-                    _udp!, endpoint, state, psActor.ChannelIndex, psNextSeq, guideIds,
-                    () => (int)(_uptime.ElapsedMilliseconds & 0x3FF), ct);
-                session.SetChannelReliableSequence(psActor.ChannelIndex, psNextSeq);
-            }
+            // The session answers the player since it was registered: from here on every number of a channel comes from it (E-41).
+            await FunctionUnlockSystem.SendGuidesAsync(
+                _udp!, endpoint, state, psActor.ChannelIndex, () => session.NextReliableSequence(psActor.ChannelIndex), guideIds,
+                _replicationOptions.GetPlayerProfile()?.Events?.Guides ?? [], () => (int)(_uptime.ElapsedMilliseconds & 0x3FF), ct);
 
-            pcReliableSeq = await InventorySystem.SendInitialCharacterInventoryAsync(
-                _udp!, endpoint, state, pcActor.ChannelIndex, pcReliableSeq,
+            await InventorySystem.SendInitialCharacterInventoryAsync(
+                _udp!, endpoint, state, pcActor.ChannelIndex, parts => session.NextReliableSequence(pcActor.ChannelIndex, parts),
                 inventoryComponentGuid: CharacterSystem.InventoryComponentGuid, ownedCharacters, formationPawns.Count,
                 () => (int)(_uptime.ElapsedMilliseconds & 0x3FF), ct,
                 _replicationOptions.GameData?.CharacterAbilities,
@@ -585,7 +584,6 @@ public sealed partial class WorldServer(int port, Action<string> log, WorldRepli
                 _replicationOptions.GetPlayerProfile()?.Forks,
                 _replicationOptions.GameData is { } itemTables ? _replicationOptions.GetPlayerProfile()?.Items?.Where(i => !AppearanceSystem.IsAppearanceItem(itemTables, i.ItemId)).ToList() : null,
                 _replicationOptions.GetPlayerProfile()?.Modules);
-            session.SetChannelReliableSequence(pcActor.ChannelIndex, pcReliableSeq);
 
             // Replicate subobject "AttributeSet" (100% bit-exact verified in official 1.5.5 capture pkt#57/76/111/133)
             // and "AbilitySystemComponent" (handles 6=OwnerActor, 7=AvatarActor, 15=SpawnedAttributes, 18..24 stats,
@@ -602,12 +600,10 @@ public sealed partial class WorldServer(int port, Action<string> log, WorldRepli
             var postInitDoneOut = state.ReserveActorPacket();
             var postInitDonePacket = ActorRpcPacket.Create(state.BasisPacket, postInitDoneOut.Sequence,
                 postInitDoneOut.ClientAck, postInitDoneOut.ClientHistory, psActor.ChannelIndex,
-                psNextSeq, functionIndex: 170, functionCount: playerStateFunctionCount,
+                session.NextReliableSequence(psActor.ChannelIndex), functionIndex: 170, functionCount: playerStateFunctionCount,
                 writeArgs: null, jitterClockMs: (int)(_uptime.ElapsedMilliseconds & 0x3FF),
                 frameTime: postInitDoneOut.FrameTime, defaultParamCount: 0);
             await SendReliableAsync(endpoint, state, postInitDoneOut.Sequence, postInitDonePacket, ct);
-            psNextSeq = (psNextSeq + 1) & 0x3FF;
-            session.SetChannelReliableSequence(psActor.ChannelIndex, psNextSeq);
 
             // Official login possession (capture 28/11, F-130): ClientSetViewTarget(pawn) and
             // ClientSetCameraMode before ClientRestart. Mint never sent these two.
@@ -619,28 +615,24 @@ public sealed partial class WorldServer(int port, Action<string> log, WorldRepli
             {
                 var o = state.ReserveActorPacket();
                 var pkt = ActorRpcPacket.Create(state.BasisPacket, o.Sequence, o.ClientAck, o.ClientHistory,
-                    pcActor.ChannelIndex, pcReliableSeq, functionIndex: fn, functionCount: CharacterSystem.PlayerControllerFunctionCount, writeArgs: args,
+                    pcActor.ChannelIndex, session.NextReliableSequence(pcActor.ChannelIndex), functionIndex: fn, functionCount: CharacterSystem.PlayerControllerFunctionCount, writeArgs: args,
                     jitterClockMs: (int)(_uptime.ElapsedMilliseconds & 0x3FF), frameTime: o.FrameTime);
                 await SendReliableAsync(endpoint, state, o.Sequence, pkt, ct);
-                pcReliableSeq = (pcReliableSeq + 1) & 0x3FF;
             }
 
             var restartOutgoing = state.ReserveActorPacket();
             var restartPacket = ActorRpcPacket.Create(state.BasisPacket, restartOutgoing.Sequence,
                 restartOutgoing.ClientAck, restartOutgoing.ClientHistory, pcActor.ChannelIndex,
-                pcReliableSeq, functionIndex: 42, functionCount: CharacterSystem.PlayerControllerFunctionCount, pawnGuid: pawnActor.ActorGuid,
+                session.NextReliableSequence(pcActor.ChannelIndex), functionIndex: 42, functionCount: CharacterSystem.PlayerControllerFunctionCount, pawnGuid: pawnActor.ActorGuid,
                 jitterClockMs: (int)(_uptime.ElapsedMilliseconds & 0x3FF), frameTime: restartOutgoing.FrameTime);
             await SendReliableAsync(endpoint, state, restartOutgoing.Sequence, restartPacket, ct);
-            pcReliableSeq = (pcReliableSeq + 1) & 0x3FF;
 
             var restart2Outgoing = state.ReserveActorPacket();
             var restart2Packet = ActorRpcPacket.Create(state.BasisPacket, restart2Outgoing.Sequence,
                 restart2Outgoing.ClientAck, restart2Outgoing.ClientHistory, pcActor.ChannelIndex,
-                pcReliableSeq, functionIndex: 43, functionCount: CharacterSystem.PlayerControllerFunctionCount, pawnGuid: pawnActor.ActorGuid,
+                session.NextReliableSequence(pcActor.ChannelIndex), functionIndex: 43, functionCount: CharacterSystem.PlayerControllerFunctionCount, pawnGuid: pawnActor.ActorGuid,
                 jitterClockMs: (int)(_uptime.ElapsedMilliseconds & 0x3FF), frameTime: restart2Outgoing.FrameTime);
             await SendReliableAsync(endpoint, state, restart2Outgoing.Sequence, restart2Packet, ct);
-            pcReliableSeq = (pcReliableSeq + 1) & 0x3FF;
-            session.SetChannelReliableSequence(pcActor.ChannelIndex, pcReliableSeq);
 
             // Official 1.5.5/1.6 capture does not send ClientFunctionUnlock (ch4 fn=300) either; the forced
             // 93-packet unlock burst is intentionally omitted (see comment at the end of this method).

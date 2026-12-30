@@ -30,6 +30,16 @@ public sealed partial class WorldServer
             await MeetEnemiesAsync(session, BalanceSystem.ReadTargets(args.Raw, args.Left));
             return true;
         }
+        if (channel == 3 && function is GotOnFn or GettingOffFn or GotOffFn)
+        {
+            if (function == GotOnFn)
+            {
+                args.Enum(2); // the way of getting on
+                session.Vehicle = args.Name();
+            }
+            else await LeaveVehicleAsync(session);
+            return true;
+        }
         if (CombatSystem.Summon(channel, function, args) is { } summoned)
         {
             await SendOutgoingAsync(session, summoned, CancellationToken.None);
@@ -51,9 +61,9 @@ public sealed partial class WorldServer
             if (spawn.Reply is { } reply) await SendOutgoingAsync(session, [reply], CancellationToken.None);
             return true;
         }
-        if (function is TutorialSystem.AddGuideFn or TutorialSystem.SetGaitFn && channel == PlayerStateChannel)
+        if (function == TutorialSystem.SetGaitFn && channel == PlayerStateChannel)
         {
-            if (function == TutorialSystem.SetGaitFn && args.Left == 7)
+            if (args.Left == 7)
                 {
                 int start = args.Raw.Position;
                 session.Stamina.Gait = (int)(args.Raw.ReadBits(4) >> 1);
@@ -98,6 +108,7 @@ public sealed partial class WorldServer
             ?? ForkLotterySystem.Handle(data, player, channel, function, args, DateTimeOffset.Now, Random.Shared)
             ?? LikeabilitySystem.Handle(data, player, channel, function, args, DateTimeOffset.Now, Random.Shared)
             ?? QuickBarSystem.Handle(data, player, channel, function, args, FightClock(session), session.ItemReady)
+            ?? MusicSystem.Handle(data, player, channel, function, args)
             ?? FallingSystem.Handle(data, player, channel, function, args, session.Position)
             ?? TutorialSystem.Handle(data, player, channel, function, args)
             ?? ExplorationSystem.Handle(data, player, channel, function, args, session.UnlockedChests, Random.Shared)

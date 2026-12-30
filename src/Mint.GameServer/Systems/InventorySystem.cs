@@ -37,12 +37,12 @@ internal static class InventorySystem
     /// using NOTIFY_INIT_ITEMS (3) for the full roster and NOTIFY_EQUIP_CHARACTER (5, matching official s2c-015761.bin)
     /// for the 4 active party members so UHTUI_CharacterInfo (C) and ChangeCharacterByIndex (1/2/3/4) have real items.
     /// </summary>
-    public static async Task<int> SendInitialCharacterInventoryAsync(
+    public static async Task SendInitialCharacterInventoryAsync(
         UdpClient udp,
         IPEndPoint endpoint,
         ControlSessionState state,
         int playerControllerChannel,
-        int pcNextSeq,
+        Func<int, int> reserve, // numbers of the channel, taken when each message leaves (E-41)
         ulong inventoryComponentGuid,
         IReadOnlyList<CharacterConfig> ownedCharacters,
         int partySize, // the first partySize characters are the active team
@@ -64,7 +64,6 @@ internal static class InventorySystem
         }
         // Without a database every character carries the default Fork with its own serial.
         forks ??= ownedCharacters.Select((c, i) => new PlayerFork(DefaultForkId, (uint)(i + 1), c.CharacterId)).ToList();
-        int Reserve(int parts) { int first = pcNextSeq; pcNextSeq = (pcNextSeq + parts) & 0x3FF; return first; }
         const int batchSize = 1; // two characters with many abilities do not fit in one packet (F-220)
         long nowTicks = DateTime.UtcNow.Ticks;
 
@@ -76,7 +75,7 @@ internal static class InventorySystem
         {
             int idx = i;
             await SendInventoryNotifyBatchAsync(
-                udp, endpoint, state, playerControllerChannel, Reserve,
+                udp, endpoint, state, playerControllerChannel, reserve,
                 inventoryComponentGuid, NotifyEquipCharacter,
                 w =>
                 {
@@ -94,7 +93,7 @@ internal static class InventorySystem
             int count = Math.Min(batchSize, ownedCharacters.Count - start);
             int batchStart = start;
             await SendInventoryNotifyBatchAsync(
-                udp, endpoint, state, playerControllerChannel, Reserve,
+                udp, endpoint, state, playerControllerChannel, reserve,
                 inventoryComponentGuid, NotifyInitItems,
                 w =>
                 {
@@ -116,7 +115,7 @@ internal static class InventorySystem
         {
             int idx = i;
             await SendInventoryNotifyBatchAsync(
-                udp, endpoint, state, playerControllerChannel, Reserve,
+                udp, endpoint, state, playerControllerChannel, reserve,
                 inventoryComponentGuid, NotifyInitCharacter,
                 w =>
                 {
@@ -133,7 +132,7 @@ internal static class InventorySystem
         foreach (var batch in forks.Chunk(8))
         {
             await SendInventoryNotifyBatchAsync(
-                udp, endpoint, state, playerControllerChannel, Reserve,
+                udp, endpoint, state, playerControllerChannel, reserve,
                 inventoryComponentGuid, NotifyInitItems,
                 w =>
                 {
@@ -147,7 +146,7 @@ internal static class InventorySystem
         foreach (var batch in (items ?? []).Chunk(StacksPerMessage))
         {
             await SendInventoryNotifyBatchAsync(
-                udp, endpoint, state, playerControllerChannel, Reserve,
+                udp, endpoint, state, playerControllerChannel, reserve,
                 inventoryComponentGuid, NotifyInitItems,
                 w =>
                 {
@@ -160,7 +159,7 @@ internal static class InventorySystem
         foreach (var batch in (modules ?? []).Chunk(StacksPerMessage))
         {
             await SendInventoryNotifyBatchAsync(
-                udp, endpoint, state, playerControllerChannel, Reserve,
+                udp, endpoint, state, playerControllerChannel, reserve,
                 inventoryComponentGuid, NotifyInitItems,
                 w =>
                 {
@@ -169,8 +168,6 @@ internal static class InventorySystem
                 },
                 getJitterClockMs, ct);
         }
-
-        return pcNextSeq;
     }
 
     /// <summary>Tells the client that a character joined or left the active party.</summary>

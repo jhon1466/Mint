@@ -81,7 +81,8 @@ internal static class QuickBarSystem
                     return Outcome.Refuse($"item {solt}/{serial} is not in the bag");
                 return data.Progression.Vehicles.TryGetValue(item.ItemId, out var key) && key.VehicleId.Length > 0
                     ? Call(player, item, key, amount, parameters, clock, ready)
-                    : BoxSystem.Use(data, player, item, amount, parameters, Random.Shared) ?? Outcome.Refuse($"use of {item.ItemId} x{amount} is not known ({string.Join(", ", parameters.Select(p => p.Type))})");
+                    : BoxSystem.Use(data, player, item, amount, parameters, Random.Shared) ?? MusicSystem.Use(data, player, item, amount, parameters)
+                        ?? Outcome.Refuse($"use of {item.ItemId} x{amount} is not known ({string.Join(", ", parameters.Select(p => p.Type))})");
             }
             default: return null;
         }

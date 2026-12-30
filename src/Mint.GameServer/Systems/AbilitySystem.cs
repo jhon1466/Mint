@@ -161,6 +161,8 @@ internal static class AbilitySystem
                 return w => WorldServer.WriteAbilityGrant(w, pawn, [.. list.Select((l, i) => (l.Id, l.Handle, l.Ability.Guid, l.Ability.Input, abilities[i].Level))], to, from, []);
             }
         }
+        /// <summary>An effect lets the pawn use that ability now.</summary>
+        public bool CanUse(string ability) { lock (_running) return _given.Values.Any(g => g.Any(a => a.Ability.Name.Equals(ability, StringComparison.OrdinalIgnoreCase))); }
         /// <summary>Null if that effect gave nothing.</summary>
         public Action<BitWriter>? TakeBack(string source)
         {

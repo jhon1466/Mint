@@ -23,18 +23,13 @@ internal static class TutorialSystem
 
     // UHTCharacterStateManagerComponent, a component of every pawn.
     public const string StateComponentName = "StateManagerComponent";
-    public const int StateFunctionCount = 8, BreakStateToServerFn = 4, EnterStateToClientFn = 5, EnterStateToServerFn = 6, LevelTransferState = 24;
+    public const int StateFunctionCount = 8, BreakStateToServerFn = 4, EnterStateToClientFn = 5, EnterStateToServerFn = 6, LevelTransferState = 24, VehicleCombatState = 57;
     const int MaxNameLength = 32;
 
     /// <summary>Answers that do not depend on the stored account.</summary>
     public static Outgoing? Echo(int channel, int function, RpcReader args)
     {
         if (channel != 4) return null;
-        if (function == AddGuideFn)
-        {
-            string guide = args.Name();
-            return new StateRpc(ClientAddGuideFn, w => w.Name(guide));
-        }
         // Only the plain form [1][gait, 3 bits][three defaults]: the four official requests with a source are not understood.
         if (function == SetGaitFn && args.Left == 7 && args.Bool())
         {
@@ -69,6 +64,15 @@ internal static class TutorialSystem
             List<Outgoing> messages = [order with { Silent = true }];
             if (ExitLoading(data, map) is { } loading) messages.Insert(0, new StateRpc(ClientSpecialLoadingFn, w => w.Text(loading)));
             return new Outcome(player, $"leaving {map} to {id}", messages);
+        }
+        if (function == AddGuideFn)
+        {
+            // It came up: it does not come up again although the player leaves without finishing it (F-270).
+            string guide = args.Name();
+            var events = player.Events ?? PlayerEvents.Empty;
+            var seen = events.Guides ?? [];
+            return new Outcome(seen.Contains(guide) ? player : player with { Events = events with { Guides = [.. seen, guide] } },
+                $"guide {guide} came up", [new StateRpc(ClientAddGuideFn, w => w.Name(guide))]);
         }
         if (function == GuideDoneFn)
         {

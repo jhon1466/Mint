@@ -11,6 +11,7 @@ DT_TransferDataTable.json
 FunctionUnlockDataTable.json
 LocalPlayerDataLayerTable.json
 Treasurebox_LevelActors.json
+Music\DT_PlayerMusic.json
 Vehicle\DT_VehicleData.json
 Vehicle\DT_VehicleItemData.json
 Vehicle\DT_vehicleModuleData.json

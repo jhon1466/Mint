@@ -28,28 +28,26 @@ internal static class FunctionUnlockSystem
     public const int PlayerStateFunctionCount = 907;
 
     /// <summary>
-    /// Marks EVERY guide row as completed via ClientSyncFinishAndTrigGuideData (fn=446), in batches that
-    /// fit the MTU. Completing the whole guide table clears the teach/tutorial stages, including
-    /// UHTTeachStageContent_ChangeCharacter, which is what keeps "cant change player" states active.
+    /// Tutorials of the account via ClientSyncFinishAndTrigGuideData: the finished ones and those that already came up. The client
+    /// adds what each message brings, so they go in batches that fit a packet. Each number of the channel is taken when its
+    /// message leaves: the player already asks for things by then, and a repeated number is thrown away by the client (E-41).
     /// </summary>
-    public static async Task<int> SendFinishAllGuidesAsync(
+    public static async Task SendGuidesAsync(
         UdpClient udp,
         IPEndPoint endpoint,
         ControlSessionState state,
         int playerStateChannel,
-        int psNextSeq,
-        IReadOnlyList<string> guideIds,
+        Func<int> nextReliableSequence,
+        IReadOnlyList<string> finished,
+        IReadOnlyList<string> triggered,
         Func<int> getJitterClockMs,
         CancellationToken ct)
     {
         const int batchSize = 18; // 18 FNames + headers fit well under the 1024-byte UE packet limit.
-        for (int start = 0; start == 0 || start < guideIds.Count; start += batchSize) // an account without guides gets one empty message
+        List<(string[] Finished, string[] Triggered)> batches = [.. finished.Chunk(batchSize).Select(c => (c, Array.Empty<string>())), .. triggered.Chunk(batchSize).Select(c => (Array.Empty<string>(), c))];
+        if (batches.Count == 0) batches.Add(([], [])); // an account without guides gets one empty message
+        foreach (var batch in batches)
         {
-            int count = Math.Min(batchSize, guideIds.Count - start);
-            var chunk = new List<string>(count);
-            for (int i = 0; i < count; i++)
-                chunk.Add(guideIds[start + i]);
-
             var outgoing = state.ReserveActorPacket();
             var packet = ActorRpcPacket.Create(
                 state.BasisPacket,
@@ -57,25 +55,26 @@ internal static class FunctionUnlockSystem
                 outgoing.ClientAck,
                 outgoing.ClientHistory,
                 playerStateChannel,
-                psNextSeq,
+                nextReliableSequence(),
                 functionIndex: ClientSyncFinishAndTrigGuideDataFn,
                 functionCount: PlayerStateFunctionCount,
-                defaultParamCount: 2,
-                writeArgs: count == 0 ? null : w =>
+                writeArgs: w =>
                 {
-                    w.WriteUInt16((ushort)chunk.Count);
-                    foreach (string g in chunk)
-                        WriteFName(w, g);
-                    w.WriteBit(false); // InTrigGuidesArray empty
+                    foreach (var list in new[] { batch.Finished, batch.Triggered })
+                    {
+                        w.WriteBit(list.Length > 0);
+                        if (list.Length == 0) continue;
+                        w.WriteUInt16((ushort)list.Length);
+                        foreach (string guide in list) WriteFName(w, guide);
+                    }
                 },
                 jitterClockMs: getJitterClockMs(),
-                frameTime: outgoing.FrameTime);
+                frameTime: outgoing.FrameTime,
+                firstPresenceBit: false);
             state.TrackReliablePacket(outgoing.Sequence, packet, Environment.TickCount64);
             await udp.SendAsync(packet, endpoint, ct);
-            psNextSeq = (psNextSeq + 1) & 0x3FF;
             await Task.Delay(25, ct);
         }
-        return psNextSeq;
     }
 
     /// <summary>

@@ -23,7 +23,8 @@ internal sealed class WorldRpcRouter(
     Func<WorldSession, int, int, RpcReader, Task<bool>>? onRequest = null,
     Func<WorldSession, IReadOnlyList<LevelRequest>, Task>? onLevels = null,
     Func<WorldSession, ulong, int, AbilitySystem.EffectRequest, Task>? onEffect = null,
-    Func<WorldSession, ulong, byte[], int, int, Task>? onGauge = null)
+    Func<WorldSession, ulong, byte[], int, int, Task>? onGauge = null,
+    Func<WorldSession, ulong, bool, Task>? onVehicleCombat = null)
 {
     const int MaxBunchPayloadBits = 8192, MaxPieceBits = 8192 * 16;
     public const int ServerHeartbeatFn = 512;
@@ -178,10 +179,13 @@ internal sealed class WorldRpcRouter(
                         if (reliable && statePawn != 0)
                         {
                             var states = AbilitySystem.ReadCalls(packet, r.Position, componentBits, TutorialSystem.StateFunctionCount);
-                            foreach (var state in states.Where(s => s.Function == TutorialSystem.BreakStateToServerFn))
+                            foreach (var state in states.Where(s => s.Function is TutorialSystem.BreakStateToServerFn or TutorialSystem.EnterStateToServerFn))
                             {
                                 var body = new BitReader(packet) { Position = state.Start };
-                                if (state.Bits > 8 && body.ReadBit() && body.ReadBits(7) == TutorialSystem.LevelTransferState)
+                                int id = state.Bits >= 8 && body.ReadBit() ? (int)body.ReadBits(7) : -1;
+                                bool entered = state.Function == TutorialSystem.EnterStateToServerFn;
+                                if (id == TutorialSystem.VehicleCombatState && onVehicleCombat is not null) await onVehicleCombat(session, statePawn, entered);
+                                if (!entered && id == TutorialSystem.LevelTransferState)
                                 {
                                     session.Arrivals++;
                                     log($"[{session.Endpoint}] transfer finished");

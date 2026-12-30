@@ -42,6 +42,18 @@ internal static class VehicleSystem
         return new Vehicle(id, "BuyVehicle", "-1", data.Progression.VehicleModules.GetValueOrDefault(id) ?? [], parts, "None", health);
     }
 
+    /// <summary>
+    /// Effect that each armed vehicle lends to its driver (F-272): the weapon of its blueprint, and its row in DT_VehicleCombat.
+    /// None of the other 102 vehicle blueprints has a weapon.
+    /// </summary>
+    static readonly IReadOnlyDictionary<string, string> Weapons = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Vehicle045"] = "Buff_CarWeapon_Tank_RPG",           // TankBattleItem_Bullet_Base
+        ["Vehicle045_game"] = "Buff_CarWeapon_Tank_RPG_Game", // TankBattleItem_Bullet_Game
+    };
+    public static IEnumerable<string> WeaponEffects => Weapons.Values;
+    public static string? WeaponOf(string vehicle) => Weapons.GetValueOrDefault(vehicle);
+
     static VehicleTuning Tuning(PlayerProfile player, string id) =>
         player.Events?.Vehicles?.FirstOrDefault(v => v.VehicleId.Equals(id, StringComparison.OrdinalIgnoreCase)) ?? new VehicleTuning(id);
 

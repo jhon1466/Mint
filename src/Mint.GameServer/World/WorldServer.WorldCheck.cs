@@ -585,6 +585,7 @@ public sealed partial class WorldServer
             session.FormationPawns = [new(5, 6, "1051", 1, 1)];
             Expect(session.Energy.Of("1051", full) is > 0.88f and < 0.89f, $"energy of a hit: {used} packets, {session.Energy.Of("1051", full)}");
             foreach (string failure in await NamedComponentFailuresAsync()) failures.Add(failure);
+            foreach (string failure in await EntryFailuresAsync(data)) failures.Add(failure);
             var twice = new AbilitySystem.State("1051", 6, 0, []);
             Expect(!twice.Dodged(1000) && twice.Dodged(1620) && !twice.Dodged(2270), "dodge pause rule");
             AbilitySystem.Cooldown Cool(int id) => new(id, 1, 5, ["A"], 6, 1, 1, 1, 0);
