@@ -1,0 +1,88 @@
+# Compila Mint y GM Tools y los publica como release en cada subida a main.
+# GM Tools consulta la última release (manifest.json), instala el servidor en AppData y se actualiza a sí mismo,
+# así que nadie necesita instalar .NET, Rust ni Node.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**', '**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      VERSION: 0.2.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Servidor
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory out | Out-Null
+          ./scripts/publish-server.ps1 -Out server -Version $env:VERSION -Zip out/mint-server-win-x64.zip
+      - name: Probar el servidor
+        shell: pwsh
+        env:
+          MINT_PLAYER_DB: ${{ runner.temp }}/players.db
+          MINT_DIAGNOSTICS: ${{ runner.temp }}/diagnostics
+        run: |
+          foreach ($check in 'gm-check', 'party-check', 'smoke') {
+            ./server/Mint.GameServer.exe $check
+            if ($LASTEXITCODE -ne 0) { throw "$check falló" }
+          }
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: gm-tools/src-tauri
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: gm-tools/package-lock.json
+      - name: GM Tools
+        shell: pwsh
+        working-directory: gm-tools
+        env:
+          MINT_TEST_ZIP: ${{ github.workspace }}/out/mint-server-win-x64.zip
+        run: |
+          npm ci
+          if ($LASTEXITCODE -ne 0) { throw 'npm ci falló' }
+          npm run build
+          if ($LASTEXITCODE -ne 0) { throw 'La interfaz no compila' }
+          cargo test --manifest-path src-tauri/Cargo.toml
+          if ($LASTEXITCODE -ne 0) { throw 'Las pruebas de GM Tools fallaron' }
+          # Solo el exe publicado lleva versión: es la que se compara para actualizarse.
+          $env:MINT_BUILD_VERSION = $env:VERSION
+          npm run tauri:build
+          if ($LASTEXITCODE -ne 0) { throw 'GM Tools no compila' }
+          Copy-Item src-tauri/target/release/mint-gm-tools.exe ../out/Mint-GM-Tools.exe
+
+      - name: Publicar
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $assets = [ordered]@{}
+          foreach ($name in 'mint-server-win-x64.zip', 'Mint-GM-Tools.exe') {
+            $file = Get-Item "out/$name"
+            $assets[$name] = [ordered]@{ sha256 = (Get-FileHash $file -Algorithm SHA256).Hash.ToLower(); size = $file.Length }
+          }
+          [ordered]@{ version = $env:VERSION; gmTools = $env:VERSION; commit = '${{ github.sha }}'; assets = $assets } |
+            ConvertTo-Json -Depth 5 | Set-Content out/manifest.json -Encoding utf8
+          gh release create "v$env:VERSION" out/manifest.json out/mint-server-win-x64.zip out/Mint-GM-Tools.exe `
+            --target '${{ github.sha }}' --title "Mint $env:VERSION" --generate-notes --latest
+          if ($LASTEXITCODE -ne 0) { throw 'No se pudo publicar' }

@@ -1,0 +1,318 @@
+[
+  {
+    "Type": "FishingDataAsset",
+    "Name": "FishingDataAsset",
+    "Flags": "RF_Public | RF_Standalone | RF_Transactional | RF_WasLoaded | RF_LoadCompleted",
+    "Class": "UScriptClass'FishingDataAsset'",
+    "Package": "/Game/FishingDataAsset",
+    "Properties": {
+      "StaticFishGlobalDataTable": {
+        "ObjectName": "DataTable'StaticFishGlobalData'",
+        "ObjectPath": "/Game/DataTable/Fish/StaticFishGlobalData.0"
+      },
+      "StaticFishLevelDataTable": {
+        "ObjectName": "DataTable'StaticFishLevelData'",
+        "ObjectPath": "/Game/DataTable/Fish/StaticFishLevelData.0"
+      },
+      "StaticFishFlockDataTable": {
+        "ObjectName": "DataTable'StaticFishFlockData'",
+        "ObjectPath": "/Game/DataTable/Fish/StaticFishFlockData.0"
+      },
+      "StaticFishInteractDataTable": {
+        "ObjectName": "DataTable'StaticFishInteractData'",
+        "ObjectPath": "/Game/DataTable/Fish/StaticFishInteractData.0"
+      },
+      "StaticFishSellGroupDataTable": {
+        "ObjectName": "DataTable'StaticFishSellGroupData'",
+        "ObjectPath": "/Game/DataTable/Fish/StaticFishSellGroupData.0"
+      },
+      "StaticFishSellRiseLevelDataTable": {
+        "ObjectName": "DataTable'StaticFishSellRiseLevelData'",
+        "ObjectPath": "/Game/DataTable/Fish/StaticFishSellRiseLevelData.0"
+      },
+      "StaticFishSellCityAttrDataTable": {
+        "ObjectName": "DataTable'StaticFishSellCityAttrDataTable'",
+        "ObjectPath": "/Game/DataTable/Fish/StaticFishSellCityAttrDataTable.0"
+      },
+      "StaticFishRodDataTable": {
+        "ObjectName": "DataTable'StaticFishRodData'",
+        "ObjectPath": "/Game/DataTable/Fish/StaticFishRodData.0"
+      },
+      "StaticFishBaitDataTable": {
+        "ObjectName": "DataTable'StaticFishBaitData'",
+        "ObjectPath": "/Game/DataTable/Fish/StaticFishBaitData.0"
+      },
+      "StaticCityAttrFishEnduranceDataTable": {
+        "ObjectName": "DataTable'DT_CityAttrFishEnduranceData'",
+        "ObjectPath": "/Game/DataTable/Fish/DT_CityAttrFishEnduranceData.0"
+      },
+      "StaticFishingAudioDataTable": {
+        "ObjectName": "DataTable'StaticFishingAudioData'",
+        "ObjectPath": "/Game/DataTable/Fish/StaticFishingAudioData.0"
+      },
+      "NetFishingLevelDataTable": {
+        "ObjectName": "DataTable'DT_NetFishingLevelData'",
+        "ObjectPath": "/Game/DataTable/Fish/DT_NetFishingLevelData.0"
+      },
+      "StaticNetFishingDataTable": {
+        "ObjectName": "DataTable'StaticNetFishingData'",
+        "ObjectPath": "/Game/DataTable/Fish/StaticNetFishingData.0"
+      },
+      "StaticNetFishingDailyAddDataTable": {
+        "ObjectName": "DataTable'StaticNetFishingDailyAddData'",
+        "ObjectPath": "/Game/DataTable/Fish/StaticNetFishingDailyAddData.0"
+      },
+      "StaticNetFishingToolsDataTable": {
+        "ObjectName": "DataTable'StaticNetFishingToolsData'",
+        "ObjectPath": "/Game/DataTable/Fish/StaticNetFishingToolsData.0"
+      },
+      "NetFishingGameDurationSeconds": 60.0,
+      "NetFishingMaxAliveFishCount": 40,
+      "NetFishingMinSpawnCount": 3,
+      "NetFishingMaxSpawnCount": 5,
+      "NetFishingSpawnInterval": 3.0,
+      "bDrawNetFishingAimTraceDebug": false,
+      "NetFishingBuff": {
+        "AssetPathName": "/Game/Blueprints/Abilities/Buff/Fish/Buff_CatchFishing.Buff_CatchFishing_C",
+        "SubPathString": ""
+      },
+      "SellListFishInterface": [
+        "FishingSpot_101_01",
+        "FishingSpot_102_01",
+        "FishingSpot_201_01",
+        "FishingSpot_202_01",
+        "FishingSpot_203_01",
+        "FishingSpot_204_01",
+        "FishingSpot_205_01",
+        "FishingSpot_206_01",
+        "FishingSpot_207_01"
+      ],
+      "FishLevelNeedExpMap": [
+        {
+          "Key": "2",
+          "Value": 675
+        },
+        {
+          "Key": "3",
+          "Value": 1375
+        },
+        {
+          "Key": "4",
+          "Value": 2750
+        },
+        {
+          "Key": "5",
+          "Value": 6250
+        },
+        {
+          "Key": "6",
+          "Value": 10450
+        },
+        {
+          "Key": "7",
+          "Value": 15650
+        },
+        {
+          "Key": "8",
+          "Value": 27500
+        },
+        {
+          "Key": "9",
+          "Value": 42250
+        },
+        {
+          "Key": "10",
+          "Value": 56000
+        }
+      ],
+      "FishMoveViewTargetInterval": {
+        "LowerBound": {
+          "Value": 1
+        },
+        "UpperBound": {
+          "Value": 1
+        }
+      },
+      "FeatureFishRotationOffset": {
+        "LowerBound": {
+          "Value": -120.0
+        },
+        "UpperBound": {
+          "Value": 120.0
+        }
+      },
+      "FishRodToWeaponBuff": {
+        "AssetPathName": "/Game/Blueprints/Abilities/Buff/Level/ZNY/Buff_zny_fish_forbid.Buff_zny_fish_forbid_C",
+        "SubPathString": ""
+      },
+      "FishCursorActor": {
+        "ObjectName": "BlueprintGeneratedClass'BPFishingCursorActor_C'",
+        "ObjectPath": "/Game/Blueprints/Actors/Fish/BPFishingCursorActor.0"
+      },
+      "FishSplineActor": {
+        "ObjectName": "BlueprintGeneratedClass'BPFishingSplineActor_C'",
+        "ObjectPath": "/Game/Blueprints/Actors/Fish/BPFishingSplineActor.0"
+      },
+      "SwimmingBladderActor": {
+        "ObjectName": "BlueprintGeneratedClass'BPSwimmingBladderActor_C'",
+        "ObjectPath": "/Game/Blueprints/Actors/Fish/BPSwimmingBladderActor.0"
+      },
+      "FishingCameraActor": {
+        "ObjectName": "BlueprintGeneratedClass'BP_FishingCameraActor_C'",
+        "ObjectPath": "/Game/Blueprints/Actors/Fish/BP_FishingCameraActor.0"
+      },
+      "FishingCameraInitlizeTransform": {
+        "Rotation": {
+          "X": -3.522969E-18,
+          "Y": -0.0,
+          "Z": 4.4477446E-34,
+          "W": 1.0,
+          "IsNormalized": true,
+          "Size": 1.0,
+          "SizeSquared": 1.0
+        },
+        "Translation": {
+          "X": -130.0,
+          "Y": 35.0,
+          "Z": 50.0
+        }
+      },
+      "FishingBuff": {
+        "AssetPathName": "/Game/Blueprints/Abilities/Buff/Fish/Buff_FishingBanned.Buff_FishingBanned_C",
+        "SubPathString": ""
+      },
+      "FishCursorDefaultDistance": 320,
+      "FishingRodEndurance": 3,
+      "DefaultFishRodID": "FishRod01",
+      "DefaultFishBaitID": "FishBait01",
+      "FishLockMaxCount": 30,
+      "FishingThrow": "SE_FishingThrow",
+      "FishingReady": "SE_FishingReady",
+      "FishingStruggle": "SE_FishingFishStruggle",
+      "FemaleFishingSuccessSequence": {
+        "AssetPathName": "/Game/sequence_pack/Fishing/SQ_Fishing002/SQ_Fishing001.SQ_Fishing001",
+        "SubPathString": ""
+      },
+      "MaleFishingSuccessSequence": {
+        "AssetPathName": "/Game/sequence_pack/Fishing/SQ_Fishing001/SQ_Fishing001.SQ_Fishing001",
+        "SubPathString": ""
+      },
+      "FishingThrowAudio": "Fishing_Throw_Audio",
+      "FishingHasBaitAudio": "Fishing_Has_Bait_Audio",
+      "FishingRodWillBrokenAudio": "Fishing_Will_Broken",
+      "FishEnduanceWillEndAudio": "Fishing_Will_End",
+      "FishEnduanceWillEndAudioBigFish": "Fishing_Will_End_Big_Fish",
+      "BigFishWeight": 20000.0,
+      "FishGradeList": [
+        "FishingLevelReward_02",
+        "FishingLevelReward_03",
+        "FishingLevelReward_04",
+        "FishingLevelReward_05",
+        "FishingLevelReward_06",
+        "FishingLevelReward_07",
+        "FishingLevelReward_08",
+        "FishingLevelReward_09",
+        "FishingLevelReward_10"
+      ],
+      "FishHandbookList": [
+        "FishHandbook_01",
+        "FishHandbook_02",
+        "FishHandbook_03",
+        "FishHandbook_04",
+        "FishHandbook_05"
+      ],
+      "IgnoreFishBaitIDList": [
+        "FishBait01"
+      ],
+      "SimpleFishGradeQuestDataTable": {
+        "ObjectName": "DataTable'DT_FishGradeSimpleQuest'",
+        "ObjectPath": "/Game/DataTable/SimpleQuest/DT_FishGradeSimpleQuest.0"
+      },
+      "SimpleFishHandbookQuestDataTable": {
+        "ObjectName": "DataTable'DT_FishHandbookSimpleQuest'",
+        "ObjectPath": "/Game/DataTable/SimpleQuest/DT_FishHandbookSimpleQuest.0"
+      },
+      "QualityIconPairs": [
+        {
+          "Quality": "EItemQuality::ITEM_QUALITY_WHITE",
+          "icon": {
+            "AssetPathName": "/Game/UI/UI/Fishing/YH_UI_DiaoYuSuc_green.YH_UI_DiaoYuSuc_green",
+            "SubPathString": ""
+          }
+        },
+        {
+          "Quality": "EItemQuality::ITEM_QUALITY_GREEN",
+          "icon": {
+            "AssetPathName": "/Game/UI/UI/Fishing/YH_UI_DiaoYuSuc_green.YH_UI_DiaoYuSuc_green",
+            "SubPathString": ""
+          }
+        },
+        {
+          "Quality": "EItemQuality::ITEM_QUALITY_BLUE",
+          "icon": {
+            "AssetPathName": "/Game/UI/UI/Fishing/YH_UI_DiaoYuSuc_blue.YH_UI_DiaoYuSuc_blue",
+            "SubPathString": ""
+          }
+        },
+        {
+          "Quality": "EItemQuality::ITEM_QUALITY_PURPLE",
+          "icon": {
+            "AssetPathName": "/Game/UI/UI/Fishing/YH_UI_DiaoYuSuc_purple.YH_UI_DiaoYuSuc_purple",
+            "SubPathString": ""
+          }
+        },
+        {
+          "Quality": "EItemQuality::ITEM_QUALITY_ORANGE",
+          "icon": {
+            "AssetPathName": "/Game/UI/UI/Fishing/YH_UI_DiaoYuSuc_orange.YH_UI_DiaoYuSuc_orange",
+            "SubPathString": ""
+          }
+        },
+        {
+          "Quality": "EItemQuality::ITEM_QUALITY_RED",
+          "icon": {
+            "AssetPathName": "/Game/UI/UI/Fishing/YH_UI_DiaoYuSuc_orange.YH_UI_DiaoYuSuc_orange",
+            "SubPathString": ""
+          }
+        }
+      ],
+      "WeightTexturePairs": [
+        {
+          "WeightGrade": "EFishGrade::Bronze",
+          "icon": {
+            "AssetPathName": "/Game/UI/UI/Fishing/YH_UI_DiaoYuSuc_rank_B.YH_UI_DiaoYuSuc_rank_B",
+            "SubPathString": ""
+          }
+        },
+        {
+          "WeightGrade": "EFishGrade::Silver",
+          "icon": {
+            "AssetPathName": "/Game/UI/UI/Fishing/YH_UI_DiaoYuSuc_rank_A.YH_UI_DiaoYuSuc_rank_A",
+            "SubPathString": ""
+          }
+        },
+        {
+          "WeightGrade": "EFishGrade::Gold",
+          "icon": {
+            "AssetPathName": "/Game/UI/UI/Fishing/YH_UI_DiaoYuSuc_rank_S.YH_UI_DiaoYuSuc_rank_S",
+            "SubPathString": ""
+          }
+        }
+      ],
+      "FishHpTextureIcons": [
+        {
+          "AssetPathName": "/Game/UI/Blueprints/Room/fishtank/YH_UI_YangYu_Heathy1.YH_UI_YangYu_Heathy1",
+          "SubPathString": ""
+        },
+        {
+          "AssetPathName": "/Game/UI/Blueprints/Room/fishtank/YH_UI_YangYu_Heathy2.YH_UI_YangYu_Heathy2",
+          "SubPathString": ""
+        },
+        {
+          "AssetPathName": "/Game/UI/Blueprints/Room/fishtank/YH_UI_YangYu_Heathy3.YH_UI_YangYu_Heathy3",
+          "SubPathString": ""
+        }
+      ]
+    }
+  }
+]

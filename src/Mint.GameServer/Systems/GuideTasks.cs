@@ -1,0 +1,42 @@
+using Mint.Database;
+using Mint.GameServer.Data;
+
+namespace Mint.GameServer.Systems;
+
+/// <summary>
+/// Progress of the guide tasks (DT_AdventureManualSimpleQuest), worked out from the saved account. Objectives of systems
+/// that Mint does not have yet stay at 0. EventSystem pays them.
+/// </summary>
+internal static class GuideTasks
+{
+    public static IEnumerable<(GuideTask Task, int Done)> Progress(PlayerProfile player, GameDataManager data) =>
+        data.World.GuideTasks.Select(task => (task, Math.Clamp(Count(player, task, data), 0, task.Amount)));
+
+    internal static int Count(PlayerProfile player, GuideTask task, GameDataManager data)
+    {
+        var characters = player.Characters ?? [];
+        var forks = player.Forks ?? [];
+        return task.Objective switch
+        {
+            // "Heterotopia" are the Wertheimer towers, "Transfer" the phone boxes.
+            "ActiveTeleport" => (player.Teleports ?? []).Count(t => t.Unlocked != 0 &&
+                t.PointId.StartsWith(task.Target == "Heterotopia" ? "WertheimerTower" : "MapTransfer", StringComparison.OrdinalIgnoreCase)),
+            "SubQuest" => task.Quests.Count > 0 && task.Quests.All(q => QuestSystem.IsDone(player, q)) ? 1 : 0,
+            "CloneCompleted" => (int)Math.Min(task.Amount, CloneSystem.Won(player, task.Target, task.Quests)),
+            "FinishedTrialTeach" => TeachSystem.Of(player).Finished.Count,
+            "CityTycoonLevel" => TycoonSystem.Level(player),
+            "AbyssCompleted" => AbyssSystem.Passed(player, task.Target, task.Level) ? task.Amount : 0,
+            "AbilityUpgrade" => characters.Count(c => (c.Abilities ?? []).Count(a => a.Value >= task.Level) >= task.AbilityCount),
+            "ItemLevel" => task.Target switch
+            {
+                "NOTIFY_CHARACTER_LEVEL" => characters.Count(c => c.Level >= task.Level),
+                "NOTIFY_CHARACTER_BREAKTHROUGH_LEVEL" => characters.Count(c => c.BreakthroughLevel >= task.Level),
+                "NOTIFY_FORK_STRENGTHENLEVEL" => forks.Count(f => f.Level >= task.Level),
+                "NOTIFY_EQUIPMENT_STRENGTHEN_LEVEL" => (player.Modules ?? []).Count(m => m.Level >= task.Level && data.Equipment.Modules.GetValueOrDefault(m.ItemId)?.Core == task.Core),
+                "NOTIFY_CHARACTER_FORK" => forks.Count(f => f.CharacterId is not null && f.ForkId != RewardSystem.DefaultStarter.ForkId),
+                _ => 0,
+            },
+            _ => 0,
+        };
+    }
+}

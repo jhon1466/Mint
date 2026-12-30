@@ -1,0 +1,2026 @@
+[
+ {
+  "Id": "Lottery_Nanali",
+  "Pool": "CardPool_Character",
+  "Activity": true,
+  "MainCost": "Dicelimite",
+  "SuperCost": "Dicelimite_Nanally",
+  "Guarantee": 90,
+  "Upgrade": 70,
+  "GuaranteeDrop": "drop_Monopoly_gold_nanally",
+  "ExtraDrop": "drop_Monopoly_purpleExtra",
+  "Start": "0",
+  "Choice": [],
+  "Gifts": [
+   {
+    "Drop": "drop_Monopoly_fashion_glide_nanally",
+    "Rolls": 50
+   },
+   {
+    "Drop": "drop_Monopoly_fashion_vehicle_nanally",
+    "Rolls": 120
+   },
+   {
+    "Drop": "drop_Monopoly_fashion_character_nanally",
+    "Rolls": 200
+   }
+  ],
+  "Chases": [
+   {
+    "Id": "22",
+    "Spawn": "31",
+    "Active": "22",
+    "Drop": "drop_Monopoly_chase",
+    "Rolls": 3,
+    "Dice": 2
+   },
+   {
+    "Id": "49",
+    "Spawn": "4",
+    "Active": "49",
+    "Drop": "drop_Monopoly_chase",
+    "Rolls": 3,
+    "Dice": 2
+   }
+  ],
+  "Cells": [
+   {
+    "Type": "Nanali_Character_Nanali",
+    "Class": 3,
+    "Drop": "drop_Monopoly_gold_nanally"
+   },
+   {
+    "Type": "Nanali_Dice_LessDice",
+    "Class": 1,
+    "Drop": "drop_Monopoly_1roll_limite"
+   },
+   {
+    "Type": "Nanali_Dice_MoreDice",
+    "Class": 2,
+    "Drop": "drop_Monopoly_Nroll_limite"
+   },
+   {
+    "Type": "Nanali_Box_LowBox",
+    "Class": 6,
+    "Drop": "drop_Monopoly_normal_nanally"
+   },
+   {
+    "Type": "Nanali_Box_HighBox",
+    "Class": 7,
+    "Drop": "drop_Monopoly_rare_nanally"
+   },
+   {
+    "Type": "Nanali_Fork_RandomFork",
+    "Class": 5,
+    "Drop": "drop_Monopoly_purpleFork"
+   },
+   {
+    "Type": "Nanali_Character_Yi",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1008"
+   },
+   {
+    "Type": "Nanali_Character_BoHe",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1019"
+   },
+   {
+    "Type": "Nanali_Character_ADeLe",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1033"
+   },
+   {
+    "Type": "Nanali_Character_KaDeJia",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1021"
+   },
+   {
+    "Type": "Nanali_Character_HaNiYa",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1021"
+   },
+   {
+    "Type": "Nanali_Chess_LessShiWei",
+    "Class": 8,
+    "Drop": "drop_Monopoly_Dice_ticket_01_few"
+   },
+   {
+    "Type": "Nanali_Chess_MoreShiWei",
+    "Class": 9,
+    "Drop": "drop_Monopoly_Dice_ticket_01_lot"
+   },
+   {
+    "Type": "Nanali_Chess_MiDie",
+    "Class": 10,
+    "Drop": "drop_Monopoly_Dice_ticket_02"
+   },
+   {
+    "Type": "Nanali_Chess_LessMiDie",
+    "Class": 11,
+    "Drop": "drop_Monopoly_Dice_ticket_02_few"
+   },
+   {
+    "Type": "Nanali_OutFits_Character",
+    "Class": 12,
+    "Drop": "drop_Monopoly_fashion_character_nanally"
+   },
+   {
+    "Type": "Nanali_OutFits_Vehicle",
+    "Class": 13,
+    "Drop": "drop_Monopoly_fashion_vehicle_nanally"
+   },
+   {
+    "Type": "Nanali_OutFits_Xiupa",
+    "Class": 14,
+    "Drop": "drop_Monopoly_fashion_glide_nanally"
+   }
+  ]
+ },
+ {
+  "Id": "Lottery_Xun",
+  "Pool": "CardPool_Character",
+  "Activity": true,
+  "MainCost": "Dicelimite",
+  "SuperCost": "Dicelimite_Jin",
+  "Guarantee": 90,
+  "Upgrade": 70,
+  "GuaranteeDrop": "drop_Monopoly_gold_jin",
+  "ExtraDrop": "drop_Monopoly_purpleExtra",
+  "Start": "0",
+  "Choice": [],
+  "Gifts": [
+   {
+    "Drop": "drop_Monopoly_fashion_glide_jin",
+    "Rolls": 50
+   },
+   {
+    "Drop": "drop_Monopoly_fashion_vehicle_jin",
+    "Rolls": 120
+   },
+   {
+    "Drop": "drop_Monopoly_fashion_character_jin",
+    "Rolls": 200
+   }
+  ],
+  "Chases": [
+   {
+    "Id": "22",
+    "Spawn": "31",
+    "Active": "22",
+    "Drop": "drop_Monopoly_chase",
+    "Rolls": 3,
+    "Dice": 2
+   },
+   {
+    "Id": "49",
+    "Spawn": "4",
+    "Active": "49",
+    "Drop": "drop_Monopoly_chase",
+    "Rolls": 3,
+    "Dice": 2
+   }
+  ],
+  "Cells": [
+   {
+    "Type": "Xun_Character_Xun",
+    "Class": 3,
+    "Drop": "drop_Monopoly_gold_jin"
+   },
+   {
+    "Type": "Xun_Dice_LessDice",
+    "Class": 1,
+    "Drop": "drop_Monopoly_1roll_limite"
+   },
+   {
+    "Type": "Xun_Dice_MoreDice",
+    "Class": 2,
+    "Drop": "drop_Monopoly_Nroll_limite"
+   },
+   {
+    "Type": "Xun_Box_LowBox",
+    "Class": 6,
+    "Drop": "drop_Monopoly_normal_jin"
+   },
+   {
+    "Type": "Xun_Box_HighBox",
+    "Class": 7,
+    "Drop": "drop_Monopoly_rare_jin"
+   },
+   {
+    "Type": "Xun_Fork_RandomFork",
+    "Class": 5,
+    "Drop": "drop_Monopoly_purpleFork"
+   },
+   {
+    "Type": "Xun_Character_Yi",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1008"
+   },
+   {
+    "Type": "Xun_Character_BoHe",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1019"
+   },
+   {
+    "Type": "Xun_Character_ADeLe",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1033"
+   },
+   {
+    "Type": "Xun_Character_KaDeJia",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1021"
+   },
+   {
+    "Type": "Xun_Character_HaNiYa",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1020"
+   },
+   {
+    "Type": "Xun_Character_HaiYue",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1070"
+   },
+   {
+    "Type": "Xun_Chess_LessShiWei",
+    "Class": 8,
+    "Drop": "drop_Monopoly_Dice_ticket_01_few"
+   },
+   {
+    "Type": "Xun_Chess_MoreShiWei",
+    "Class": 9,
+    "Drop": "drop_Monopoly_Dice_ticket_01_lot"
+   },
+   {
+    "Type": "Xun_Chess_MiDie",
+    "Class": 10,
+    "Drop": "drop_Monopoly_Dice_ticket_02"
+   },
+   {
+    "Type": "Xun_Chess_LessMiDie",
+    "Class": 11,
+    "Drop": "drop_Monopoly_Dice_ticket_02_few"
+   },
+   {
+    "Type": "Xun_OutFits_Character",
+    "Class": 12,
+    "Drop": "drop_Monopoly_fashion_character_jin"
+   },
+   {
+    "Type": "Xun_OutFits_Vehicle",
+    "Class": 13,
+    "Drop": "drop_Monopoly_fashion_vehicle_jin"
+   },
+   {
+    "Type": "Xun_OutFits_Xiupa",
+    "Class": 14,
+    "Drop": "drop_Monopoly_fashion_glide_jin"
+   },
+   {
+    "Type": "Xun_DynamicRailcar",
+    "Class": 13,
+    "Drop": "drop_Monopoly_fashion_vehicleSkin_jin"
+   },
+   {
+    "Type": "Xun_MotoRailcar",
+    "Class": 13,
+    "Drop": "drop_Monopoly_fashion_vehicle_jin"
+   }
+  ]
+ },
+ {
+  "Id": "Lottery_AnHunQu",
+  "Pool": "CardPool_Character",
+  "Activity": true,
+  "MainCost": "Dicelimite",
+  "SuperCost": "Dicelimite_lacrimosa",
+  "Guarantee": 90,
+  "Upgrade": 70,
+  "GuaranteeDrop": "drop_Monopoly_gold_lacrimosa",
+  "ExtraDrop": "drop_Monopoly_purpleExtra",
+  "Start": "0",
+  "Choice": [],
+  "Gifts": [
+   {
+    "Drop": "drop_Monopoly_fashion_glide_lacrimosa",
+    "Rolls": 50
+   },
+   {
+    "Drop": "drop_Monopoly_fashion_vehicle_lacrimosa",
+    "Rolls": 120
+   },
+   {
+    "Drop": "drop_Monopoly_fashion_character_lacrimosa",
+    "Rolls": 200
+   }
+  ],
+  "Chases": [
+   {
+    "Id": "22",
+    "Spawn": "31",
+    "Active": "22",
+    "Drop": "drop_Monopoly_chase",
+    "Rolls": 3,
+    "Dice": 2
+   },
+   {
+    "Id": "49",
+    "Spawn": "4",
+    "Active": "49",
+    "Drop": "drop_Monopoly_chase",
+    "Rolls": 3,
+    "Dice": 2
+   }
+  ],
+  "Cells": [
+   {
+    "Type": "AnHunQu_Character_AnHunQu",
+    "Class": 3,
+    "Drop": "drop_Monopoly_gold_lacrimosa"
+   },
+   {
+    "Type": "AnHunQu_OutFits_Xiupa",
+    "Class": 14,
+    "Drop": "drop_Monopoly_fashion_glide_lacrimosa"
+   },
+   {
+    "Type": "AnHunQu_OutFits_Character",
+    "Class": 12,
+    "Drop": "drop_Monopoly_fashion_character_lacrimosa"
+   },
+   {
+    "Type": "AnHunQu_OutFits_Vehicle",
+    "Class": 13,
+    "Drop": "drop_Monopoly_fashion_vehicle_lacrimosa"
+   },
+   {
+    "Type": "AnHunQu_DynamicRailcar",
+    "Class": 13,
+    "Drop": "drop_Monopoly_fashion_vehicleSkin_jin"
+   },
+   {
+    "Type": "AnHunQu_MotoRailcar",
+    "Class": 13,
+    "Drop": "drop_Monopoly_fashion_vehicle_jin"
+   },
+   {
+    "Type": "AnHunQu_Dice_LessDice",
+    "Class": 1,
+    "Drop": "drop_Monopoly_1roll_limite"
+   },
+   {
+    "Type": "AnHunQu_Dice_MoreDice",
+    "Class": 2,
+    "Drop": "drop_Monopoly_Nroll_limite"
+   },
+   {
+    "Type": "AnHunQu_Box_LowBox",
+    "Class": 6,
+    "Drop": "drop_Monopoly_normal_lacrimosa"
+   },
+   {
+    "Type": "AnHunQu_Box_HighBox",
+    "Class": 7,
+    "Drop": "drop_Monopoly_rare_lacrimosa"
+   },
+   {
+    "Type": "AnHunQu_Fork_RandomFork",
+    "Class": 5,
+    "Drop": "drop_Monopoly_purpleFork"
+   },
+   {
+    "Type": "AnHunQu_Character_Yi",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1008"
+   },
+   {
+    "Type": "AnHunQu_Character_BoHe",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1019"
+   },
+   {
+    "Type": "AnHunQu_Character_ADeLe",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1033"
+   },
+   {
+    "Type": "AnHunQu_Character_KaDeJia",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1021"
+   },
+   {
+    "Type": "AnHunQu_Character_HaNiYa",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1020"
+   },
+   {
+    "Type": "AnHunQu_Character_HaiYue",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1070"
+   },
+   {
+    "Type": "AnHunQu_Chess_LessShiWei",
+    "Class": 8,
+    "Drop": "drop_Monopoly_Dice_ticket_01_few"
+   },
+   {
+    "Type": "AnHunQu_Chess_MoreShiWei",
+    "Class": 9,
+    "Drop": "drop_Monopoly_Dice_ticket_01_lot"
+   },
+   {
+    "Type": "AnHunQu_Chess_MiDie",
+    "Class": 10,
+    "Drop": "drop_Monopoly_Dice_ticket_02"
+   },
+   {
+    "Type": "AnHunQu_Chess_LessMiDie",
+    "Class": 11,
+    "Drop": "drop_Monopoly_Dice_ticket_02_few"
+   }
+  ]
+ },
+ {
+  "Id": "Lottery_Permanent",
+  "Pool": "CardPool_NewRole",
+  "Activity": false,
+  "MainCost": "DiceNormal",
+  "SuperCost": "None",
+  "Guarantee": 90,
+  "Upgrade": 70,
+  "GuaranteeDrop": "drop_Monopoly_gold",
+  "ExtraDrop": "drop_Monopoly_purpleExtra",
+  "Start": "0",
+  "Choice": [
+   "1003",
+   "1023",
+   "1025",
+   "1039",
+   "1054",
+   "1055"
+  ],
+  "Gifts": [],
+  "Chases": [
+   {
+    "Id": "22",
+    "Spawn": "31",
+    "Active": "22",
+    "Drop": "drop_Monopoly_chase",
+    "Rolls": 3,
+    "Dice": 2
+   },
+   {
+    "Id": "49",
+    "Spawn": "4",
+    "Active": "49",
+    "Drop": "drop_Monopoly_chase",
+    "Rolls": 3,
+    "Dice": 2
+   }
+  ],
+  "Cells": [
+   {
+    "Type": "Permanent_Character_Random5",
+    "Class": 3,
+    "Drop": "drop_Monopoly_gold"
+   },
+   {
+    "Type": "Permanent_Dice_LessDice",
+    "Class": 1,
+    "Drop": "drop_Monopoly_1roll"
+   },
+   {
+    "Type": "Permanent_Dice_MoreDice",
+    "Class": 2,
+    "Drop": "drop_Monopoly_Nroll"
+   },
+   {
+    "Type": "Permanent_Box_LowBox",
+    "Class": 6,
+    "Drop": "drop_Monopoly_normal"
+   },
+   {
+    "Type": "Permanent_Box_HighBox",
+    "Class": 7,
+    "Drop": "drop_Monopoly_rare"
+   },
+   {
+    "Type": "Permanent_Fork_RandomFork",
+    "Class": 5,
+    "Drop": "drop_Monopoly_purpleFork"
+   },
+   {
+    "Type": "Permanent_Character_Yi",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1008"
+   },
+   {
+    "Type": "Permanent_Character_BoHe",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1019"
+   },
+   {
+    "Type": "Permanent_Character_ADeLe",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1033"
+   },
+   {
+    "Type": "Permanent_Character_KaDeJia",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1021"
+   },
+   {
+    "Type": "Permanent_Character_HaNiYa",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1021"
+   },
+   {
+    "Type": "Permanent_Character_Haiyue",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1021"
+   },
+   {
+    "Type": "Permanent_Chess_LessShiWei",
+    "Class": 8,
+    "Drop": "drop_Monopoly_Dice_ticket_01_few"
+   },
+   {
+    "Type": "Permanent_Chess_MoreShiWei",
+    "Class": 9,
+    "Drop": "drop_Monopoly_Dice_ticket_01_lot"
+   },
+   {
+    "Type": "Permanent_Chess_MiDie",
+    "Class": 10,
+    "Drop": "drop_Monopoly_Dice_ticket_02"
+   },
+   {
+    "Type": "Permanent_Chess_LessMiDie",
+    "Class": 11,
+    "Drop": "drop_Monopoly_Dice_ticket_02_few"
+   },
+   {
+    "Type": "Permanent_Chess_ExtraShiWei",
+    "Class": 15,
+    "Drop": "drop_Monopoly_Dice_ticket_01_extra"
+   },
+   {
+    "Type": "Permanent_Character_Random4Character",
+    "Class": 4,
+    "Drop": "drop_Monopoly_purpleCharacter"
+   }
+  ]
+ },
+ {
+  "Id": "Lottery_Kaesi",
+  "Pool": "CardPool_Character",
+  "Activity": true,
+  "MainCost": "Dicelimite",
+  "SuperCost": "Dicelimite_kaesi",
+  "Guarantee": 90,
+  "Upgrade": 70,
+  "GuaranteeDrop": "drop_Monopoly_gold_kaesi",
+  "ExtraDrop": "drop_Monopoly_purpleExtra",
+  "Start": "0",
+  "Choice": [],
+  "Gifts": [
+   {
+    "Drop": "drop_Monopoly_fashion_glide_kaesi",
+    "Rolls": 50
+   },
+   {
+    "Drop": "drop_Monopoly_fashion_vehicle_kaesi",
+    "Rolls": 120
+   },
+   {
+    "Drop": "drop_Monopoly_fashion_character_kaesi",
+    "Rolls": 200
+   }
+  ],
+  "Chases": [
+   {
+    "Id": "22",
+    "Spawn": "31",
+    "Active": "22",
+    "Drop": "drop_Monopoly_chase",
+    "Rolls": 3,
+    "Dice": 2
+   },
+   {
+    "Id": "49",
+    "Spawn": "4",
+    "Active": "49",
+    "Drop": "drop_Monopoly_chase",
+    "Rolls": 3,
+    "Dice": 2
+   }
+  ],
+  "Cells": [
+   {
+    "Type": "Kaesi_Character_Kaesi",
+    "Class": 3,
+    "Drop": "drop_Monopoly_gold_kaesi"
+   },
+   {
+    "Type": "Kaesi_Dice_LessDice",
+    "Class": 1,
+    "Drop": "drop_Monopoly_1roll_limite"
+   },
+   {
+    "Type": "Kaesi_Dice_MoreDice",
+    "Class": 2,
+    "Drop": "drop_Monopoly_Nroll_limite"
+   },
+   {
+    "Type": "Kaesi_Box_LowBox",
+    "Class": 6,
+    "Drop": "drop_Monopoly_normal_kaesi"
+   },
+   {
+    "Type": "Kaesi_Box_HighBox",
+    "Class": 7,
+    "Drop": "drop_Monopoly_rare_kaesi"
+   },
+   {
+    "Type": "Kaesi_Fork_RandomFork",
+    "Class": 5,
+    "Drop": "drop_Monopoly_purpleFork"
+   },
+   {
+    "Type": "Kaesi_Character_Yi",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1008"
+   },
+   {
+    "Type": "Kaesi_Character_BoHe",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1019"
+   },
+   {
+    "Type": "Kaesi_Character_ADeLe",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1033"
+   },
+   {
+    "Type": "Kaesi_Character_KaDeJia",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1021"
+   },
+   {
+    "Type": "Kaesi_Character_HaNiYa",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1020"
+   },
+   {
+    "Type": "Kaesi_Character_HaiYue",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1070"
+   },
+   {
+    "Type": "Kaesi_Chess_MiDie",
+    "Class": 10,
+    "Drop": "drop_Monopoly_Dice_ticket_02"
+   },
+   {
+    "Type": "Kaesi_Chess_LessMiDie",
+    "Class": 11,
+    "Drop": "drop_Monopoly_Dice_ticket_02_few"
+   },
+   {
+    "Type": "Kaesi_OutFits_Character",
+    "Class": 12,
+    "Drop": "drop_Monopoly_fashion_character_kaesi"
+   },
+   {
+    "Type": "Kaesi_OutFits_Vehicle",
+    "Class": 13,
+    "Drop": "drop_Monopoly_fashion_vehicle_kaesi"
+   },
+   {
+    "Type": "Kaesi_OutFits_Xiupa",
+    "Class": 14,
+    "Drop": "drop_Monopoly_fashion_glide_kaesi"
+   }
+  ]
+ },
+ {
+  "Id": "Lottery_ZhenHong",
+  "Pool": "CardPool_Character",
+  "Activity": true,
+  "MainCost": "Dicelimite",
+  "SuperCost": "Dicelimite_shinku",
+  "Guarantee": 90,
+  "Upgrade": 70,
+  "GuaranteeDrop": "drop_Monopoly_gold_shinku",
+  "ExtraDrop": "drop_Monopoly_purpleExtra",
+  "Start": "0",
+  "Choice": [],
+  "Gifts": [
+   {
+    "Drop": "drop_Monopoly_fashion_glide_shinku",
+    "Rolls": 50
+   },
+   {
+    "Drop": "drop_Monopoly_fashion_vehicle_shinku",
+    "Rolls": 120
+   },
+   {
+    "Drop": "drop_Monopoly_fashion_character_shinku",
+    "Rolls": 200
+   }
+  ],
+  "Chases": [
+   {
+    "Id": "22",
+    "Spawn": "31",
+    "Active": "22",
+    "Drop": "drop_Monopoly_chase",
+    "Rolls": 3,
+    "Dice": 2
+   },
+   {
+    "Id": "49",
+    "Spawn": "4",
+    "Active": "49",
+    "Drop": "drop_Monopoly_chase",
+    "Rolls": 3,
+    "Dice": 2
+   }
+  ],
+  "Cells": [
+   {
+    "Type": "ZhenHong_Character_ZhenHong",
+    "Class": 3,
+    "Drop": "drop_Monopoly_gold_shinku"
+   },
+   {
+    "Type": "ZhenHong_Dice_LessDice",
+    "Class": 1,
+    "Drop": "drop_Monopoly_1roll_limite"
+   },
+   {
+    "Type": "ZhenHong_Dice_MoreDice",
+    "Class": 2,
+    "Drop": "drop_Monopoly_Nroll_limite"
+   },
+   {
+    "Type": "ZhenHong_Box_LowBox",
+    "Class": 6,
+    "Drop": "drop_Monopoly_normal_shinku"
+   },
+   {
+    "Type": "ZhenHong_Box_HighBox",
+    "Class": 7,
+    "Drop": "drop_Monopoly_rare_shinku"
+   },
+   {
+    "Type": "ZhenHong_Fork_RandomFork",
+    "Class": 5,
+    "Drop": "drop_Monopoly_purpleFork"
+   },
+   {
+    "Type": "ZhenHong_Character_Yi",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1008"
+   },
+   {
+    "Type": "ZhenHong_Character_BoHe",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1019"
+   },
+   {
+    "Type": "ZhenHong_Character_ADeLe",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1033"
+   },
+   {
+    "Type": "ZhenHong_Character_KaDeJia",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1021"
+   },
+   {
+    "Type": "ZhenHong_Character_HaNiYa",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1020"
+   },
+   {
+    "Type": "ZhenHong_Character_HaiYue",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1070"
+   },
+   {
+    "Type": "ZhenHong_Chess_MiDie",
+    "Class": 10,
+    "Drop": "drop_Monopoly_Dice_ticket_02"
+   },
+   {
+    "Type": "ZhenHong_Chess_LessMiDie",
+    "Class": 11,
+    "Drop": "drop_Monopoly_Dice_ticket_02_few"
+   },
+   {
+    "Type": "ZhenHong_OutFits_Character",
+    "Class": 12,
+    "Drop": "drop_Monopoly_fashion_character_shinku"
+   },
+   {
+    "Type": "ZhenHong_OutFits_Vehicle",
+    "Class": 13,
+    "Drop": "drop_Monopoly_fashion_vehicle_shinku"
+   },
+   {
+    "Type": "ZhenHong_OutFits_Xiupa",
+    "Class": 14,
+    "Drop": "drop_Monopoly_fashion_glide_shinku"
+   }
+  ]
+ },
+ {
+  "Id": "Lottery_Yiluoyi",
+  "Pool": "CardPool_Character",
+  "Activity": true,
+  "MainCost": "Dicelimite",
+  "SuperCost": "Dicelimite_onerioi",
+  "Guarantee": 90,
+  "Upgrade": 70,
+  "GuaranteeDrop": "drop_Monopoly_gold_yiluoyi",
+  "ExtraDrop": "drop_Monopoly_purpleExtra",
+  "Start": "0",
+  "Choice": [],
+  "Gifts": [
+   {
+    "Drop": "drop_Monopoly_fashion_glide_yiluoyi",
+    "Rolls": 50
+   },
+   {
+    "Drop": "drop_Monopoly_fashion_vehicle_yiluoyi",
+    "Rolls": 120
+   },
+   {
+    "Drop": "drop_Monopoly_fashion_character_yiluoyi",
+    "Rolls": 200
+   }
+  ],
+  "Chases": [
+   {
+    "Id": "22",
+    "Spawn": "31",
+    "Active": "22",
+    "Drop": "drop_Monopoly_chase",
+    "Rolls": 3,
+    "Dice": 2
+   },
+   {
+    "Id": "49",
+    "Spawn": "4",
+    "Active": "49",
+    "Drop": "drop_Monopoly_chase",
+    "Rolls": 3,
+    "Dice": 2
+   }
+  ],
+  "Cells": [
+   {
+    "Type": "Yiluoyi_Character_Yiluoyi",
+    "Class": 3,
+    "Drop": "drop_Monopoly_gold_yiluoyi"
+   },
+   {
+    "Type": "Yiluoyi_Dice_LessDice",
+    "Class": 1,
+    "Drop": "drop_Monopoly_1roll_limite"
+   },
+   {
+    "Type": "Yiluoyi_Dice_MoreDice",
+    "Class": 2,
+    "Drop": "drop_Monopoly_Nroll_limite"
+   },
+   {
+    "Type": "Yiluoyi_Box_LowBox",
+    "Class": 6,
+    "Drop": "drop_Monopoly_normal_yiluoyi"
+   },
+   {
+    "Type": "Yiluoyi_Box_HighBox",
+    "Class": 7,
+    "Drop": "drop_Monopoly_rare_yiluoyi"
+   },
+   {
+    "Type": "Yiluoyi_Fork_RandomFork",
+    "Class": 5,
+    "Drop": "drop_Monopoly_purpleFork"
+   },
+   {
+    "Type": "Yiluoyi_Character_Yi",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1008"
+   },
+   {
+    "Type": "Yiluoyi_Character_BoHe",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1019"
+   },
+   {
+    "Type": "Yiluoyi_Character_ADeLe",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1033"
+   },
+   {
+    "Type": "Yiluoyi_Character_KaDeJia",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1021"
+   },
+   {
+    "Type": "Yiluoyi_Character_HaNiYa",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1020"
+   },
+   {
+    "Type": "Yiluoyi_Character_HaiYue",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1070"
+   },
+   {
+    "Type": "Yiluoyi_Chess_MiDie",
+    "Class": 10,
+    "Drop": "drop_Monopoly_Dice_ticket_02"
+   },
+   {
+    "Type": "Yiluoyi_Chess_LessMiDie",
+    "Class": 11,
+    "Drop": "drop_Monopoly_Dice_ticket_02_few"
+   },
+   {
+    "Type": "Yiluoyi_OutFits_Character",
+    "Class": 12,
+    "Drop": "drop_Monopoly_fashion_character_yiluoyi"
+   },
+   {
+    "Type": "Yiluoyi_OutFits_Vehicle",
+    "Class": 13,
+    "Drop": "drop_Monopoly_fashion_vehicle_yiluoyi"
+   },
+   {
+    "Type": "Yiluoyi_OutFits_Xiupa",
+    "Class": 14,
+    "Drop": "drop_Monopoly_fashion_glide_yiluoyi"
+   }
+  ]
+ },
+ {
+  "Id": "Lottery_Canhong",
+  "Pool": "CardPool_Character",
+  "Activity": true,
+  "MainCost": "Dicelimite",
+  "SuperCost": "Dicelimite_zankou",
+  "Guarantee": 90,
+  "Upgrade": 70,
+  "GuaranteeDrop": "drop_Monopoly_gold_canhong",
+  "ExtraDrop": "drop_Monopoly_purpleExtra",
+  "Start": "0",
+  "Choice": [],
+  "Gifts": [
+   {
+    "Drop": "drop_Monopoly_fashion_glide_canhong",
+    "Rolls": 50
+   },
+   {
+    "Drop": "drop_Monopoly_fashion_vehicle_canhong",
+    "Rolls": 120
+   },
+   {
+    "Drop": "drop_Monopoly_fashion_character_canhong",
+    "Rolls": 200
+   }
+  ],
+  "Chases": [
+   {
+    "Id": "22",
+    "Spawn": "31",
+    "Active": "22",
+    "Drop": "drop_Monopoly_chase",
+    "Rolls": 3,
+    "Dice": 2
+   },
+   {
+    "Id": "49",
+    "Spawn": "4",
+    "Active": "49",
+    "Drop": "drop_Monopoly_chase",
+    "Rolls": 3,
+    "Dice": 2
+   }
+  ],
+  "Cells": [
+   {
+    "Type": "Canhong_Character_Canhong",
+    "Class": 3,
+    "Drop": "drop_Monopoly_gold_canhong"
+   },
+   {
+    "Type": "Canhong_Dice_LessDice",
+    "Class": 1,
+    "Drop": "drop_Monopoly_1roll_limite"
+   },
+   {
+    "Type": "Canhong_Dice_MoreDice",
+    "Class": 2,
+    "Drop": "drop_Monopoly_Nroll_limite"
+   },
+   {
+    "Type": "Canhong_Box_LowBox",
+    "Class": 6,
+    "Drop": "drop_Monopoly_normal_canhong"
+   },
+   {
+    "Type": "Canhong_Box_HighBox",
+    "Class": 7,
+    "Drop": "drop_Monopoly_rare_canhong"
+   },
+   {
+    "Type": "Canhong_Fork_RandomFork",
+    "Class": 5,
+    "Drop": "drop_Monopoly_purpleFork"
+   },
+   {
+    "Type": "Canhong_Character_Yi",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1008"
+   },
+   {
+    "Type": "Canhong_Character_BoHe",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1019"
+   },
+   {
+    "Type": "Canhong_Character_ADeLe",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1033"
+   },
+   {
+    "Type": "Canhong_Character_KaDeJia",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1021"
+   },
+   {
+    "Type": "Canhong_Character_HaNiYa",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1020"
+   },
+   {
+    "Type": "Canhong_Character_HaiYue",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1070"
+   },
+   {
+    "Type": "Canhong_Chess_MiDie",
+    "Class": 10,
+    "Drop": "drop_Monopoly_Dice_ticket_02"
+   },
+   {
+    "Type": "Canhong_Chess_LessMiDie",
+    "Class": 11,
+    "Drop": "drop_Monopoly_Dice_ticket_02_few"
+   },
+   {
+    "Type": "Canhong_OutFits_Character",
+    "Class": 12,
+    "Drop": "drop_Monopoly_fashion_character_canhong"
+   },
+   {
+    "Type": "Canhong_OutFits_Vehicle",
+    "Class": 13,
+    "Drop": "drop_Monopoly_fashion_vehicle_canhong"
+   },
+   {
+    "Type": "Canhong_OutFits_Xiupa",
+    "Class": 14,
+    "Drop": "drop_Monopoly_fashion_glide_canhong"
+   }
+  ]
+ },
+ {
+  "Id": "Lottery_LingKe",
+  "Pool": "CardPool_Character",
+  "Activity": true,
+  "MainCost": "Dicelimite",
+  "SuperCost": "Dicelimite_radio",
+  "Guarantee": 90,
+  "Upgrade": 70,
+  "GuaranteeDrop": "drop_Monopoly_gold_lingke",
+  "ExtraDrop": "drop_Monopoly_purpleExtra",
+  "Start": "0",
+  "Choice": [],
+  "Gifts": [
+   {
+    "Drop": "drop_Monopoly_fashion_glide_lingke",
+    "Rolls": 50
+   },
+   {
+    "Drop": "drop_Monopoly_fashion_vehicle_lingke",
+    "Rolls": 120
+   },
+   {
+    "Drop": "drop_Monopoly_fashion_character_lingke",
+    "Rolls": 200
+   }
+  ],
+  "Chases": [
+   {
+    "Id": "22",
+    "Spawn": "31",
+    "Active": "22",
+    "Drop": "drop_Monopoly_chase",
+    "Rolls": 3,
+    "Dice": 2
+   },
+   {
+    "Id": "49",
+    "Spawn": "4",
+    "Active": "49",
+    "Drop": "drop_Monopoly_chase",
+    "Rolls": 3,
+    "Dice": 2
+   }
+  ],
+  "Cells": [
+   {
+    "Type": "LingKe_Character_LingKe",
+    "Class": 3,
+    "Drop": "drop_Monopoly_gold_lingke"
+   },
+   {
+    "Type": "LingKe_Dice_LessDice",
+    "Class": 1,
+    "Drop": "drop_Monopoly_1roll_limite"
+   },
+   {
+    "Type": "LingKe_Dice_MoreDice",
+    "Class": 2,
+    "Drop": "drop_Monopoly_Nroll_limite"
+   },
+   {
+    "Type": "LingKe_Box_LowBox",
+    "Class": 6,
+    "Drop": "drop_Monopoly_normal_lingke"
+   },
+   {
+    "Type": "LingKe_Box_HighBox",
+    "Class": 7,
+    "Drop": "drop_Monopoly_rare_lingke"
+   },
+   {
+    "Type": "LingKe_Fork_RandomFork",
+    "Class": 5,
+    "Drop": "drop_Monopoly_purpleFork"
+   },
+   {
+    "Type": "LingKe_Character_Yi",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1008"
+   },
+   {
+    "Type": "LingKe_Character_BoHe",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1019"
+   },
+   {
+    "Type": "LingKe_Character_ADeLe",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1033"
+   },
+   {
+    "Type": "LingKe_Character_KaDeJia",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1021"
+   },
+   {
+    "Type": "LingKe_Character_HaNiYa",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1020"
+   },
+   {
+    "Type": "LingKe_Character_HaiYue",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1070"
+   },
+   {
+    "Type": "LingKe_Chess_MiDie",
+    "Class": 10,
+    "Drop": "drop_Monopoly_Dice_ticket_02"
+   },
+   {
+    "Type": "LingKe_Chess_LessMiDie",
+    "Class": 11,
+    "Drop": "drop_Monopoly_Dice_ticket_02_few"
+   },
+   {
+    "Type": "LingKe_OutFits_Character",
+    "Class": 12,
+    "Drop": "drop_Monopoly_fashion_character_lingke"
+   },
+   {
+    "Type": "LingKe_OutFits_Vehicle",
+    "Class": 13,
+    "Drop": "drop_Monopoly_fashion_vehicle_lingke"
+   },
+   {
+    "Type": "LingKe_OutFits_Xiupa",
+    "Class": 14,
+    "Drop": "drop_Monopoly_fashion_glide_lingke"
+   }
+  ]
+ },
+ {
+  "Id": "Lottery_HeiYu",
+  "Pool": "CardPool_Character",
+  "Activity": true,
+  "MainCost": "Dicelimite",
+  "SuperCost": "Dicelimite_blackbird",
+  "Guarantee": 90,
+  "Upgrade": 70,
+  "GuaranteeDrop": "drop_Monopoly_gold_heiyu",
+  "ExtraDrop": "drop_Monopoly_purpleExtra",
+  "Start": "0",
+  "Choice": [],
+  "Gifts": [
+   {
+    "Drop": "drop_Monopoly_fashion_glide_heiyu",
+    "Rolls": 50
+   },
+   {
+    "Drop": "drop_Monopoly_fashion_vehicle_heiyu",
+    "Rolls": 120
+   },
+   {
+    "Drop": "drop_Monopoly_fashion_character_heiyu",
+    "Rolls": 200
+   }
+  ],
+  "Chases": [
+   {
+    "Id": "22",
+    "Spawn": "31",
+    "Active": "22",
+    "Drop": "drop_Monopoly_chase",
+    "Rolls": 3,
+    "Dice": 2
+   },
+   {
+    "Id": "49",
+    "Spawn": "4",
+    "Active": "49",
+    "Drop": "drop_Monopoly_chase",
+    "Rolls": 3,
+    "Dice": 2
+   }
+  ],
+  "Cells": [
+   {
+    "Type": "HeiYu_Character_HeiYu",
+    "Class": 3,
+    "Drop": "drop_Monopoly_gold_heiyu"
+   },
+   {
+    "Type": "HeiYu_Dice_LessDice",
+    "Class": 1,
+    "Drop": "drop_Monopoly_1roll_limite"
+   },
+   {
+    "Type": "HeiYu_Dice_MoreDice",
+    "Class": 2,
+    "Drop": "drop_Monopoly_Nroll_limite"
+   },
+   {
+    "Type": "HeiYu_Box_LowBox",
+    "Class": 6,
+    "Drop": "drop_Monopoly_normal_heiyu"
+   },
+   {
+    "Type": "HeiYu_Box_HighBox",
+    "Class": 7,
+    "Drop": "drop_Monopoly_rare_heiyu"
+   },
+   {
+    "Type": "HeiYu_Fork_RandomFork",
+    "Class": 5,
+    "Drop": "drop_Monopoly_purpleFork"
+   },
+   {
+    "Type": "HeiYu_Character_Yi",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1008"
+   },
+   {
+    "Type": "HeiYu_Character_BoHe",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1019"
+   },
+   {
+    "Type": "HeiYu_Character_ADeLe",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1033"
+   },
+   {
+    "Type": "HeiYu_Character_KaDeJia",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1021"
+   },
+   {
+    "Type": "HeiYu_Character_HaNiYa",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1020"
+   },
+   {
+    "Type": "HeiYu_Character_HaiYue",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1070"
+   },
+   {
+    "Type": "HeiYu_Chess_MiDie",
+    "Class": 10,
+    "Drop": "drop_Monopoly_Dice_ticket_02"
+   },
+   {
+    "Type": "HeiYu_Chess_LessMiDie",
+    "Class": 11,
+    "Drop": "drop_Monopoly_Dice_ticket_02_few"
+   },
+   {
+    "Type": "HeiYu_OutFits_Character",
+    "Class": 12,
+    "Drop": "drop_Monopoly_fashion_character_heiyu"
+   },
+   {
+    "Type": "HeiYu_OutFits_Vehicle",
+    "Class": 13,
+    "Drop": "drop_Monopoly_fashion_vehicle_heiyu"
+   },
+   {
+    "Type": "HeiYu_OutFits_Xiupa",
+    "Class": 14,
+    "Drop": "drop_Monopoly_fashion_glide_heiyu"
+   }
+  ]
+ },
+ {
+  "Id": "Lottery_MingYin",
+  "Pool": "CardPool_Character",
+  "Activity": true,
+  "MainCost": "Dicelimite",
+  "SuperCost": "Dicelimite_akane",
+  "Guarantee": 90,
+  "Upgrade": 70,
+  "GuaranteeDrop": "drop_Monopoly_gold_mingyin",
+  "ExtraDrop": "drop_Monopoly_purpleExtra",
+  "Start": "0",
+  "Choice": [],
+  "Gifts": [
+   {
+    "Drop": "drop_Monopoly_fashion_glide_mingyin",
+    "Rolls": 50
+   },
+   {
+    "Drop": "drop_Monopoly_fashion_vehicle_mingyin",
+    "Rolls": 120
+   },
+   {
+    "Drop": "drop_Monopoly_fashion_character_mingyin",
+    "Rolls": 200
+   }
+  ],
+  "Chases": [
+   {
+    "Id": "22",
+    "Spawn": "31",
+    "Active": "22",
+    "Drop": "drop_Monopoly_chase",
+    "Rolls": 3,
+    "Dice": 2
+   },
+   {
+    "Id": "49",
+    "Spawn": "4",
+    "Active": "49",
+    "Drop": "drop_Monopoly_chase",
+    "Rolls": 3,
+    "Dice": 2
+   }
+  ],
+  "Cells": [
+   {
+    "Type": "MingYin_Character_MingYin",
+    "Class": 3,
+    "Drop": "drop_Monopoly_gold_mingyin"
+   },
+   {
+    "Type": "MingYin_Dice_LessDice",
+    "Class": 1,
+    "Drop": "drop_Monopoly_1roll_limite"
+   },
+   {
+    "Type": "MingYin_Dice_MoreDice",
+    "Class": 2,
+    "Drop": "drop_Monopoly_Nroll_limite"
+   },
+   {
+    "Type": "MingYin_Box_LowBox",
+    "Class": 6,
+    "Drop": "drop_Monopoly_normal_mingyin"
+   },
+   {
+    "Type": "MingYin_Box_HighBox",
+    "Class": 7,
+    "Drop": "drop_Monopoly_rare_mingyin"
+   },
+   {
+    "Type": "MingYin_Fork_RandomFork",
+    "Class": 5,
+    "Drop": "drop_Monopoly_purpleFork"
+   },
+   {
+    "Type": "MingYin_Character_Yi",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1008"
+   },
+   {
+    "Type": "MingYin_Character_BoHe",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1019"
+   },
+   {
+    "Type": "MingYin_Character_ADeLe",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1033"
+   },
+   {
+    "Type": "MingYin_Character_KaDeJia",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1021"
+   },
+   {
+    "Type": "MingYin_Character_HaNiYa",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1020"
+   },
+   {
+    "Type": "MingYin_Character_HaiYue",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1070"
+   },
+   {
+    "Type": "MingYin_Chess_MiDie",
+    "Class": 10,
+    "Drop": "drop_Monopoly_Dice_ticket_02"
+   },
+   {
+    "Type": "MingYin_Chess_LessMiDie",
+    "Class": 11,
+    "Drop": "drop_Monopoly_Dice_ticket_02_few"
+   },
+   {
+    "Type": "MingYin_OutFits_Character",
+    "Class": 12,
+    "Drop": "drop_Monopoly_fashion_character_mingyin"
+   },
+   {
+    "Type": "MingYin_OutFits_Vehicle",
+    "Class": 13,
+    "Drop": "drop_Monopoly_fashion_vehicle_mingyin"
+   },
+   {
+    "Type": "MingYin_OutFits_Xiupa",
+    "Class": 14,
+    "Drop": "drop_Monopoly_fashion_glide_mingyin"
+   }
+  ]
+ },
+ {
+  "Id": "Lottery_YeErMu",
+  "Pool": "CardPool_Character",
+  "Activity": true,
+  "MainCost": "Dicelimite",
+  "SuperCost": "Dicelimite_elyms",
+  "Guarantee": 90,
+  "Upgrade": 70,
+  "GuaranteeDrop": "drop_Monopoly_gold_yeermu",
+  "ExtraDrop": "drop_Monopoly_purpleExtra",
+  "Start": "0",
+  "Choice": [],
+  "Gifts": [
+   {
+    "Drop": "drop_Monopoly_fashion_glide_yeermu",
+    "Rolls": 50
+   },
+   {
+    "Drop": "drop_Monopoly_fashion_vehicle_yeermu",
+    "Rolls": 120
+   },
+   {
+    "Drop": "drop_Monopoly_fashion_character_yeermu",
+    "Rolls": 200
+   }
+  ],
+  "Chases": [
+   {
+    "Id": "22",
+    "Spawn": "31",
+    "Active": "22",
+    "Drop": "drop_Monopoly_chase",
+    "Rolls": 3,
+    "Dice": 2
+   },
+   {
+    "Id": "49",
+    "Spawn": "4",
+    "Active": "49",
+    "Drop": "drop_Monopoly_chase",
+    "Rolls": 3,
+    "Dice": 2
+   }
+  ],
+  "Cells": [
+   {
+    "Type": "YeErMu_Character_YeErMu",
+    "Class": 3,
+    "Drop": "drop_Monopoly_gold_yeermu"
+   },
+   {
+    "Type": "YeErMu_Dice_LessDice",
+    "Class": 1,
+    "Drop": "drop_Monopoly_1roll_limite"
+   },
+   {
+    "Type": "YeErMu_Dice_MoreDice",
+    "Class": 2,
+    "Drop": "drop_Monopoly_Nroll_limite"
+   },
+   {
+    "Type": "YeErMu_Box_LowBox",
+    "Class": 6,
+    "Drop": "drop_Monopoly_normal_yeermu"
+   },
+   {
+    "Type": "YeErMu_Box_HighBox",
+    "Class": 7,
+    "Drop": "drop_Monopoly_rare_yeermu"
+   },
+   {
+    "Type": "YeErMu_Fork_RandomFork",
+    "Class": 5,
+    "Drop": "drop_Monopoly_purpleFork"
+   },
+   {
+    "Type": "YeErMu_Character_Yi",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1008"
+   },
+   {
+    "Type": "YeErMu_Character_BoHe",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1019"
+   },
+   {
+    "Type": "YeErMu_Character_ADeLe",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1033"
+   },
+   {
+    "Type": "YeErMu_Character_KaDeJia",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1021"
+   },
+   {
+    "Type": "YeErMu_Character_HaNiYa",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1020"
+   },
+   {
+    "Type": "YeErMu_Character_HaiYue",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1070"
+   },
+   {
+    "Type": "YeErMu_Chess_MiDie",
+    "Class": 10,
+    "Drop": "drop_Monopoly_Dice_ticket_02"
+   },
+   {
+    "Type": "YeErMu_Chess_LessMiDie",
+    "Class": 11,
+    "Drop": "drop_Monopoly_Dice_ticket_02_few"
+   },
+   {
+    "Type": "YeErMu_OutFits_Character",
+    "Class": 12,
+    "Drop": "drop_Monopoly_fashion_character_yeermu"
+   },
+   {
+    "Type": "YeErMu_OutFits_Vehicle",
+    "Class": 13,
+    "Drop": "drop_Monopoly_fashion_vehicle_yeermu"
+   },
+   {
+    "Type": "YeErMu_OutFits_Xiupa",
+    "Class": 14,
+    "Drop": "drop_Monopoly_fashion_glide_yeermu"
+   }
+  ]
+ },
+ {
+  "Id": "Lottery_Exe",
+  "Pool": "CardPool_Character",
+  "Activity": true,
+  "MainCost": "Dicelimite",
+  "SuperCost": "Dicelimite_exe",
+  "Guarantee": 90,
+  "Upgrade": 70,
+  "GuaranteeDrop": "drop_Monopoly_gold_exe",
+  "ExtraDrop": "drop_Monopoly_purpleExtra",
+  "Start": "0",
+  "Choice": [],
+  "Gifts": [
+   {
+    "Drop": "drop_Monopoly_fashion_glide_exe",
+    "Rolls": 50
+   },
+   {
+    "Drop": "drop_Monopoly_fashion_vehicle_exe",
+    "Rolls": 120
+   },
+   {
+    "Drop": "drop_Monopoly_fashion_character_exe",
+    "Rolls": 200
+   }
+  ],
+  "Chases": [
+   {
+    "Id": "22",
+    "Spawn": "31",
+    "Active": "22",
+    "Drop": "drop_Monopoly_chase",
+    "Rolls": 3,
+    "Dice": 2
+   },
+   {
+    "Id": "49",
+    "Spawn": "4",
+    "Active": "49",
+    "Drop": "drop_Monopoly_chase",
+    "Rolls": 3,
+    "Dice": 2
+   }
+  ],
+  "Cells": [
+   {
+    "Type": "Exe_Character_Exe",
+    "Class": 3,
+    "Drop": "drop_Monopoly_gold_exe"
+   },
+   {
+    "Type": "Exe_Dice_LessDice",
+    "Class": 1,
+    "Drop": "drop_Monopoly_1roll_limite"
+   },
+   {
+    "Type": "Exe_Dice_MoreDice",
+    "Class": 2,
+    "Drop": "drop_Monopoly_Nroll_limite"
+   },
+   {
+    "Type": "Exe_Box_LowBox",
+    "Class": 6,
+    "Drop": "drop_Monopoly_normal_exe"
+   },
+   {
+    "Type": "Exe_Box_HighBox",
+    "Class": 7,
+    "Drop": "drop_Monopoly_rare_exe"
+   },
+   {
+    "Type": "Exe_Fork_RandomFork",
+    "Class": 5,
+    "Drop": "drop_Monopoly_purpleFork"
+   },
+   {
+    "Type": "Exe_Character_Yi",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1008"
+   },
+   {
+    "Type": "Exe_Character_BoHe",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1019"
+   },
+   {
+    "Type": "Exe_Character_ADeLe",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1033"
+   },
+   {
+    "Type": "Exe_Character_KaDeJia",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1021"
+   },
+   {
+    "Type": "Exe_Character_HaNiYa",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1020"
+   },
+   {
+    "Type": "Exe_Character_HaiYue",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1070"
+   },
+   {
+    "Type": "Exe_Chess_MiDie",
+    "Class": 10,
+    "Drop": "drop_Monopoly_Dice_ticket_02"
+   },
+   {
+    "Type": "Exe_Chess_LessMiDie",
+    "Class": 11,
+    "Drop": "drop_Monopoly_Dice_ticket_02_few"
+   },
+   {
+    "Type": "Exe_OutFits_Character",
+    "Class": 12,
+    "Drop": "drop_Monopoly_fashion_character_exe"
+   },
+   {
+    "Type": "Exe_OutFits_Vehicle",
+    "Class": 13,
+    "Drop": "drop_Monopoly_fashion_vehicle_exe"
+   },
+   {
+    "Type": "Exe_OutFits_Xiupa",
+    "Class": 14,
+    "Drop": "drop_Monopoly_fashion_glide_exe"
+   }
+  ]
+ },
+ {
+  "Id": "Lottery_Nixia",
+  "Pool": "CardPool_Character",
+  "Activity": true,
+  "MainCost": "Dicelimite",
+  "SuperCost": "Dicelimite_Nitsa",
+  "Guarantee": 90,
+  "Upgrade": 70,
+  "GuaranteeDrop": "drop_Monopoly_gold_Nitsa",
+  "ExtraDrop": "drop_Monopoly_purpleExtra",
+  "Start": "0",
+  "Choice": [],
+  "Gifts": [
+   {
+    "Drop": "drop_Monopoly_fashion_glide_Nitsa",
+    "Rolls": 50
+   },
+   {
+    "Drop": "drop_Monopoly_fashion_vehicle_Nitsa",
+    "Rolls": 120
+   },
+   {
+    "Drop": "drop_Monopoly_fashion_character_Nitsa",
+    "Rolls": 200
+   }
+  ],
+  "Chases": [
+   {
+    "Id": "22",
+    "Spawn": "31",
+    "Active": "22",
+    "Drop": "drop_Monopoly_chase",
+    "Rolls": 3,
+    "Dice": 2
+   },
+   {
+    "Id": "49",
+    "Spawn": "4",
+    "Active": "49",
+    "Drop": "drop_Monopoly_chase",
+    "Rolls": 3,
+    "Dice": 2
+   }
+  ],
+  "Cells": [
+   {
+    "Type": "Nitsa_Character_Nitsa",
+    "Class": 3,
+    "Drop": "drop_Monopoly_gold_Nitsa"
+   },
+   {
+    "Type": "Nitsa_Dice_LessDice",
+    "Class": 1,
+    "Drop": "drop_Monopoly_1roll_limite"
+   },
+   {
+    "Type": "Nitsa_Dice_MoreDice",
+    "Class": 2,
+    "Drop": "drop_Monopoly_Nroll_limite"
+   },
+   {
+    "Type": "Nitsa_Box_LowBox",
+    "Class": 6,
+    "Drop": "drop_Monopoly_normal_Nitsa"
+   },
+   {
+    "Type": "Nitsa_Box_HighBox",
+    "Class": 7,
+    "Drop": "drop_Monopoly_rare_Nitsa"
+   },
+   {
+    "Type": "Nitsa_Fork_RandomFork",
+    "Class": 5,
+    "Drop": "drop_Monopoly_purpleFork"
+   },
+   {
+    "Type": "Nitsa_Character_Yi",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1008"
+   },
+   {
+    "Type": "Nitsa_Character_BoHe",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1019"
+   },
+   {
+    "Type": "Nitsa_Character_ADeLe",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1033"
+   },
+   {
+    "Type": "Nitsa_Character_KaDeJia",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1021"
+   },
+   {
+    "Type": "Nitsa_Character_HaNiYa",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1020"
+   },
+   {
+    "Type": "Nitsa_Character_HaiYue",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1070"
+   },
+   {
+    "Type": "Nitsa_Chess_MiDie",
+    "Class": 10,
+    "Drop": "drop_Monopoly_Dice_ticket_02"
+   },
+   {
+    "Type": "Nitsa_Chess_LessMiDie",
+    "Class": 11,
+    "Drop": "drop_Monopoly_Dice_ticket_02_few"
+   },
+   {
+    "Type": "Nitsa_OutFits_Character",
+    "Class": 12,
+    "Drop": "drop_Monopoly_fashion_character_Nitsa"
+   },
+   {
+    "Type": "Nitsa_OutFits_Vehicle",
+    "Class": 13,
+    "Drop": "drop_Monopoly_fashion_vehicle_Nitsa"
+   },
+   {
+    "Type": "Nitsa_OutFits_Xiupa",
+    "Class": 14,
+    "Drop": "drop_Monopoly_fashion_glide_Nitsa"
+   }
+  ]
+ },
+ {
+  "Id": "Lottery_Huili",
+  "Pool": "CardPool_Character",
+  "Activity": true,
+  "MainCost": "Dicelimite",
+  "SuperCost": "Dicelimite_Eri",
+  "Guarantee": 90,
+  "Upgrade": 70,
+  "GuaranteeDrop": "drop_Monopoly_gold_Eri",
+  "ExtraDrop": "drop_Monopoly_purpleExtra",
+  "Start": "0",
+  "Choice": [],
+  "Gifts": [
+   {
+    "Drop": "drop_Monopoly_fashion_glide_Eri",
+    "Rolls": 50
+   },
+   {
+    "Drop": "drop_Monopoly_fashion_vehicle_Eri",
+    "Rolls": 120
+   },
+   {
+    "Drop": "drop_Monopoly_fashion_character_Eri",
+    "Rolls": 200
+   }
+  ],
+  "Chases": [
+   {
+    "Id": "22",
+    "Spawn": "31",
+    "Active": "22",
+    "Drop": "drop_Monopoly_chase",
+    "Rolls": 3,
+    "Dice": 2
+   },
+   {
+    "Id": "49",
+    "Spawn": "4",
+    "Active": "49",
+    "Drop": "drop_Monopoly_chase",
+    "Rolls": 3,
+    "Dice": 2
+   }
+  ],
+  "Cells": [
+   {
+    "Type": "Eri_Character_Eri",
+    "Class": 3,
+    "Drop": "drop_Monopoly_gold_Eri"
+   },
+   {
+    "Type": "Eri_Dice_LessDice",
+    "Class": 1,
+    "Drop": "drop_Monopoly_1roll_limite"
+   },
+   {
+    "Type": "Eri_Dice_MoreDice",
+    "Class": 2,
+    "Drop": "drop_Monopoly_Nroll_limite"
+   },
+   {
+    "Type": "Eri_Box_LowBox",
+    "Class": 6,
+    "Drop": "drop_Monopoly_normal_Eri"
+   },
+   {
+    "Type": "Eri_Box_HighBox",
+    "Class": 7,
+    "Drop": "drop_Monopoly_rare_Eri"
+   },
+   {
+    "Type": "Eri_Fork_RandomFork",
+    "Class": 5,
+    "Drop": "drop_Monopoly_purpleFork"
+   },
+   {
+    "Type": "Eri_Character_Yi",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1008"
+   },
+   {
+    "Type": "Eri_Character_BoHe",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1019"
+   },
+   {
+    "Type": "Eri_Character_ADeLe",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1033"
+   },
+   {
+    "Type": "Eri_Character_KaDeJia",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1021"
+   },
+   {
+    "Type": "Eri_Character_HaNiYa",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1020"
+   },
+   {
+    "Type": "Eri_Character_HaiYue",
+    "Class": 4,
+    "Drop": "drop_Monopoly_rare_1070"
+   },
+   {
+    "Type": "Eri_Chess_MiDie",
+    "Class": 10,
+    "Drop": "drop_Monopoly_Dice_ticket_02"
+   },
+   {
+    "Type": "Eri_Chess_LessMiDie",
+    "Class": 11,
+    "Drop": "drop_Monopoly_Dice_ticket_02_few"
+   },
+   {
+    "Type": "Eri_OutFits_Character",
+    "Class": 12,
+    "Drop": "drop_Monopoly_fashion_character_Eri"
+   },
+   {
+    "Type": "Eri_OutFits_Vehicle",
+    "Class": 13,
+    "Drop": "drop_Monopoly_fashion_vehicle_Eri"
+   },
+   {
+    "Type": "Eri_OutFits_Xiupa",
+    "Class": 14,
+    "Drop": "drop_Monopoly_fashion_glide_Eri"
+   }
+  ]
+ }
+]

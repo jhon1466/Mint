@@ -1,0 +1,346 @@
+using Mint.Database;
+using Mint.GameServer.Data;
+using Mint.GameServer.World;
+
+namespace Mint.GameServer.Systems;
+
+/// <summary>
+/// Quests (F-160): the client reports objectives, the server checks them against the quest tables, completes the
+/// quest, pays it and starts the next one. Messages follow the seven steps recorded on 27/12.
+/// </summary>
+internal static class QuestSystem
+{
+    public const int AcceptFn = 553, UpdateProgressFn = 740, SetTrackFn = 843, CancelTrackFn = 580, SubmitFn = 869, SaveTimeFn = 531;
+    const int ClientAcceptFn = 204, ClientCompletedFn = 261, ObjectCompletedFn = 381, ObjectUpdateFn = 383, ClientSetTrackFn = 432, ClientSubmitFn = 455;
+    const int OtherReason = 86;
+    /// <summary>Quests that a chain can start in one go; a guard against loops in the tables.</summary>
+    const int MaxChain = 32;
+
+    /// <summary>The prologue that a new account skips (q1000xx and q1100xx, F-49).</summary>
+    static bool IsPrologue(string id) => id.StartsWith("q1000", StringComparison.OrdinalIgnoreCase) || id.StartsWith("q1100", StringComparison.OrdinalIgnoreCase);
+
+    internal static bool IsDone(PlayerProfile player, string id) =>
+        (player.TutorialSkipped && IsPrologue(id)) || (player.CompletedQuests ?? []).Contains(id, StringComparer.OrdinalIgnoreCase);
+
+    public const string FirstQuest = "q100001";
+
+    /// <summary>First login of an account that plays the prologue.</summary>
+    public static PlayerProfile BeginStory(GameDataManager data, PlayerProfile player) =>
+        player.TutorialSkipped || player.Sandbox || player.Quests is { Count: > 0 } || player.CompletedQuests is { Count: > 0 } ||
+        !data.World.Quests.TryGetValue(FirstQuest, out var first) ? player
+            : Start(player, first, []) with { TrackedQuest = first.Id };
+
+    /// <summary>
+    /// Where the story leaves the player: the location of the quest in progress, or of the last one finished that has it.
+    /// Null for accounts without prologue. Only quests on the map where the player is count: the story moves between maps
+    /// with its own transfers, and the quest that ends a map still names it (q1100841).
+    /// </summary>
+    public static string? Location(GameDataManager data, PlayerProfile player) =>
+        player.TutorialSkipped || player.Sandbox ? null
+            : (player.Quests ?? []).Select(q => q.QuestId).Concat((player.CompletedQuests ?? []).AsEnumerable().Reverse())
+                .Select(id => data.World.Quests.GetValueOrDefault(id)).Where(q => q is { Main: true })
+                .Select(q => q!.Location).FirstOrDefault(l => MapOf(player).Equals(l?.Map, StringComparison.OrdinalIgnoreCase))?.Transform;
+    public const string BigWorld = "XL_map_bigworld_test";
+    /// <summary>Map where the player is.</summary>
+    public static string MapOf(PlayerProfile? player) => player?.Map ?? BigWorld;
+
+    /// <summary>The player has entered a map: the server completes the objectives that only ask for that (q110071, q1100841).</summary>
+    public static Outcome? Arrive(GameDataManager data, PlayerProfile player, Random random)
+    {
+        Outcome? all = null;
+        foreach (var (quest, objective) in Pending(data, player, "ARRIVE").Where(p => p.Objective.Map.Equals(MapOf(player), StringComparison.OrdinalIgnoreCase)).ToList())
+        {
+            var step = Progress(data, all?.Player ?? player, quest.Id, objective.Id, objective.Amount, add: false, random);
+            if (step.Player is null) continue;
+            all = all is null ? step : new Outcome(step.Player, $"{all.Description}; {step.Description}", [.. all.Messages, .. step.Messages]);
+        }
+        return all;
+    }
+
+    /// <summary>
+    /// Where the player enters the world: the reload point of the quest in progress if it has one, or the last place where the
+    /// player stood. An account without a saved place yet falls back to the last quest that has a location.
+    /// </summary>
+    public static string Entry(GameDataManager? data, PlayerProfile? player, string start)
+    {
+        if (player is null) return start;
+        if (data is not null && Location(data, player with { CompletedQuests = [] }) is { } reload) return reload;
+        return player.Transform != start ? player.Transform : (data is null ? null : Location(data, player)) ?? start;
+    }
+
+    /// <summary>Team lent by a quest in progress. The tables name the female protagonist; the male one takes the place of hers.</summary>
+    public static TrialTeam? Trial(GameDataManager data, PlayerProfile player)
+    {
+        var team = data.World.Trials.GetValueOrDefault(TeachSystem.Of(player).Trial) ?? (player.Quests ?? []).Select(q => data.World.Quests.GetValueOrDefault(q.QuestId)?.TrialId ?? "")
+            .Where(id => id.Length > 0).Select(id => data.World.Trials.GetValueOrDefault(id)).FirstOrDefault(t => t is not null);
+        if (team is null || player.Sex is not 1 || data.Protagonists.Count < 2) return team;
+        return team with { Characters = [.. team.Characters.Select(c => c.CharacterId == data.Protagonists[0] ? c with { CharacterId = data.Protagonists[1], Skills = Own(c.Skills) } : c)] };
+
+        // Their abilities have the same names with the number of each one: GA_Female051_Skill, GA_Female046_Skill.
+        Dictionary<string, int>? Own(Dictionary<string, int>? skills) => skills?.ToDictionary(s => s.Key.Replace("Female" + data.Protagonists[0][1..], "Female" + data.Protagonists[1][1..], StringComparison.OrdinalIgnoreCase), s => s.Value, StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Objectives in progress of one type. An objective waits for those before it, unless any of them is enough.</summary>
+    public static IEnumerable<(QuestInfo Quest, QuestObjective Objective)> Pending(GameDataManager data, PlayerProfile player, string type)
+    {
+        foreach (var active in player.Quests ?? [])
+        {
+            if (!data.World.Quests.TryGetValue(active.QuestId, out var quest)) continue;
+            foreach (var objective in quest.Objectives)
+            {
+                if (active.Progress.GetValueOrDefault(objective.Id) >= objective.Amount) continue;
+                if (objective.Type == type) yield return (quest, objective);
+                if (!quest.AnyObjective && !objective.Optional) break;
+            }
+        }
+    }
+
+    /// <summary>An objective that the server decides (KILL, CONVOY, SLEEP, ROLE_LEVEL) advances by <paramref name="amount"/>.</summary>
+    public static Outcome? Report(GameDataManager data, PlayerProfile player, string type, int amount, Random random, string? questId = null, bool add = true, IReadOnlyList<string>? what = null)
+    {
+        var pending = Pending(data, player, type).Where(p => questId is null || p.Quest.Id.Equals(questId, StringComparison.OrdinalIgnoreCase))
+            .Where(p => what is null || p.Objective.Accepts(what)).ToList();
+        if (pending.Count == 0) return null;
+        var messages = new List<Outgoing>();
+        var notes = new List<string>();
+        foreach (var (quest, objective) in pending)
+        {
+            var step = Progress(data, player, quest.Id, objective.Id, amount, add, random);
+            if (step.Player is not { } after) continue;
+            player = after;
+            messages.AddRange(step.Messages);
+            notes.Add(step.Description);
+        }
+        return notes.Count == 0 ? null : new Outcome(player, string.Join("; ", notes), messages);
+    }
+
+    const int DataLayerFn = 271;
+    public const int LayerActive = 39, LayerInactive = 40, LayerLoaded = 41, LayerUnloaded = 42;
+    public static StateRpc Layer(string name, int action) => new LayerRpc(DataLayerFn, name, action, w => w.HottaName(name, action));
+
+    static bool Begun(PlayerProfile player, string id) => id is "None" or "" || Active(player, id) is not null || IsDone(player, id);
+    static bool Exists(PlayerProfile player, QuestLayer layer) => Begun(player, layer.Begin) && !IsDone(player, layer.End);
+
+    /// <summary>Map layers that the quests done so far have opened (login of an account in the prologue).</summary>
+    public static IEnumerable<StateRpc> Layers(GameDataManager data, PlayerProfile player) =>
+        data.World.Layers.Where(l => data.World.IsOn(l, MapOf(player))).GroupBy(l => l.Name).Select(g =>
+        {
+            var open = g.Where(l => Exists(player, l)).ToList();
+            if (open.Any(l => l.Begin is not ("None" or ""))) return Layer(g.Key, open.All(l => l.OnlyLoad) ? LayerLoaded : LayerActive);
+            // Present from the start of the story until its quest ends.
+            return open.Count == 0 && g.Any(l => l.Begin is "None" or "") ? Layer(g.Key, LayerInactive) : null;
+        }).OfType<StateRpc>();
+
+    static PlayerQuest? Active(PlayerProfile player, string id) =>
+        player.Quests?.FirstOrDefault(q => q.QuestId.Equals(id, StringComparison.OrdinalIgnoreCase));
+
+    static bool CanStart(GameDataManager data, PlayerProfile player, QuestInfo quest) =>
+        quest.Enabled && quest.Objectives.Count > 0 && player.RoleLevel >= quest.NeedLevel && Active(player, quest.Id) is null &&
+        (quest.Loop || !IsDone(player, quest.Id)) &&
+        (quest.PreQuests.Count == 0 || (quest.AnyPreQuest ? quest.PreQuests.Any(p => IsDone(player, p)) : quest.PreQuests.All(p => IsDone(player, p) || IsUnused(data, quest, p))));
+
+    /// <summary>
+    /// The main story names earlier quests that nothing leads to: q110027 asks for q1100251, which the official account
+    /// never had, and it started all the same (F-164).
+    /// </summary>
+    static bool IsUnused(GameDataManager data, QuestInfo quest, string earlier) =>
+        quest.Main && IsPrologue(quest.Id) && IsPrologue(earlier) && !data.World.Reachable.Contains(earlier);
+
+    public static Outcome? Handle(GameDataManager data, PlayerProfile player, int channel, int function, RpcReader args, Random random)
+    {
+        if (channel != 4) return null;
+        switch (function)
+        {
+            case AcceptFn:
+            {
+                if (!data.World.Quests.TryGetValue(args.Name(), out var quest)) return Outcome.Refuse("unknown quest");
+                if (!CanStart(data, player, quest)) return Outcome.Refuse($"quest {quest.Id} is not available");
+                var messages = new List<Outgoing>();
+                return new Outcome(Start(player, quest, messages, data), $"quest {quest.Id} accepted", messages);
+            }
+            case SaveTimeFn when Pending(data, player, "SLEEP").Any():
+                return Report(data, player, "SLEEP", 1, random);
+            case SetTrackFn:
+            {
+                string id = args.Name();
+                bool restoreMain = args.Bool();
+                if (id == "None")
+                {
+                    // With nothing tracked the HUD asks every 3 s for the main quest (HTGame.exe RVA 0x9DF4D43, F-162).
+                    string? main = !restoreMain ? null : player.Quests?.FirstOrDefault(q => data.World.Quests.GetValueOrDefault(q.QuestId)?.Main == true)?.QuestId;
+                    if (restoreMain && main is null) return Outcome.Refuse("no main quest in progress");
+                    return new Outcome(player with { TrackedQuest = main }, $"tracking {main ?? "nothing"}", [Track(main)]);
+                }
+                if (Active(player, id) is not { } quest) return Outcome.Refuse($"quest {id} is not in progress");
+                return new Outcome(player with { TrackedQuest = quest.QuestId }, $"tracking {quest.QuestId}", [Track(quest.QuestId)]);
+            }
+            case CancelTrackFn:
+                return new Outcome(player with { TrackedQuest = null }, "tracking nothing", [Track(null)]);
+            case UpdateProgressFn:
+                return Progress(data, player, args.Name(), args.Name(), args.Int32(), args.Bool(), random);
+            case SubmitFn:
+            {
+                string id = args.Name();
+                if (Active(player, id) is not { } active || !data.World.Quests.TryGetValue(id, out var quest)) return Outcome.Refuse($"quest {id} is not in progress");
+                if (!IsFinished(quest, active)) return Outcome.Refuse($"quest {quest.Id} has objectives left");
+                var messages = new List<Outgoing>();
+                return Finish(data, player, quest, messages, random);
+            }
+            default: return null;
+        }
+    }
+
+    static Outcome Progress(GameDataManager data, PlayerProfile player, string id, string objectiveId, int amount, bool add, Random random)
+    {
+        if (Active(player, id) is not { } active || !data.World.Quests.TryGetValue(id, out var quest)) return Outcome.Refuse($"quest {id} is not in progress");
+        if (quest.Objectives.FirstOrDefault(o => o.Id.Equals(objectiveId, StringComparison.OrdinalIgnoreCase)) is not { } objective)
+            return Outcome.Refuse($"quest {quest.Id} has no objective {objectiveId}");
+        int before = active.Progress.GetValueOrDefault(objective.Id);
+        int now = (int)Math.Clamp(add ? (long)before + amount : amount, 0, objective.Amount);
+        if (now <= before) return Outcome.Refuse($"quest {quest.Id}: nothing new for objective {objective.Id}");
+
+        var updated = active with { Progress = new Dictionary<string, int>(active.Progress) { [objective.Id] = now } };
+        var after = player with { Quests = player.Quests!.Select(q => ReferenceEquals(q, active) ? updated : q).ToList() };
+        var messages = new List<Outgoing> { new StateRpc(ObjectUpdateFn, w => w.Name(quest.Id).Name(objective.Id).Int32(now)) };
+        if (now == objective.Amount) messages.Add(new StateRpc(ObjectCompletedFn, w => w.Name(quest.Id).Name(objective.Id)));
+        if (!IsFinished(quest, updated)) return new Outcome(after, $"quest {quest.Id} objective {objective.Id}: {now}/{objective.Amount}", messages);
+
+        messages.Add(new StateRpc(ClientCompletedFn, w => w.Name(quest.Id)));
+        return quest.NeedSubmit ? new Outcome(after, $"quest {quest.Id} ready to hand in", messages) : Finish(data, after, quest, messages, random);
+    }
+
+    /// <summary>GM: completes and hands in a quest in progress, with its reward and what follows it.</summary>
+    public static Outcome Skip(GameDataManager data, PlayerProfile player, string id, Random random)
+    {
+        if (Active(player, id) is null || !data.World.Quests.TryGetValue(id, out var quest)) return Outcome.Refuse($"la misión {id} no está en curso");
+        var messages = new List<Outgoing>();
+        foreach (var objective in quest.Objectives)
+        {
+            if (Active(player, id) is null) break;
+            var step = Progress(data, player, quest.Id, objective.Id, objective.Amount, add: false, random);
+            if (step.Player is not { } after) continue; // already done
+            player = after;
+            messages.AddRange(step.Messages);
+        }
+        if (Active(player, id) is null) return new Outcome(player, $"misión {quest.Id} completada", messages);
+        return Finish(data, player, quest, messages, random) with { Description = $"misión {quest.Id} completada" };
+    }
+
+    static bool IsFinished(QuestInfo quest, PlayerQuest active)
+    {
+        bool Done(QuestObjective o) => active.Progress.GetValueOrDefault(o.Id) >= o.Amount;
+        return quest.AnyObjective ? quest.Objectives.Any(Done) : quest.Objectives.Where(o => !o.Optional).All(Done);
+    }
+
+    static Outcome Finish(GameDataManager data, PlayerProfile player, QuestInfo quest, List<Outgoing> messages, Random random)
+    {
+        bool tracked = quest.Id.Equals(player.TrackedQuest, StringComparison.OrdinalIgnoreCase);
+        var after = player with
+        {
+            Quests = player.Quests!.Where(q => !q.QuestId.Equals(quest.Id, StringComparison.OrdinalIgnoreCase)).ToList(),
+            CompletedQuests = IsDone(player, quest.Id) ? player.CompletedQuests : [.. player.CompletedQuests ?? [], quest.Id],
+            TrackedQuest = tracked ? null : player.TrackedQuest,
+        };
+        if (tracked) messages.Add(Track(null));
+        messages.Add(new StateRpc(ClientSubmitFn, w => w.Name(quest.Id)));
+        // The three official transfers of this kind came right after the hand-in, with loading type 0.
+        foreach (var objective in quest.Objectives.Where(o => o.TeleportId.Length > 0))
+            if (TutorialSystem.Transfer(data, objective.TeleportId, 0) is { } order) messages.Add(order);
+
+        string note = "";
+        if (quest.AwardDropId.Length > 0)
+        {
+            if (RewardSystem.Resolve(data, quest.AwardDropId, player.RoleLevel, data.WorldLevel(player.RoleLevel), random) is { Count: > 0 } rewards)
+            {
+                var paid = RewardSystem.Apply(data, after, rewards);
+                ExplorationSystem.AddRoleExp(data, messages, after, paid);
+                ProgressionSystem.AddStacks(messages, after, paid, OtherReason, toast: !quest.ShowAward);
+                if (quest.ShowAward) messages.Add(ProgressionSystem.Popup(rewards));
+                after = paid;
+            }
+            else note = $" (reward {quest.AwardDropId} is not in the game tables)";
+        }
+        foreach (var layer in data.World.LayersByEnd[quest.Id].Where(l => Begun(player, l.Begin)).DistinctBy(l => l.Name))
+            if (!data.World.Layers.Any(l => l.Name == layer.Name && Exists(after, l))) messages.Add(Layer(layer.Name, LayerInactive));
+        if (data.TeleportPoints.TryGetValue(quest.UnlockTeleportId, out var point) && (after.Teleports ?? []).All(t => t.PointId != point.Id))
+            after = after with { Teleports = [.. after.Teleports ?? [], new PlayerTeleport(point.Id)] };
+
+        if (quest.AutoNext)
+            foreach (string next in quest.Next)
+                if (data.World.Quests.TryGetValue(next, out var following) && CanStart(data, after, following))
+                {
+                    after = Start(after, following, messages, data);
+                    if (tracked && after.TrackedQuest is null)
+                    {
+                        after = after with { TrackedQuest = following.Id };
+                        messages.Add(Track(following.Id));
+                    }
+                }
+        return new Outcome(after, $"quest {quest.Id} completed{note}", messages);
+    }
+
+    static PlayerProfile Start(PlayerProfile player, QuestInfo quest, List<Outgoing> messages, GameDataManager? data = null)
+    {
+        messages.Add(Accepted(quest.Id));
+        foreach (var layer in data?.World.LayersByBegin[quest.Id].Where(l => !IsDone(player, l.End)).DistinctBy(l => l.Name) ?? [])
+            if (!data!.World.Layers.Any(l => l.Name == layer.Name && l.OnlyLoad == layer.OnlyLoad && Exists(player, l)))
+                messages.Add(Layer(layer.Name, layer.OnlyLoad ? LayerLoaded : LayerActive));
+        return player with { Quests = [.. player.Quests ?? [], new PlayerQuest(quest.Id, [], DateTimeOffset.UtcNow.ToUnixTimeSeconds())] };
+    }
+
+    /// <summary>
+    /// A phone chat offers this quest: it is in progress or could be. A quest without requirements that follows another one
+    /// (W106204, stage 4 of its chain) waits for it: the official accounts do not have its chat.
+    /// </summary>
+    public static bool IsOffered(GameDataManager data, PlayerProfile player, string id)
+    {
+        if (Active(player, id) is not null) return true;
+        if (!data.World.Quests.TryGetValue(id, out var quest) || !CanStart(data, player, quest)) return false;
+        return quest.PreQuests.Count > 0 || !data.World.Reachable.Contains(id) ||
+            data.World.Quests.Values.Any(q => q.Next.Contains(id, StringComparer.OrdinalIgnoreCase) && IsDone(player, q.Id));
+    }
+
+    /// <summary>A phone chat gives a quest; nothing happens if the player cannot have it.</summary>
+    public static PlayerProfile Accept(GameDataManager data, PlayerProfile player, string id, List<Outgoing> messages) =>
+        data.World.Quests.TryGetValue(id, out var quest) && CanStart(data, player, quest) ? Start(player, quest, messages, data) : player;
+
+    /// <summary>In progress or finished.</summary>
+    public static bool HasBegun(PlayerProfile player, string id) => Active(player, id) is not null || IsDone(player, id);
+
+    /// <summary>In progress and, if an objective is named, with that objective still to do.</summary>
+    public static bool IsDoing(GameDataManager data, PlayerProfile player, string id, string? objective) =>
+        Active(player, id) is { } quest && (objective is null || (data.World.Quests.TryGetValue(id, out var info) &&
+            info.Objectives.FirstOrDefault(o => o.Id == objective) is { } goal && quest.Progress.GetValueOrDefault(objective) < goal.Amount));
+
+    // Params: quest, online seconds of the account, objectives (none in the 8 official messages), true.
+    /// <summary>ClientSetTrialCharacterType: the same constant byte in the three official messages.</summary>
+    public static StateRpc TrialNotice(string trialId) => new(433, w => { w.Name(trialId); w.Raw.WriteBit(true); w.Raw.WriteByte(0x31); });
+
+    /// <summary>The same function when the own team comes back: no team, default type, state 1 (N2, second 951.23).</summary>
+    public static StateRpc TrialEnded() => new(433, w => w.Raw.WriteBits(0x0C, 6));
+
+    /// <summary>Shows a quest that another system keeps (taxi, deliveries): it is not saved.</summary>
+    public static StateRpc ShowAccepted(string id) => Accepted(id);
+    static StateRpc Accepted(string id) => new(ClientAcceptFn, w => w.Name(id).Int32(0).EmptyArray().Bool(true));
+    static StateRpc Track(string? id) => new(ClientSetTrackFn, w => w.Name(id ?? "None").Bool(false));
+
+    /// <summary>Starts a quest that another system gives (a tycoon level), if the account can have it.</summary>
+    public static PlayerProfile StartNow(GameDataManager data, PlayerProfile player, string id, List<Outgoing> messages) =>
+        data.World.Quests.TryGetValue(id, out var quest) && CanStart(data, player, quest) ? Start(player, quest, messages, data) : player;
+
+    /// <summary>Starts every quest that follows a finished one and now has its level (new account, or after a level-up).</summary>
+    public static PlayerProfile StartPending(GameDataManager data, PlayerProfile player, List<Outgoing> messages)
+    {
+        var followers = data.World.Quests.Values.Where(q => q.AutoNext && IsDone(player, q.Id)).SelectMany(q => q.Next)
+            .Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToList();
+        int started = 0;
+        foreach (string id in followers)
+            if (started < MaxChain && data.World.Quests.TryGetValue(id, out var quest) && !quest.Loop && CanStart(data, player, quest))
+            {
+                player = Start(player, quest, messages, data);
+                started++;
+            }
+        return player;
+    }
+
+}

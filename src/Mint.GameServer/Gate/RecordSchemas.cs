@@ -1,0 +1,115 @@
+using Mint.Protocol.Gate;
+
+namespace Mint.GameServer.Gate;
+
+/// <summary>
+/// Record table schemas the official server sends in 0x671 (names, row limits, column types only;
+/// see docs/records-schema.md). Mint fills them with its own data.
+/// </summary>
+public static class RecordSchemas
+{
+    public sealed record Schema(string Name, int MaxRows, RecordType[] Columns);
+
+    /// <summary>Tables of the first 0x671 (after the player properties).</summary>
+    public static readonly Schema[] Main =
+    [
+        new("RedPointServerRec1", 20000, [RecordType.WideString, RecordType.WideString, RecordType.Int32]),
+        new("TraceItemDataRec", 1000, [RecordType.WideString, RecordType.Int32]),
+        new("SingleLevelSpawnInfoRecord", 20000, [RecordType.WideString, RecordType.Int64, RecordType.Int32, RecordType.Int64, RecordType.Int32]),
+        new("SingleLevelSpawnDeadMonsterRecord", 20000, [RecordType.WideString, RecordType.Int32, RecordType.Int64, RecordType.Int32, RecordType.Int32, RecordType.WideString, RecordType.Int32, RecordType.Int32]),
+        new("MiniMapFogRecord", 1000, [RecordType.WideString]),
+        new("MiniMapCustomIconRecord", 1000, [RecordType.WideString, RecordType.WideString, RecordType.WideString, RecordType.WideString, RecordType.WideString, RecordType.WideString, RecordType.WideString, RecordType.Int32, RecordType.WideString]),
+        new("MiniMapIconFilterStateRecord", 10000, [RecordType.WideString, RecordType.Int32]),
+        new("MiniMapIconSearchTypeFilterStateRecord", 10000, [RecordType.WideString, RecordType.Int32]),
+        new("MiniMapTestRecord", 1000, [RecordType.WideString, RecordType.WideString]),
+        new("VisionDataRec", 10000, [RecordType.WideString, RecordType.Int32, RecordType.Int64]),
+        new("VisionCategoryDataRec", 10000, [RecordType.WideString, RecordType.Int32, RecordType.Int32, RecordType.Int64]),
+        new("VisionDifficultyAwardRec", 10000, [RecordType.WideString, RecordType.Int32]),
+        new("AdvVisionDataRec", 10000, [RecordType.WideString, RecordType.Int32, RecordType.Int32, RecordType.Int64, RecordType.WideString]),
+        new("AdvVisionWaitUnlockRec", 1000, [RecordType.WideString, RecordType.Int64]),
+        new("RealEstateDataRec", 10000, [RecordType.WideString, RecordType.Int32]),
+        new("FurnitureActivateDataRec", 1000, [RecordType.AnsiString, RecordType.Int32]),
+        new("FurnitureAttributeDataRec", 10, [RecordType.AnsiString, RecordType.Int32]),
+        new("SystematicPlayerRecord", 2000, [RecordType.AnsiString, RecordType.AnsiString]),
+        new("TeleportRecord", 2000, [RecordType.WideString, RecordType.Int32, RecordType.WideString, RecordType.WideString, RecordType.WideString]),
+        new("FleetDataRec", 1000, [RecordType.WideString, RecordType.Int32]),
+        new("FleetStarsDataRec", 5000, [RecordType.WideString, RecordType.Int32, RecordType.Int32]),
+        new("RacerDataRec", 1000, [RecordType.WideString, RecordType.Int32, RecordType.Float, RecordType.Int32]),
+        new("RacingInviteModeRec", 1000, [RecordType.WideString, RecordType.Int32]),
+        new("RacingSeasonTierRec", 1000, [RecordType.WideString, RecordType.Int32]),
+        new("ManualDataRec", 1000, [RecordType.WideString, RecordType.Int32, RecordType.Int32]),
+        new("LockerRecord", 2000, [RecordType.Int32, RecordType.Raw8]),
+        new("GashaponHistoryRecord", 200, [RecordType.WideString, RecordType.Int64]),
+        new("ClawMachineHistoryRecord", 200, [RecordType.WideString, RecordType.Int64]),
+        new("RandomItemFixedRecord", 10000, [RecordType.WideString, RecordType.WideString, RecordType.Int32]),
+        new("RandomItemDynamicRecord", 10000, [RecordType.WideString, RecordType.WideString, RecordType.Int32]),
+        new("RandomItemPickUpRecord", 10000, [RecordType.WideString]),
+        new("RandomItemRefreshCountRecord", 1000, [RecordType.WideString, RecordType.Int32]),
+        new("ManualMonsterDataRec", 5000, [RecordType.WideString]),
+        new("MapExploreRec", 1000, [RecordType.WideString, RecordType.Int32, RecordType.Int32, RecordType.Int32]),
+        new("MapExploreBossRec", 2000, [RecordType.WideString]),
+        new("MapExploreShopRec", 5000, [RecordType.WideString]),
+        new("MapExploreNumRec", 5000, [RecordType.WideString, RecordType.Int32]),
+        new("CityEventCompleteDataRec", 10000, [RecordType.WideString, RecordType.Int32, RecordType.Int64]),
+        new("CityEventRefreshedDataRec", 10000, [RecordType.WideString, RecordType.WideString, RecordType.Int32]),
+        new("RobBankManualRec", 2000, [RecordType.WideString, RecordType.Int32]),
+        new("PointTreasureBoxRecord", 1000, [RecordType.WideString]),
+        new("RoomDecorationRec", 100, [RecordType.WideString, RecordType.WideString, RecordType.Int32]),
+        new("SpecialFurnitureLevelRec", 100, [RecordType.WideString, RecordType.Int32]),
+        new("FurnitureLayoutDataRec", 10000, [RecordType.Int64, RecordType.WideString, RecordType.Int32, RecordType.WideString, RecordType.WideString, RecordType.WideString, RecordType.WideString]),
+        new("MonsterDropBoxRecord", 1024, [RecordType.AnsiString, RecordType.Int32]),
+        new("MailRecord", 2000, [RecordType.WideString, RecordType.Int32, RecordType.Int32, RecordType.WideString, RecordType.WideString, RecordType.WideString, RecordType.WideString, RecordType.WideString, RecordType.WideString, RecordType.WideString, RecordType.Int64, RecordType.Int64, RecordType.Int32, RecordType.Int32, RecordType.Int32, RecordType.Int32, RecordType.Int32, RecordType.Int32, RecordType.WideString]),
+        new("StoreBrandRecord", 100, [RecordType.WideString, RecordType.WideString, RecordType.WideString, RecordType.WideString]),
+        new("StoreBrandIncomeRecord", 100, [RecordType.WideString, RecordType.Int64, RecordType.Float, RecordType.Int64, RecordType.Int64, RecordType.Int64]),
+        new("StoreBrandRepertoryItemRecord", 1000, [RecordType.WideString, RecordType.Float]),
+        new("StoreBrandItemRecord", 1000, [RecordType.WideString, RecordType.Int32]),
+        new("StorePropertyRecord", 1000, [RecordType.Float, RecordType.WideString, RecordType.Float, RecordType.Float, RecordType.Float, RecordType.Float, RecordType.Float, RecordType.Float, RecordType.Float, RecordType.Float, RecordType.Float, RecordType.Float, RecordType.Float, RecordType.Float, RecordType.Float]),
+        new("StoreBrandItemSalesVolumeRecord", 1000, [RecordType.WideString, RecordType.Int64, RecordType.Int32]),
+        new("StoreBrandEventRecord", 1000, [RecordType.WideString, RecordType.WideString, RecordType.Int64, RecordType.Int32]),
+        new("StoreBrandFitmentRecord", 1000, [RecordType.WideString, RecordType.WideString, RecordType.WideString, RecordType.WideString]),
+        new("DrumScoreRecord", 1024, [RecordType.WideString, RecordType.Int32, RecordType.Int32, RecordType.Int32, RecordType.Int32, RecordType.Int32, RecordType.Int32, RecordType.Float, RecordType.Float, RecordType.Float, RecordType.Float, RecordType.Float, RecordType.Int32, RecordType.Int32, RecordType.Int64]),
+        new("DrumActiveRecord", 1024, [RecordType.WideString, RecordType.Int64, RecordType.Int32, RecordType.Int32, RecordType.Int32, RecordType.Int32]),
+        new("FeatureActiveRecord", 1024, [RecordType.WideString, RecordType.Int64, RecordType.Int32, RecordType.Int32, RecordType.Int32, RecordType.Int32, RecordType.Int32, RecordType.Int32, RecordType.Int32, RecordType.Int32, RecordType.Int32, RecordType.Int32]),
+        new("AchievementRecord", 2000, [RecordType.AnsiString, RecordType.Int64, RecordType.Int64, RecordType.Int32, RecordType.AnsiString, RecordType.Int64, RecordType.Int32]),
+        new("SimpleQuestRecord", 2000, [RecordType.WideString, RecordType.Int32, RecordType.Int32, RecordType.Int32, RecordType.Int32, RecordType.Int32]),
+        new("SpecialTreasureBox", 2000, [RecordType.WideString, RecordType.Int32]),
+        new("quest", 2000, [RecordType.Int32, RecordType.Raw8]),
+        new("BigWorld", 2000, [RecordType.Int32, RecordType.Raw8]),
+        new("StaticOracleStoneDataRec_001", 20000, [RecordType.Int32, RecordType.Raw8]),
+        new("StaticTreasureBoxDataRec_Envir_001", 20000, [RecordType.Int32, RecordType.Raw8, RecordType.Raw8]),
+        new("StaticTreasureBoxDataRec_001", 20000, [RecordType.Int32, RecordType.Raw8, RecordType.Raw8]),
+        new("StaticOracleStoneDataRec_003", 20000, [RecordType.Int32, RecordType.Raw8]),
+        new("ItemMaxAmountLimitDataRec", 1000, [RecordType.WideString, RecordType.Int64, RecordType.Int64]),
+        new("ItemDailyLimitDataRec", 1000, [RecordType.WideString, RecordType.Int64]),
+        new("MiniMapFixedIconActivateStateRecord", 10000, [RecordType.WideString, RecordType.Int32]),
+        new("MiniMapChaosIconRecord", 100, [RecordType.WideString, RecordType.Float, RecordType.Float, RecordType.Float, RecordType.Float, RecordType.Float, RecordType.Float, RecordType.WideString, RecordType.WideString, RecordType.WideString, RecordType.Int32, RecordType.WideString]),
+        new("CollectibleActiveRecord", 10000, [RecordType.WideString, RecordType.WideString, RecordType.WideString, RecordType.Int32]),
+        new("CollectiblePickedRecord", 10000, [RecordType.WideString, RecordType.WideString]),
+        new("CollectibleRefreshRecord", 1000, [RecordType.WideString, RecordType.Int64]),
+        new("DiyBossDataRec", 10000, [RecordType.WideString, RecordType.Int32, RecordType.Int32, RecordType.WideString, RecordType.WideString]),
+        new("FishKeepFishTankDataRec", 100, [RecordType.Int64, RecordType.WideString, RecordType.WideString, RecordType.Int64, RecordType.Float, RecordType.Float, RecordType.WideString, RecordType.Int32, RecordType.Int32, RecordType.Int32]),
+        new("LacrimosaCollectionRecord", 2000, [RecordType.WideString]),
+        new("StaticOracleStoneDataRec_002", 20000, [RecordType.Int32, RecordType.Raw8]),
+        new("CruiseShipDataRec", 100, [RecordType.WideString, RecordType.WideString]),
+        new("CruiseShipRoomDataRec", 100, [RecordType.WideString, RecordType.WideString, RecordType.Int32, RecordType.Int32]),
+        new("PlotDataRec", 10000, [RecordType.AnsiString, RecordType.WideString, RecordType.Int32, RecordType.WideString, RecordType.Int32, RecordType.Int64, RecordType.Int64, RecordType.Int64]),
+        new("VolleyPVEChaDataRec", 1000, [RecordType.WideString, RecordType.Int32]),
+        new("VolleyPVELevDataRec", 1000, [RecordType.WideString, RecordType.Int32, RecordType.Int32, RecordType.WideString]),
+        new("StaticTreasureBoxDataRec_002", 20000, [RecordType.Int32, RecordType.Raw8, RecordType.Raw8]),
+        new("StaticOracleStoneDataRec_004", 20000, [RecordType.Int32, RecordType.Raw8]),
+        new("StaticTreasureBoxDataRec_Envir_003", 20000, [RecordType.Int32, RecordType.Raw8, RecordType.Raw8]),
+        new("StaticTreasureBoxDataRec_Envir_002", 20000, [RecordType.Int32, RecordType.Raw8, RecordType.Raw8]),
+        new("StaticOracleStoneDataRec_006", 20000, [RecordType.Int32, RecordType.Raw8]),
+        new("YahahaNeedResetRecord", 2000, [RecordType.AnsiString, RecordType.Int64]),
+        new("EndlessTrialRecord", 1000, [RecordType.AnsiString, RecordType.Int32, RecordType.AnsiString, RecordType.Int32, RecordType.Int32, RecordType.Int32, RecordType.AnsiString, RecordType.AnsiString, RecordType.Int64]),
+        new("CampFurnitureRec", 10000, [RecordType.Int64, RecordType.WideString, RecordType.Int32, RecordType.WideString, RecordType.WideString, RecordType.WideString, RecordType.WideString]),
+        new("ConversionItemDataRec", 1000, [RecordType.WideString, RecordType.Int32]),
+    ];
+
+    /// <summary>Tables of the second 0x671.</summary>
+    public static readonly Schema[] Extra =
+    [
+        new("PrivateSpawnInfoRecord", 20000, [RecordType.WideString, RecordType.Int64, RecordType.Int32, RecordType.Int64, RecordType.Int32]),
+        new("PrivateSpawnDeadMonsterRecord", 20000, [RecordType.WideString, RecordType.Int32, RecordType.Int64, RecordType.Int32, RecordType.Int32, RecordType.WideString, RecordType.Int32, RecordType.Int32]),
+    ];
+}

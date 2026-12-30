@@ -1,0 +1,965 @@
+using Mint.Database;
+using Mint.GameServer.Data;
+using Mint.GameServer.Systems;
+using Mint.Protocol.World;
+
+namespace Mint.GameServer.World;
+
+/// <summary>Account requests in the world: upgrades and shops. Decided on stored data, saved, then sent (F-158).</summary>
+public sealed partial class WorldServer
+{
+    /// <returns>False if no system handles the function (the router then logs it once).</returns>
+    async Task<bool> HandleRequestAsync(WorldSession session, int channel, int function, RpcReader args)
+    {
+        if (_replicationOptions is not { GameData: { } data, Database: { } database, PlayerUid: { } uid })
+            return false;
+        if (channel > PlayerStateChannel)
+        {
+            if (function is WeaponSystem.CheckEquipFn or WeaponSystem.TimeDilationFn) return await HandleWeaponAsync(session, channel, function, args);
+            if (function != AbilitySystem.PerfectDodgeFn || !args.Bool()) return false; // every official report has bWeakEffect
+            await PerfectDodgeAsync(session, channel);
+            return true;
+        }
+        if (channel == 3 && function == HybridClock.PauseFn)
+        {
+            if (HybridClock.ReadPause(args.Raw, args.Left) is { } stop) session.Clock.Set(stop, ServerClock);
+            return true;
+        }
+        if (channel == 3 && function == BalanceSystem.FightDataFn)
+        {
+            await MeetEnemiesAsync(session, BalanceSystem.ReadTargets(args.Raw, args.Left));
+            return true;
+        }
+        if (CombatSystem.Summon(channel, function, args) is { } summoned)
+        {
+            await SendOutgoingAsync(session, summoned, CancellationToken.None);
+            return true;
+        }
+        if (channel == 3 && function == CombatSystem.HitFn)
+        {
+            await HandleHitAsync(session, args);
+            return true;
+        }
+        if (CombatSystem.Spawn(channel, function, args.Raw, args.Left) is { } spawn)
+        {
+            if (spawn.Spawned is { } guid)
+            {
+                session.Battle.Respawned(guid);
+                session.Balance.Forget(guid);
+                log($"[{session.Endpoint}] enemies {guid[..8]} {(spawn.Reply is null ? "reported" : "allowed")} (fn={function})");
+            }
+            if (spawn.Reply is { } reply) await SendOutgoingAsync(session, [reply], CancellationToken.None);
+            return true;
+        }
+        if (function is TutorialSystem.AddGuideFn or TutorialSystem.SetGaitFn && channel == PlayerStateChannel)
+        {
+            if (function == TutorialSystem.SetGaitFn && args.Left == 7)
+                {
+                int start = args.Raw.Position;
+                session.Stamina.Gait = (int)(args.Raw.ReadBits(4) >> 1);
+                args.Raw.Position = start;
+            }
+            if (TutorialSystem.Echo(channel, function, args) is not { } echo) return false;
+            await SendOutgoingAsync(session, [echo], CancellationToken.None);
+            return true;
+        }
+        if (channel == PlayerStateChannel && function == RestFn)
+        {
+            if (args.Int32() == ArrivedAtTeleport) await RecoverPartyAsync(session);
+            return true;
+        }
+        if (channel == PlayerStateChannel && function == StatisticsFn)
+        {
+            // What the player did in the web community: zeros in the three official logins (F-208).
+            await SendOutgoingAsync(session, [new StateRpc(ClientStatisticsFn, w =>
+            {
+                for (int i = 0; i < 2; i++) { w.Raw.WriteBit(true); w.Raw.WriteBytes(new byte[40]); }
+            })], CancellationToken.None);
+            return true;
+        }
+        if (channel == PlayerStateChannel && function == TutorialSystem.UnloadLayerFn)
+        {
+            // The film ends and the client asks to take its layers away. Only those that are on get an answer (F-205).
+            string asset = args.Actor();
+            bool onlyLoaded = args.Bool();
+            if (data.World.LayerNames.TryGetValue(asset, out string? layer) && session.Layers.ContainsKey(layer))
+                await SendOutgoingAsync(session, [QuestSystem.Layer(layer, onlyLoaded ? QuestSystem.LayerUnloaded : QuestSystem.LayerInactive)], CancellationToken.None);
+            return true;
+        }
+        return await ApplyAsync(session, RpcNames.Describe(channel, function), player =>
+            WorldFlagSystem.Handle(data, player, channel, function, args, DateTimeOffset.UtcNow, Random.Shared)
+            ?? (channel == PlayerStateChannel
+                ? ProgressionSystem.Handle(data, player, function, args, session.CharacterOf, session.SerialOf, Random.Shared)
+                    ?? ModuleSystem.Handle(data, player, function, args, session.CharacterOf, session.SerialOf, DateTimeOffset.UtcNow.ToUnixTimeSeconds(), Random.Shared)
+                    ?? ShopSystem.Handle(data, player, function, args, DateTimeOffset.UtcNow, Random.Shared)
+                : null)
+            ?? CraftSystem.Handle(data, player, channel, function, args)
+            ?? GachaSystem.Handle(data, player, channel, function, args, DateTimeOffset.Now, Random.Shared)
+            ?? ForkLotterySystem.Handle(data, player, channel, function, args, DateTimeOffset.Now, Random.Shared)
+            ?? LikeabilitySystem.Handle(data, player, channel, function, args, DateTimeOffset.Now, Random.Shared)
+            ?? QuickBarSystem.Handle(data, player, channel, function, args, FightClock(session), session.ItemReady)
+            ?? FallingSystem.Handle(data, player, channel, function, args, session.Position)
+            ?? TutorialSystem.Handle(data, player, channel, function, args)
+            ?? ExplorationSystem.Handle(data, player, channel, function, args, session.UnlockedChests, Random.Shared)
+            ?? AchievementSystem.Handle(data, player, channel, function, args)
+            ?? EventSystem.Handle(data, player, channel, function, args, DateTimeOffset.UtcNow, Random.Shared)
+            ?? CityEventSystem.Handle(data, player, channel, function, args, session.ItemReady, Environment.TickCount64)
+            ?? CityStaminaSystem.Handle(data, player, channel, function, args, DateTimeOffset.UtcNow)
+            ?? DriveTaxi(session, data, player, channel, function, args)
+            ?? Deliver(session, OrderSystem.Handle(data, player, channel, function, args, session.Delivery, DateTimeOffset.UtcNow, Random.Shared))
+            ?? FishWithNet(session, data, player, channel, function, args)
+            ?? RunStore(session, data, player, channel, function, args)
+            ?? RunRace(session, data, player, channel, function, args)
+            ?? RunLesson(session, data, player, channel, function, args)
+            ?? RunClone(session, data, player, channel, function, args)
+            ?? RunAbyss(session, data, player, channel, function, args)
+            ?? StoreSystem.Handle(data, player, channel, function, args, DateTimeOffset.UtcNow, Random.Shared)
+            ?? Fish(session, data, player, channel, function, args)
+            ?? Inhabit(session, HomeSystem.Handle(data, player, channel, function, args, session.Room, DateTimeOffset.UtcNow, Random.Shared))
+            ?? TycoonSystem.Handle(data, player, channel, function, args, Random.Shared)
+            ?? MapMarkSystem.Handle(data, player, channel, function, args)
+            ?? RedPointSystem.Handle(player, channel, function, args)
+            ?? DailySystem.Handle(data, player, channel, function, args, DateTimeOffset.UtcNow)
+            ?? ProfileSystem.Handle(data, player, channel, function, args)
+            ?? AppearanceSystem.Handle(data, player, channel, function, args)
+            ?? MailSystem.Handle(data, player, channel, function, args, DateTimeOffset.UtcNow, Random.Shared)
+            ?? QuestSystem.Handle(data, player, channel, function, args, Random.Shared));
+    }
+
+    Outcome? DriveTaxi(WorldSession session, GameDataManager data, PlayerProfile player, int channel, int function, RpcReader args)
+    {
+        if (TaxiSystem.Handle(data, player, channel, function, args, session.Taxi, DateTimeOffset.UtcNow) is not { } step) return null;
+        bool looking = step.Ride.Phase == TaxiSystem.Phase.Waiting && step.Ride.Number != session.Taxi.Number;
+        session.Taxi = step.Ride;
+        if (looking) _ = FindTaxiOrderAsync(session, data, step.Ride.Number);
+        return step.Outcome;
+    }
+
+    Outcome? Fish(WorldSession session, GameDataManager data, PlayerProfile player, int channel, int function, RpcReader args)
+    {
+        if (FishingSystem.Handle(data, player, channel, function, args, session.Fishing, DateTimeOffset.UtcNow, Random.Shared) is not { } step) return null;
+        bool thrown = step.Line.Phase == FishingSystem.Phase.Waiting && step.Line.Number != session.Fishing.Number;
+        session.Fishing = step.Line;
+        if (thrown) _ = BiteAsync(session, data, step.Line);
+        return step.Outcome;
+    }
+
+    Outcome? FishWithNet(WorldSession session, GameDataManager data, PlayerProfile player, int channel, int function, RpcReader args)
+    {
+        var was = session.NetFishing;
+        if (NetFishingSystem.Handle(data, player, channel, function, args, was, session.Position, DateTimeOffset.UtcNow, Random.Shared) is not { } step) return null;
+        session.NetFishing = step.Round;
+        if (function == NetFishingSystem.EnterFn && step.Round is { } round && !ReferenceEquals(round, was)) _ = PlayNetFishingAsync(session, data, round.Ends);
+        if (was is not null && step.Round is null) _ = LendToolsAsync(session, []);
+        return step.Outcome;
+    }
+
+    Outcome? RunStore(WorldSession session, GameDataManager data, PlayerProfile player, int channel, int function, RpcReader args)
+    {
+        var was = session.Store;
+        if (StoreOnlineSystem.Handle(data, player, channel, function, args, was, ServerClock, Random.Shared) is not { } step) return null;
+        session.Store = step.Game;
+        if (step.Game is { Over: false } game && !ReferenceEquals(game, was)) _ = PlayStoreAsync(session, data, game);
+        return step.Outcome;
+    }
+
+    Outcome? RunRace(WorldSession session, GameDataManager data, PlayerProfile player, int channel, int function, RpcReader args)
+    {
+        var before = session.Race?.Step;
+        if (RacingSystem.Handle(data, player, channel, function, args, session.Race, long.TryParse(_replicationOptions.PlayerUid, out long role) ? role : 0, DateTimeOffset.UtcNow, Random.Shared) is not { } step) return null;
+        session.Race = step.Race;
+        if (step.Race is { } race && race.Step != before)
+        {
+            if (race.Step == RacingSystem.Step.Transfering) _ = WaitForStartAsync(session, race, session.Arrivals);
+            if (race.Step == RacingSystem.Step.Ready) _ = CountDownAsync(session, race);
+        }
+        return step.Outcome;
+    }
+
+    /// <summary>Dungeon where the player is (F-253). It stays here because a weekly boss opens another connection.</summary>
+    CloneSystem.Run? _clone;
+
+    Outcome? RunClone(WorldSession session, GameDataManager data, PlayerProfile player, int channel, int function, RpcReader args)
+    {
+        var (was, attempt) = (_clone, _clone?.Number);
+        if (CloneSystem.Handle(data, player, channel, function, args, _clone, (long)session.RoleId, ServerClock, DateTimeOffset.UtcNow, Random.Shared) is not { } step) return null;
+        _clone = step.Run;
+        if (step.Run is { Step: CloneSystem.Step.Entering } run && step.Outcome.Player is not null && (!ReferenceEquals(was, run) || run.Number != attempt)
+            && run.Clone.Map.Length == 0 | run.Clone.Map.Equals(session.Map, StringComparison.OrdinalIgnoreCase)) _ = StandInsideAsync(session, data, run, session.Arrivals);
+        return step.Outcome;
+    }
+
+    Outcome? RunAbyss(WorldSession session, GameDataManager data, PlayerProfile player, int channel, int function, RpcReader args)
+    {
+        var was = session.Abyss;
+        var party = session.Party;
+        if (AbyssSystem.Handle(data, player, channel, function, args, was, ServerClock, DateTimeOffset.UtcNow, Random.Shared) is not { } step) return null;
+        var run = session.Abyss = step.Run;
+        bool rest = run is { Rest: true };
+        if (run is not null) run.Rest = false;
+        if (run is not null && was is null) _ = WatchAbyssAsync(session, data);
+        if (!party.SequenceEqual(session.Party) || rest) session.AbyssTeamChange = rest;
+        if (was is not null && run is null) _ = CloseAbyssAsync(session, data, session.Arrivals);
+        var outcome = step.Outcome;
+        return outcome.Player is { } after ? outcome with { Player = AbyssSystem.Mark(after, run is not null) } : outcome;
+    }
+
+    async Task ChangeAbyssTeamAsync(WorldSession session, bool rest)
+    {
+        try
+        {
+            await ApplyPartyAsync(session);
+            await RefreshPartyStatsAsync(session, CancellationToken.None);
+            if (rest) await RecoverPartyAsync(session);
+        }
+        catch (Exception ex) { log($"[{session.Endpoint}] abyss team: {ex.GetType().Name}: {ex.Message}"); }
+    }
+
+    /// <summary>The clock of the abyss, while the player is inside.</summary>
+    async Task WatchAbyssAsync(WorldSession session, GameDataManager data)
+    {
+        try
+        {
+            while (session.Abyss is { } run && IsConnected(session))
+            {
+                if (run is { Fighting: true, Paused: false }) await ApplyAsync(session, "abyss", player => AbyssSystem.Tick(data, player, run, ServerClock, DateTimeOffset.UtcNow, Random.Shared));
+                await Task.Delay(500);
+            }
+        }
+        catch (Exception ex) { log($"[{session.Endpoint}] abyss: {ex.GetType().Name}: {ex.Message}"); }
+    }
+
+    /// <summary>The floor of the arena stays until the player stands outside; fifteen seconds at most.</summary>
+    async Task CloseAbyssAsync(WorldSession session, GameDataManager data, int arrivals)
+    {
+        try
+        {
+            for (int i = 0; i < 75 && session.Arrivals == arrivals; i++) await Task.Delay(200);
+            if (IsConnected(session) && session.Abyss is null) await SendOutgoingAsync(session, AbyssSystem.Close(data), CancellationToken.None);
+        }
+        catch (Exception ex) { log($"[{session.Endpoint}] abyss exit: {ex.GetType().Name}: {ex.Message}"); }
+    }
+
+    /// <summary>The enemies come out when the client starts the fight, or three seconds after the player stands inside.</summary>
+    async Task StandInsideAsync(WorldSession session, GameDataManager data, CloneSystem.Run run, int? arrivals)
+    {
+        try
+        {
+            int attempt = run.Number;
+            for (int i = 0; i < 75 && session.Arrivals == arrivals; i++) await Task.Delay(200);
+            if (!ReferenceEquals(_clone, run) || run.Number != attempt) return;
+            run.Arrived = true;
+            await Task.Delay(3000);
+            if (IsConnected(session) && ReferenceEquals(_clone, run) && run.Number == attempt)
+                await ApplyAsync(session, "dungeon", player => CloneSystem.Begin(player, data, run, (long)session.RoleId, ServerClock));
+        }
+        catch (Exception ex) { log($"[{session.Endpoint}] dungeon: {ex.GetType().Name}: {ex.Message}"); }
+    }
+
+    /// <summary>Enemies of a dungeon that fell. The second form of a boss waits for the client to darken the screen; six seconds at most.</summary>
+    async Task CountCloneAsync(WorldSession session, GameDataManager data, int fallen)
+    {
+        if (_clone is not { } run) return;
+        await ApplyAsync(session, "dungeon", player => CloneSystem.Defeated(data, player, run, fallen, (long)session.RoleId, ServerClock, Random.Shared));
+        if (run.Step == CloneSystem.Step.Changing) _ = ChangeFormAsync(session, data, run);
+    }
+
+    async Task ChangeFormAsync(WorldSession session, GameDataManager data, CloneSystem.Run run)
+    {
+        try
+        {
+            int attempt = run.Number;
+            await Task.Delay(6000);
+            if (IsConnected(session) && ReferenceEquals(_clone, run) && run.Number == attempt) await ApplyAsync(session, "dungeon", player => CloneSystem.NextEnemies(player, data, run, (long)session.RoleId));
+        }
+        catch (Exception ex) { log($"[{session.Endpoint}] dungeon: {ex.GetType().Name}: {ex.Message}"); }
+    }
+
+    /// <summary>The vehicle comes when the client says that it finished the transfer; at most fifteen seconds later.</summary>
+    async Task WaitForStartAsync(WorldSession session, RacingSystem.Race race, int arrivals)
+    {
+        try
+        {
+            for (int i = 0; i < 75 && session.Arrivals == arrivals; i++) await Task.Delay(200);
+            if (IsConnected(session) && ReferenceEquals(session.Race, race)) await ApplyAsync(session, "race start", player => RacingSystem.Arrive(player, race));
+        }
+        catch (Exception ex) { log($"[{session.Endpoint}] race start: {ex.GetType().Name}: {ex.Message}"); }
+    }
+
+    async Task CountDownAsync(WorldSession session, RacingSystem.Race race)
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(RacingSystem.ReadySeconds));
+            if (IsConnected(session) && ReferenceEquals(session.Race, race)) await ApplyAsync(session, "race countdown", player => RacingSystem.Go(player, race, DateTimeOffset.UtcNow));
+        }
+        catch (Exception ex) { log($"[{session.Endpoint}] race countdown: {ex.GetType().Name}: {ex.Message}"); }
+    }
+
+    /// <summary>Customers of the round, second by second.</summary>
+    async Task PlayStoreAsync(WorldSession session, GameDataManager data, StoreOnlineSystem.Game game)
+    {
+        try
+        {
+            while (true)
+            {
+                await Task.Delay(1000);
+                if (!IsConnected(session) || game.Over || !ReferenceEquals(session.Store, game)) return;
+                await ApplyAsync(session, "store round", player =>
+                {
+                    if (game.Over || !ReferenceEquals(session.Store, game)) return null;
+                    var messages = new List<Outgoing>();
+                    var after = StoreOnlineSystem.Tick(data, player, game, ServerClock, Random.Shared, messages);
+                    return messages.Count == 0 ? null : new Outcome(after, $"store round: {game.Clients.Count} customers, {game.Income} so far{(game.Over ? ", over" : "")}", messages);
+                });
+            }
+        }
+        catch (Exception ex) { log($"[{session.Endpoint}] store round: {ex.GetType().Name}: {ex.Message}"); }
+    }
+
+    /// <summary>The stores sell every minute.</summary>
+    async Task SellAsync(WorldSession session)
+    {
+        if (_replicationOptions.GameData is { } data)
+            await ApplyAsync(session, "stores", player => StoreSystem.Of(player).Brands.Count == 0 ? null : StoreSystem.Tick(data, player, DateTimeOffset.UtcNow, Random.Shared));
+    }
+
+    /// <summary>The pawn of the player gets the three tools, or gives them back.</summary>
+    async Task LendToolsAsync(WorldSession session, IReadOnlyList<(string Package, string Object, int Input)> tools)
+    {
+        try
+        {
+            foreach (var (component, state) in session.Abilities)
+            {
+                bool playing = state.Pawn == session.ActivePawnGuid;
+                var granted = playing ? tools.Select(t => new AbilitySystem.Granted(t.Package[(t.Package.LastIndexOf('/') + 1)..], t.Input, session.PlacedGuid(t.Package + "." + t.Object))).ToList() : [];
+                var exports = playing ? tools.Where(t => session.MustExport(-1, session.PlacedGuid(t.Package + "." + t.Object))).Select(t => (t.Package, t.Object)).ToList() : [];
+                if (state.Lend(granted.Count > 0 ? session.AllocateAbilityHandles(granted.Count) : 0, granted) is { } write) await SendAbilityFieldsAsync(session, component, state, write, exports);
+            }
+        }
+        catch (Exception ex) { log($"[{session.Endpoint}] fishing tools: {ex.GetType().Name}: {ex.Message}"); }
+    }
+
+    /// <summary>More fish come every few seconds until the minute ends or none is left.</summary>
+    async Task PlayNetFishingAsync(WorldSession session, GameDataManager data, DateTimeOffset ends)
+    {
+        try
+        {
+            var pawn = session.FormationPawns.FirstOrDefault(p => p.ActorGuid == session.ActivePawnGuid);
+            if (pawn is not null) await LendToolsAsync(session, NetFishingSystem.Tools(data, pawn.CharacterId));
+            while (true)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(data.NetFishing.Every));
+                if (!IsConnected(session) || DateTimeOffset.UtcNow >= ends || session.NetFishing is not { } now || now.Ends != ends) return;
+                NetFishingSystem.Round? more = null;
+                await ApplyAsync(session, "net fishing", player =>
+                {
+                    if (session.NetFishing is not { } round || round.Ends != ends) return null;
+                    more = NetFishingSystem.Spawn(data, NetFishingSystem.Of(player), round, Random.Shared);
+                    if (more.Alive.Count == round.Alive.Count) more = null; else session.NetFishing = more;
+                    return null;
+                });
+                if (more is not null) await SendOutgoingAsync(session, [NetFishingSystem.Fish(more)], CancellationToken.None);
+            }
+        }
+        catch (Exception ex) { log($"[{session.Endpoint}] net fishing: {ex.GetType().Name}: {ex.Message}"); }
+    }
+
+    async Task ThrowAsync(WorldSession session, int tool)
+    {
+        try
+        {
+            if (session.NetFishing is not { } round) return;
+            var (at, seconds) = NetFishingSystem.Throw(round, tool, session.View, session.Position);
+            log($"[{session.Endpoint}] net fishing: tool {tool} to {at.X:0} {at.Y:0}{(session.View is null ? " (view unknown)" : "")}");
+            await Task.Delay(TimeSpan.FromSeconds(seconds));
+            if (IsConnected(session) && session.NetFishing is not null) await SendOutgoingAsync(session, [NetFishingSystem.Landed(at)], CancellationToken.None);
+        }
+        catch (Exception ex) { log($"[{session.Endpoint}] net fishing: {ex.GetType().Name}: {ex.Message}"); }
+    }
+
+    /// <summary>The fish bites after the wait of the place, unless the player threw again or left.</summary>
+    async Task BiteAsync(WorldSession session, GameDataManager data, FishingSystem.Line line)
+    {
+        try
+        {
+            var (min, max) = data.Fishing.Waits[line.Place];
+            await Task.Delay(TimeSpan.FromSeconds(min + Random.Shared.NextDouble() * (max - min)));
+            if (!IsConnected(session)) return;
+            await ApplyAsync(session, "bite", player =>
+            {
+                if (FishingSystem.Bite(player, session.Fishing, line.Number) is not { } step) return null;
+                session.Fishing = step.Line;
+                return step.Outcome;
+            });
+        }
+        catch (Exception ex) { log($"[{session.Endpoint}] bite: {ex.GetType().Name}: {ex.Message}"); }
+    }
+
+    static Outcome? Inhabit(WorldSession session, (string Room, Outcome Outcome)? step)
+    {
+        if (step is not { } s) return null;
+        session.Room = s.Room;
+        return s.Outcome;
+    }
+
+    static Outcome? Deliver(WorldSession session, (OrderSystem.Job Job, Outcome Outcome)? step)
+    {
+        if (step is not { } s) return null;
+        session.Delivery = s.Job;
+        return s.Outcome;
+    }
+
+    /// <summary>The cargo arrives when the van is at its place.</summary>
+    Task CheckDeliveryAsync(WorldSession session)
+    {
+        if (session.Delivery.Phase != OrderSystem.Phase.Driving || session.Position is not { } at || _replicationOptions?.GameData is not { } data) return Task.CompletedTask;
+        return ApplyAsync(session, "delivery", player => Deliver(session, OrderSystem.Arrive(data, player, session.Delivery, (at.X, at.Y), DateTimeOffset.UtcNow, Random.Shared)));
+    }
+
+    /// <summary>The order arrives after the wait of the settings of the game.</summary>
+    async Task FindTaxiOrderAsync(WorldSession session, GameDataManager data, int number)
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(data.Taxi.Wait));
+            if (!IsConnected(session) || session.Position is not { } at) return;
+            await ApplyAsync(session, "taxi order", player =>
+            {
+                if (session.Taxi.Number != number || TaxiSystem.Match(data, player, session.Taxi, (at.X, at.Y), Random.Shared) is not { } found) return null;
+                session.Taxi = found.Ride;
+                return found.Outcome;
+            });
+        }
+        catch (Exception ex) { log($"[{session.Endpoint}] taxi order: {ex.GetType().Name}: {ex.Message}"); }
+    }
+
+    const int RestFn = 853, ArrivedAtTeleport = 7, HealVoiceFn = 367, StatisticsFn = 759, ClientStatisticsFn = 407;
+
+    /// <summary>The team recovers its health at a teleport point. Official answer: who was healed, and their health (F-208).</summary>
+    async Task RecoverPartyAsync(WorldSession session)
+    {
+        var healed = session.Battle.Recover(session.FormationPawns.Select(p => p.CharacterId));
+        if (healed.Count == 0) return;
+        await SendOutgoingAsync(session, [HealVoice(healed)], CancellationToken.None);
+        foreach (string id in healed) await SendHealthAsync(session, id, _replicationOptions.GetCharacterStats(id).Hp);
+        log($"[{session.Endpoint}] health recovered: {string.Join(", ", healed)}");
+    }
+
+    internal static StateRpc HealVoice(IReadOnlyList<string> characterIds) => new(HealVoiceFn, w =>
+    {
+        w.Raw.WriteBit(true);
+        w.Raw.WriteUInt16((ushort)characterIds.Count);
+        foreach (string id in characterIds) RpcWriter.RawName(w.Raw, id);
+        w.Bool(false);
+    });
+
+    /// <summary>Decides on the stored account, saves, and sends the result.</summary>
+    /// <returns>False if there was nothing to decide.</returns>
+    async Task<bool> ApplyAsync(WorldSession session, string what, Func<PlayerProfile, Outcome?> decide)
+    {
+        if (_replicationOptions is not { GameData: { } data, Database: { } database, PlayerUid: { } uid }) return false;
+        Outcome? outcome = null;
+        try
+        {
+            // The whole decision runs inside the database lock, so two requests can never spend the same items.
+            database.Update(uid, player =>
+            {
+                outcome = decide(player);
+                if (outcome is not null) outcome = AccountSystem.AfterChange(data, player, outcome, Random.Shared);
+                return outcome?.Player ?? player;
+            });
+        }
+        catch (Exception ex) when (ex is InvalidDataException or EndOfStreamException or ArgumentException or OverflowException)
+        {
+            log($"[{session.Endpoint}] {what} not understood: {ex.Message}");
+            return true;
+        }
+        if (outcome is null) return false;
+        if (outcome.Player is null)
+        {
+            // The client repeats a report several times a second until it is answered.
+            if (session.LastRefusal != outcome.Description) log($"[{session.Endpoint}] {what} refused: {outcome.Description}");
+            session.LastRefusal = outcome.Description;
+            return true;
+        }
+        log($"[{session.Endpoint}] {outcome.Description}");
+        await SendOutgoingAsync(session, outcome.Messages, CancellationToken.None);
+        if (_replicationOptions.AccountChanged is { } changed) await changed(uid, CancellationToken.None);
+        if (outcome.ChangedCharacter is not null) await RefreshPartyStatsAsync(session, CancellationToken.None);
+        await WelcomeCharactersAsync(session, outcome.Player);
+        await FollowStoryAsync(session);
+        if (session.AbyssTeamChange is { } rest)
+        {
+            session.AbyssTeamChange = null;
+            await SendPartyItemsAsync(session, CancellationToken.None);
+            _ = ChangeAbyssTeamAsync(session, rest);
+        }
+        return true;
+    }
+
+    /// <summary>Characters won while playing: the client gets them, and their pawns if they joined the team.</summary>
+    async Task WelcomeCharactersAsync(WorldSession session, PlayerProfile player)
+    {
+        var known = _replicationOptions.GameData!.Characters;
+        List<PlayerCharacter> gained;
+        lock (session.StoryLock)
+        {
+            var met = session.Meet((player.Characters ?? []).Select(c => known.GetValueOrDefault(c.CharacterId)).OfType<CharacterConfig>()).Select(c => c.CharacterId).ToHashSet();
+            gained = (player.Characters ?? []).Where(c => met.Contains(c.CharacterId) || session.Returned.Remove(c.CharacterId)).ToList();
+        }
+        if (gained.Count == 0) return;
+        await SendOutgoingAsync(session, [.. gained.Select(c => new ItemNotice(ItemAdded, c, Wrapper.Int32(0))), ProfileSystem.List(_replicationOptions.GameData!, player)], CancellationToken.None);
+        log($"[{session.Endpoint}] new characters: {string.Join(", ", gained.Select(c => c.CharacterId))}");
+        var formations = _replicationOptions.GetFormations();
+        if (formations.Formations[formations.Active].Characters.SequenceEqual(session.Formations.Formations[session.Formations.Active].Characters)) return;
+        session.Formations = formations;
+        await SendFormationsAsync(session, exportComponent: false, CancellationToken.None);
+        await SendPartyItemsAsync(session, CancellationToken.None);
+        _ = ApplyPartyAsync(session);
+    }
+
+    async Task HandleHitAsync(WorldSession session, RpcReader args)
+    {
+        (double Time, List<CombatSystem.Hit> Hits) attack;
+        int begin = args.Raw.Position, size = args.Left;
+        try { attack = CombatSystem.ReadHits(args.Raw, size); }
+        catch (Exception ex) when (ex is InvalidDataException or EndOfStreamException)
+        {
+            args.Raw.Position = begin; // whole message, so that the case can be repeated without the game
+            var copy = new BitWriter();
+            for (int i = 0; i < size; i++) copy.WriteBit(args.Raw.ReadBit());
+            log($"[{session.Endpoint}] hit not understood: {ex.Message} ({size} bits) {Convert.ToHexString(copy.ToRawBytes())}");
+            return;
+        }
+        if (attack.Hits.Count == 0)
+        {
+            try { if (CombatSystem.ReadKey(args.Raw, args.Left) is { } key) await ConfirmKeysAsync(session, session.ActivePawnGuid, [key]); }
+            catch (Exception ex) when (ex is InvalidDataException or EndOfStreamException) { }
+            return;
+        }
+        var guard = LessonGuard(session);
+        var results = attack.Hits.Select(h => session.Battle.Apply(h, session.Trial, Environment.TickCount64, guard)).OfType<CombatSystem.Result>().ToList();
+        await SendOutgoingAsync(session, [new ControllerRpc(CombatSystem.HitResultFn, w =>
+            CombatSystem.WriteResult(w.Raw, attack.Hits[0].Index, attack.Hits[0].Source, attack.Time, results))], CancellationToken.None);
+        // The client takes health only from what it controls itself; its own characters wait for the property (F-176).
+        foreach (var own in results.Where(r => r.Target.CharacterId is not null).GroupBy(r => r.Target.CharacterId!).Select(g => g.Last()))
+            await SendHealthAsync(session, own.Target.CharacterId!, own.Health);
+        await UnbalanceAsync(session, attack.Hits, results);
+        await AddEnergyAsync(session, attack.Hits);
+        await AddRingAsync(session, attack.Hits);
+        await AddGaugeAsync(session, attack.Hits, results);
+        if (Stolen(session, attack.Hits) is { } steal) await StealAsync(session, steal);
+        int dead = results.Count(r => r.DeadState == 2);
+        if (dead == 0) return;
+        // Helpers called by a boss do not count for the quest: the official one only moves when the boss falls (F-221).
+        int targets = results.Count(r => r.DeadState == 2 && !r.Target.Summoned);
+        log($"[{session.Endpoint}] {dead} enemies defeated{(targets < dead ? $", {dead - targets} of them helpers" : "")}");
+        if (InLessons(session))
+        {
+            if (targets > 0) await DefeatedInLessonAsync(session, targets);
+            return;
+        }
+        await ApplyAsync(session, "defeat", player =>
+        {
+            var counted = DailySystem.Defeated(_replicationOptions.GameData!, player, dead, DateTimeOffset.UtcNow);
+            return (targets == 0 ? null : QuestSystem.Report(_replicationOptions.GameData!, counted, "KILL", targets, Random.Shared))
+                ?? (ReferenceEquals(counted, player) ? null : new Outcome(counted, "daily task: enemies", []));
+        });
+        if (targets > 0 && _replicationOptions.GameData is { } tables) await CountCloneAsync(session, tables, targets);
+        if (targets > 0 && _replicationOptions.GameData is { } abyss && session.Abyss is { } level)
+            await ApplyAsync(session, "abyss", player => AbyssSystem.Defeated(abyss, player, level, targets, ServerClock, DateTimeOffset.UtcNow, Random.Shared));
+    }
+
+    void SpendStamina(WorldSession session, float cost)
+    {
+        if (session.Stamina.Spend(cost, FightMs(session), cost == StaminaSystem.DodgeCost ? DodgePart() : 1)) _ = RefillStaminaAsync(session);
+    }
+    float DodgePart() => _replicationOptions.GameData is { } data ? HomeSystem.DodgeCost(data, _replicationOptions.GetPlayerProfile()) : 1;
+
+    /// <summary>Sends the stamina ten times a second until it is full, like the official server.</summary>
+    async Task RefillStaminaAsync(WorldSession session)
+    {
+        try
+        {
+            float sent = -1;
+            while (true)
+            {
+                var (value, full) = session.Stamina.Tick(FightMs(session));
+                if (value != sent)
+                {
+                    var o = session.Control.ReserveActorPacket();
+                    await SendReliableAsync(session.Endpoint, session.Control, o.Sequence, ActorPropertyPacket.Create(
+                        session.Control.BasisPacket, o.Sequence, o.ClientAck, o.ClientHistory, PlayerStateChannel, session.NextReliableSequence(PlayerStateChannel),
+                        [(StaminaSystem.CurrentHandle, w => w.WriteUInt32(BitConverter.SingleToUInt32Bits(value)))], JitterClock(), o.FrameTime), CancellationToken.None);
+                    sent = value;
+                }
+                if (full) return;
+                await Task.Delay(100);
+                if (!IsConnected(session)) { session.Stamina.Stop(); return; }
+            }
+        }
+        catch (Exception ex)
+        {
+            session.Stamina.Stop();
+            log($"[{session.Endpoint}] stamina: {ex.GetType().Name}: {ex.Message}");
+        }
+    }
+
+    /// <summary>Street items around the player, renewed every 200 s as in the capture (F-193).</summary>
+    async Task RefreshStreetItemsAsync(WorldSession session)
+    {
+        try
+        {
+            for (int wait = 10; ; wait = 200)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(wait));
+                if (IsGone(session)) return;
+                if (session.Position is not { } at) continue;
+                await ApplyAsync(session, "street items", p => WorldFlagSystem.Refresh(_replicationOptions.GameData!, p, at, DateTimeOffset.UtcNow, Random.Shared));
+            }
+        }
+        catch (Exception ex) { log($"[{session.Endpoint}] street items: {ex.GetType().Name}: {ex.Message}"); }
+    }
+
+    Task SendHealthAsync(WorldSession session, string characterId, float health) => SendComponentValueAsync(session, characterId, HealthHandle, health);
+
+    async Task SendComponentValueAsync(WorldSession session, string characterId, uint handle, float value)
+    {
+        if (session.FormationPawns.FirstOrDefault(p => p.CharacterId.Equals(characterId, StringComparison.OrdinalIgnoreCase)) is not { } pawn ||
+            !session.PawnSubobjects.TryGetValue(pawn.ActorGuid, out var guids)) return;
+        var o = session.Control.ReserveActorPacket();
+        await SendReliableAsync(session.Endpoint, session.Control, o.Sequence, ActorPropertyPacket.CreateSubobject(
+            session.Control.BasisPacket, o.Sequence, o.ClientAck, o.ClientHistory, pawn.ChannelIndex,
+            session.NextReliableSequence(pawn.ChannelIndex), guids.AbilitySystem, pawn.ActorGuid, "AbilitySystemComponent",
+            [(handle, w => w.WriteUInt32(BitConverter.SingleToUInt32Bits(value)))], JitterClock(), o.FrameTime), CancellationToken.None);
+    }
+
+    /// <summary>What a quest change brings besides its messages: the lent character and the objectives that only take time.</summary>
+    async Task FollowStoryAsync(WorldSession session)
+    {
+        if (_replicationOptions is not { GameData: { } data } || _replicationOptions.GetPlayerProfile() is not { } player) return;
+        // On the way into a lesson or out of it, the team changes with the map.
+        bool inside = TeachSystem.Of(player).Inside.Length > 0;
+        if (inside != InLessons(session) || player.Sandbox && !inside) return;
+        TrialTeam? trial, previous;
+        lock (session.StoryLock) // one task sees the change, and never with an older account than another
+        {
+            player = _replicationOptions.GetPlayerProfile() ?? player;
+            (trial, previous) = (QuestSystem.Trial(data, player), session.Trial);
+            if (trial is not null) session.Meet(trial.Characters.Select(c => data.Characters.GetValueOrDefault(c.CharacterId)).OfType<CharacterConfig>());
+            session.Trial = trial;
+        }
+        if (trial?.TrialId != previous?.TrialId)
+        {
+            var owned = (player.Characters ?? []).Select(c => c.CharacterId).ToHashSet();
+            var before = previous?.Characters.Select(c => c.CharacterId).ToHashSet() ?? [];
+            lock (session.StoryLock) foreach (var lent in trial?.Characters ?? []) session.Returned.Remove(lent.CharacterId);
+            var touched = before.Union(trial?.Characters.Select(c => c.CharacterId) ?? []).ToList();
+            session.Battle.Recover(touched);
+            var messages = new List<Outgoing>();
+            foreach (var lent in trial?.Characters ?? [])
+                if (!owned.Contains(lent.CharacterId) && !before.Contains(lent.CharacterId))
+                    messages.Add(new ItemNotice(ItemAdded, new PlayerCharacter(lent.CharacterId), Wrapper.Int32(0)));
+            // The level shown for a character of the player that is also lent changes at the start and at the end.
+            foreach (string id in touched.Where(owned.Contains))
+                messages.Add(new ItemNotice(ItemLevel, new PlayerCharacter(id), Wrapper.Int32(_replicationOptions.GetCharacterProgress(id).Level)));
+            messages.Add(trial is null ? QuestSystem.TrialEnded() : QuestSystem.TrialNotice(trial.TrialId));
+            await SendOutgoingAsync(session, messages, CancellationToken.None);
+            log($"[{session.Endpoint}] story team: {(trial is null ? "own team" : string.Join(", ", trial.Characters.Select(c => c.CharacterId)))}");
+            await SendPartyItemsAsync(session, CancellationToken.None);
+            _ = ChangeLentTeamAsync(session, before);
+        }
+        if (player.Sandbox) return;
+        ScheduleTimers(session, data, player, TimeSpan.Zero);
+        if (QuestSystem.Pending(data, player, "ROLE_LEVEL").Any(p => (player.Quests!.First(q => q.QuestId == p.Quest.Id)).Progress.GetValueOrDefault(p.Objective.Id) < Math.Min(player.RoleLevel, p.Objective.Amount)))
+            await ApplyAsync(session, "account level", p => QuestSystem.Report(data, p, "ROLE_LEVEL", p.RoleLevel, Random.Shared, add: false));
+    }
+
+    const int ItemAdded = 1, ItemRemoved = 2, ItemLevel = 10;
+
+    async Task ChangeLentTeamAsync(WorldSession session, IReadOnlySet<string> previous)
+    {
+        try
+        {
+            await ApplyPartyAsync(session);
+            await RefreshPartyStatsAsync(session, CancellationToken.None); // pawns that stay may have another level now
+            var owned = (_replicationOptions.GetPlayerProfile()?.Characters ?? []).Select(c => c.CharacterId).ToHashSet();
+            var returned = previous.Where(id => !session.Party.Contains(id) && !owned.Contains(id)).ToList();
+            lock (session.StoryLock) session.Returned.UnionWith(returned);
+            await SendOutgoingAsync(session, [.. returned.Select(id => new ItemNotice(ItemRemoved, new PlayerCharacter(id), Wrapper.Int32(0)))], CancellationToken.None);
+        }
+        catch (Exception ex) { log($"[{session.Endpoint}] lent team failed: {ex.GetType().Name}: {ex.Message}"); }
+    }
+
+    /// <summary>CONVOY objectives end after the time in the quest table; the client never reports them.</summary>
+    void ScheduleTimers(WorldSession session, GameDataManager data, PlayerProfile player, TimeSpan extra)
+    {
+        foreach (var (quest, objective) in QuestSystem.Pending(data, player, "CONVOY").ToList())
+        {
+            string key = $"{quest.Id}/{objective.Id}";
+            lock (session.Timers) if (!session.Timers.Add(key)) continue;
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(objective.Seconds) + extra);
+                    lock (session.Timers) session.Timers.Remove(key);
+                    if (!IsConnected(session)) return;
+                    await ApplyAsync(session, "timed objective", p => QuestSystem.Report(data, p, "CONVOY", objective.Amount, Random.Shared, quest.Id));
+                }
+                catch (Exception ex) { log($"[{session.Endpoint}] timed objective {key}: {ex.GetType().Name}: {ex.Message}"); }
+            });
+        }
+    }
+
+    /// <summary>False once the client has opened another connection. Sessions of the offline checks are never registered.</summary>
+    /// <summary>Closed, or replaced by a newer one of the same player (which could come from another port).</summary>
+    bool IsGone(WorldSession session) => !IsConnected(session) || Environment.TickCount64 - session.LastInputMs > ClientGoneMs ||
+        _sessions.Values.Any(s => s.Order > session.Order);
+
+    bool IsConnected(WorldSession session) => !_sessions.TryGetValue(session.Endpoint, out var current) || ReferenceEquals(current, session);
+
+    async Task SendOutgoingAsync(WorldSession session, IReadOnlyList<Outgoing> messages, CancellationToken ct)
+    {
+        foreach (var message in messages)
+        {
+            if (message is LayerRpc change)
+            {
+                if (change.Action is QuestSystem.LayerActive or QuestSystem.LayerLoaded) session.Layers[change.Layer] = true;
+                else session.Layers.TryRemove(change.Layer, out _);
+            }
+            if (message is StateRpc rpc)
+            {
+                var block = ActorRpcPacket.Block(rpc.Function, CharacterSystem.PlayerStateFunctionCount, w => rpc.Args(new RpcWriter(w)));
+                int parts = ActorRpcPacket.Parts(block), sequence = session.NextReliableSequence(PlayerStateChannel, parts);
+                for (int part = 0; part < parts; part++)
+                {
+                    var o = session.Control.ReserveActorPacket();
+                    var packet = ActorRpcPacket.CreatePart(session.Control.BasisPacket, o.Sequence, o.ClientAck, o.ClientHistory,
+                        PlayerStateChannel, (sequence + part) & 0x3FF, block, part, JitterClock(), o.FrameTime);
+                    await SendReliableAsync(session.Endpoint, session.Control, o.Sequence, packet, ct);
+                }
+            }
+            else if (message is ControllerRpc controller)
+            {
+                var o = session.Control.ReserveActorPacket();
+                var packet = ActorRpcPacket.Create(session.Control.BasisPacket, o.Sequence, o.ClientAck, o.ClientHistory,
+                    3, session.NextReliableSequence(3), controller.Function, CharacterSystem.PlayerControllerFunctionCount,
+                    w => controller.Args(new RpcWriter(w)), JitterClock(), o.FrameTime, firstPresenceBit: false);
+                await SendReliableAsync(session.Endpoint, session.Control, o.Sequence, packet, ct);
+            }
+            else if (message is StateField field)
+            {
+                var o = session.Control.ReserveActorPacket();
+                await SendReliableAsync(session.Endpoint, session.Control, o.Sequence, ActorPropertyPacket.Create(session.Control.BasisPacket, o.Sequence, o.ClientAck, o.ClientHistory,
+                    PlayerStateChannel, session.NextReliableSequence(PlayerStateChannel), [(field.Handle, field.Write)], JitterClock(), o.FrameTime), ct);
+            }
+            else if (message is ObjectRpc named)
+            {
+                string path = $"{named.Package}.{named.Object}";
+                ulong guid = session.PlacedGuid(path);
+                bool export = session.MustExport(PlayerStateChannel, guid);
+                var o = session.Control.ReserveActorPacket();
+                await SendReliableAsync(session.Endpoint, session.Control, o.Sequence, ActorRpcPacket.Create(session.Control.BasisPacket, o.Sequence, o.ClientAck, o.ClientHistory, PlayerStateChannel,
+                    session.NextReliableSequence(PlayerStateChannel), named.Function, CharacterSystem.PlayerStateFunctionCount, w => named.Args(new RpcWriter(w), guid), JitterClock(), o.FrameTime,
+                    firstPresenceBit: false, pathExport: export ? w => WriteObjectPath(w, session, path) : null), ct);
+            }
+            else if (message is ActorReply about)
+            {
+                ulong guid = about.Target.Guid != 0 ? about.Target.Guid : session.PlacedGuid(about.Target.Key(about.Target.Path.Count));
+                bool export = about.Target.Path.Count > 0 && session.MustExport(about.Channel, guid);
+                var o = session.Control.ReserveActorPacket();
+                var packet = ActorRpcPacket.Create(session.Control.BasisPacket, o.Sequence, o.ClientAck, o.ClientHistory, about.Channel,
+                    session.NextReliableSequence(about.Channel), about.Function,
+                    about.Channel == 3 ? CharacterSystem.PlayerControllerFunctionCount : CharacterSystem.PlayerStateFunctionCount,
+                    w => about.Args(new RpcWriter(w), guid), JitterClock(), o.FrameTime, firstPresenceBit: false,
+                    pathExport: export ? w => about.Target.Export(w, session.PlacedGuid) : null);
+                await SendReliableAsync(session.Endpoint, session.Control, o.Sequence, packet, ct);
+            }
+            else if (message is PawnLook look)
+            {
+                if (session.FormationPawns.FirstOrDefault(p => p.CharacterId == look.CharacterId) is not { } pawn) continue;
+                var o = session.Control.ReserveActorPacket();
+                await SendReliableAsync(session.Endpoint, session.Control, o.Sequence, ActorPropertyPacket.Create(
+                    session.Control.BasisPacket, o.Sequence, o.ClientAck, o.ClientHistory, pawn.ChannelIndex,
+                    session.NextReliableSequence(pawn.ChannelIndex), [(look.Handle, w => WriteFName(w, look.Appearance))], JitterClock(), o.FrameTime), ct);
+            }
+            else if (message is TransferOrder order)
+                await SendTransferAsync(session, order, ct);
+            else if (message is ComponentRpc component)
+                await SendAchievementRpcAsync(session, component, export: false, ct);
+            else if (message is PlayerComponentRpc owned)
+            {
+                bool export = owned.Component != PlayerComponent.Inventory && session.MustExport(PlayerStateChannel, owned.Component.Guid);
+                var o = session.Control.ReserveActorPacket();
+                await SendReliableAsync(session.Endpoint, session.Control, o.Sequence, ActorRpcPacket.Create(session.Control.BasisPacket, o.Sequence, o.ClientAck, o.ClientHistory,
+                    PlayerStateChannel, session.NextReliableSequence(PlayerStateChannel), owned.Function, owned.Component.FunctionCount,
+                    w => owned.Args(new RpcWriter(w)), JitterClock(), o.FrameTime, subobjectGuid: owned.Component.Guid,
+                    subobjectExport: export ? (owned.Component.Guid, CharacterSystem.PlayerStateGuid, owned.Component.Name) : null,
+                    firstPresenceBit: false), ct);
+            }
+            else if (message is ItemNotice notice)
+                await InventorySystem.SendInventoryNotifyBatchAsync(_udp!, session.Endpoint, session.Control, 3, parts => session.NextReliableSequence(3, parts),
+                    CharacterSystem.InventoryComponentGuid, notice.Type, w => WriteItem(w, session, notice.Item), JitterClock, ct, notice.Parameters);
+        }
+    }
+
+    /// <summary>The order goes to the state component of the pawn that the player controls, which gets its NetGUID with the first one.</summary>
+    async Task SendTransferAsync(WorldSession session, TransferOrder order, CancellationToken ct)
+    {
+        bool leaving = !order.Point.Level.Equals(QuestSystem.MapOf(_replicationOptions.GetPlayerProfile()), StringComparison.OrdinalIgnoreCase);
+        if (leaving && !order.Point.Level.Equals(QuestSystem.BigWorld, StringComparison.OrdinalIgnoreCase) && _replicationOptions.GameData?.World.Levels.ContainsKey(order.Point.Level) != true)
+        {
+            log($"[{session.Endpoint}] {order.Point.Level} is not a map of this version; the player stays"); // the city would load again (E-32)
+            return;
+        }
+        if (!order.Silent) await SendTransferOrderAsync(session, order, ct);
+        session.Transferred(leaving);
+        if (_replicationOptions is not { Database: { } database, PlayerUid: { } uid }) return;
+        if (!leaving) { database.SaveTransform(uid, order.Point.Transform); return; }
+        database.SaveMap(uid, order.Point.Level.Equals(QuestSystem.BigWorld, StringComparison.OrdinalIgnoreCase) ? null : order.Point.Level, order.Point.Transform);
+        log($"[{session.Endpoint}] changing map: {session.Map} -> {order.Point.Level}");
+        if (_replicationOptions.ChangeMap is not { } change) return;
+        // The official server gives the client about 0.15 s with the order before the change (0x45D on the gate).
+        _ = Task.Run(async () =>
+        {
+            try { await Task.Delay(150, ct); await change(uid, ct); }
+            catch (Exception ex) { log($"[{session.Endpoint}] change of map: {ex.GetType().Name}: {ex.Message}"); }
+        }, CancellationToken.None);
+    }
+
+    async Task SendTransferOrderAsync(WorldSession session, TransferOrder order, CancellationToken ct)
+    {
+        if (session.FormationPawns.FirstOrDefault(p => p.ActorGuid == session.ActivePawnGuid) is not { } pawn)
+        {
+            log($"[{session.Endpoint}] transfer to {order.Id} not sent: no character in control");
+            return;
+        }
+        bool known = session.StateComponents.TryGetValue(pawn.ActorGuid, out ulong component);
+        if (!known) session.StateComponents[pawn.ActorGuid] = component = session.AllocateDynamicGuid();
+        var o = session.Control.ReserveActorPacket();
+        var packet = ActorRpcPacket.Create(session.Control.BasisPacket, o.Sequence, o.ClientAck, o.ClientHistory,
+            pawn.ChannelIndex, session.NextReliableSequence(pawn.ChannelIndex), TutorialSystem.EnterStateToClientFn, TutorialSystem.StateFunctionCount,
+            w => TutorialSystem.WriteOrder(w, order, (float)FightClock(session)), JitterClock(), o.FrameTime, subobjectGuid: component,
+            subobjectExport: known ? null : (component, pawn.ActorGuid, TutorialSystem.StateComponentName), firstPresenceBit: false);
+        await SendReliableAsync(session.Endpoint, session.Control, o.Sequence, packet, ct);
+        log($"[{session.Endpoint}] sent to {order.Id} ({order.Point.Transform.Split('|')[0]})");
+    }
+
+    /// <summary>The component gets its NetGUID with the first message (an empty popup): without it the client cannot claim.</summary>
+    async Task SendAchievementRpcAsync(WorldSession session, ComponentRpc rpc, bool export, CancellationToken ct)
+    {
+        var o = session.Control.ReserveActorPacket();
+        var packet = ActorRpcPacket.Create(session.Control.BasisPacket, o.Sequence, o.ClientAck, o.ClientHistory,
+            PlayerStateChannel, session.NextReliableSequence(PlayerStateChannel), rpc.Function, AchievementSystem.FunctionCount,
+            w => rpc.Args(new RpcWriter(w)), JitterClock(), o.FrameTime, subobjectGuid: CharacterSystem.AchievementComponentGuid,
+            subobjectExport: export ? (CharacterSystem.AchievementComponentGuid, CharacterSystem.PlayerStateGuid, "AchievementComponent") : null,
+            firstPresenceBit: false);
+        await SendReliableAsync(session.Endpoint, session.Control, o.Sequence, packet, ct);
+    }
+
+    /// <summary>What follows entering: quests that the account can start now. Those in progress were told before (F-217).</summary>
+    async Task SendQuestsAsync(WorldSession session, CancellationToken ct)
+    {
+        if (_replicationOptions is not { GameData: { } data, Database: { } database, PlayerUid: { } uid } ||
+            _replicationOptions.GetPlayerProfile() is not { } entering) return;
+        await SendOutgoingAsync(session, [NoticeSystem.Beside()], ct);
+        await SendOutgoingAsync(session, ProfileSystem.Login(data, entering), ct);
+        await SendOutgoingAsync(session, GachaSystem.Login(data, entering), ct);
+        await SendOutgoingAsync(session, OpActivitySystem.Login(data, entering, DateTimeOffset.UtcNow), ct);
+        await SendOutgoingAsync(session, HomeSystem.Refresh(data, entering, DateTimeOffset.UtcNow).Messages, ct);
+        await SendOutgoingAsync(session, [LikeabilitySystem.Login(data, entering)], ct);
+        if (VehicleSystem.Owned(data, entering).Count > 0) await SendOutgoingAsync(session, [VehicleSystem.List(data, entering)], ct);
+        await SendOutgoingAsync(session, [QuickBarSystem.Bar(entering)], ct);
+        await SendOutgoingAsync(session, ModuleSystem.Login(entering), ct);
+        bool inside = _clone is { } run && CloneSystem.Of(entering).Inside == run.Clone.Id && run.Clone.Map.Equals(session.Map, StringComparison.OrdinalIgnoreCase);
+        if (!inside) _clone = null;
+        await SendOutgoingAsync(session, CloneSystem.Login(entering, _clone, DateTimeOffset.UtcNow), ct);
+        if (inside) _ = StandInsideAsync(session, data, _clone!, null);
+        await SendOutgoingAsync(session, AbyssSystem.Login(data, entering, DateTimeOffset.UtcNow), ct);
+        bool taught = _lesson is { } lesson && TeachSystem.Of(entering).Inside.Equals(lesson.Lesson.Id, StringComparison.OrdinalIgnoreCase) && InLessons(session);
+        if (!taught) _lesson = null;
+        await SendOutgoingAsync(session, TeachSystem.Login(entering, _lesson), ct);
+        if (taught) _ = StandInLessonAsync(session, data, _lesson!, null);
+        if (entering.Sandbox) return;
+        var messages = new List<Outgoing>();
+        database.Update(uid, player =>
+        {
+            var updated = QuestSystem.StartPending(data, player, messages);
+            return messages.Count == 0 || updated.Quests?.Count == player.Quests?.Count ? player : updated;
+        });
+        if (_replicationOptions.GetPlayerProfile() is { TutorialSkipped: false } story)
+        {
+            messages.InsertRange(0, QuestSystem.Layers(data, story));
+            if (!taught && session.Trial is { } lent) messages.Add(QuestSystem.TrialNotice(lent.TrialId));
+        }
+        await SendAchievementRpcAsync(session, new ComponentRpc(AchievementSystem.PopupFn, w => w.EmptyArray()), export: true, ct);
+        var now = DateTimeOffset.UtcNow;
+        database.Update(uid, player => EventSystem.SignToday(data, MailSystem.Deliver(data, player, now), now));
+        messages.AddRange(EventSystem.Login(data, _replicationOptions.GetPlayerProfile()!, now));
+        messages.Add(TycoonSystem.Fons(_replicationOptions.GetPlayerProfile()!));
+        var today = DailySystem.Today(_replicationOptions.GetPlayerProfile()!, now);
+        messages.Add(DailySystem.Activation(0, today.Activation));
+        messages.Add(DailySystem.Record(today.Rewards));
+        await SendOutgoingAsync(session, messages, ct);
+        if (_replicationOptions.AccountChanged is { } changed) await changed(uid, ct);
+        ScheduleTimers(session, data, _replicationOptions.GetPlayerProfile()!, TimeSpan.FromSeconds(10)); // the map may still be loading
+        log($"[{session.Endpoint}] {_replicationOptions.GetPlayerProfile()?.Quests?.Count ?? 0} quests in progress sent");
+    }
+
+    void WriteItem(BitWriter w, WorldSession session, object? item)
+    {
+        w.WriteUInt16((ushort)(item is null ? 0 : 1));
+        switch (item)
+        {
+            case PlayerItem stack: InventorySystem.WriteStackItemNetInfo(w, stack); break;
+            case CoolingItem cooling: InventorySystem.WriteStackItemNetInfo(w, cooling.Item, cooling.ReadyAt); break;
+            case PlayerFork fork:
+                InventorySystem.WriteForkItemNetInfo(w, fork, fork.CharacterId is { } owner ? session.SerialOf(owner) : 0, DateTime.UtcNow.Ticks);
+                break;
+            case PlayerModule module:
+                ModuleSystem.WriteItem(w, module, module.CharacterId is { } bearer ? session.SerialOf(bearer) : 0);
+                break;
+            case PlayerCharacter or BoardedCharacter:
+                var (c, grid) = item is BoardedCharacter boarded ? (boarded.Character, boarded.Grid) : ((PlayerCharacter)item, null);
+                var progress = _replicationOptions.GetCharacterProgress(c.CharacterId);
+                InventorySystem.WriteCharacterItemNetInfo(w, c.CharacterId, 1u, session.SerialOf(c.CharacterId), DateTime.UtcNow.Ticks,
+                    session.FormationPawns.Any(p => p.CharacterId == c.CharacterId),
+                    _replicationOptions.GameData?.CharacterAbilities.GetValueOrDefault(c.CharacterId) ?? [],
+                    grid is null ? progress : progress with { Grid = grid });
+                break;
+        }
+    }
+
+    /// <summary>Level, attributes and Fork of the party pawns after an upgrade.</summary>
+    async Task RefreshPartyStatsAsync(WorldSession session, CancellationToken ct)
+    {
+        foreach (var pawn in session.FormationPawns)
+        {
+            if (!session.PawnSubobjects.TryGetValue(pawn.ActorGuid, out var guids)) continue;
+            var progress = _replicationOptions.GetCharacterProgress(pawn.CharacterId);
+            var stats = _replicationOptions.GetCharacterStats(pawn.CharacterId);
+            string forkId = _replicationOptions.GetFork(pawn.CharacterId)?.ForkId ?? InventorySystem.DefaultForkId;
+
+            var o = session.Control.ReserveActorPacket();
+            await SendReliableAsync(session.Endpoint, session.Control, o.Sequence, ActorPropertyPacket.Create(
+                session.Control.BasisPacket, o.Sequence, o.ClientAck, o.ClientHistory, pawn.ChannelIndex,
+                session.NextReliableSequence(pawn.ChannelIndex),
+                [(53u, w => w.WriteInt32(progress.Level)), (103u, w => WriteFName(w, forkId))], JitterClock(), o.FrameTime), ct);
+
+            foreach (var (guid, name, fields) in new (ulong, string, IReadOnlyList<(uint, Action<BitWriter>)>)[]
+            {
+                (guids.Attributes, "AttributeSet", AttributeFields(stats, all: true)),
+                (guids.CharacterAttributes, "HTCharacterAttributeSet", ForkFields(progress.ForkSerial ?? 0)),
+                (guids.AbilitySystem, "AbilitySystemComponent", [.. PanelFields(stats, session.Battle.HealthOf(pawn.CharacterId, stats.Hp), session.Energy.Of(pawn.CharacterId, stats.ChargeMax)), .. RingField(session, pawn.CharacterId)]),
+            })
+            {
+                o = session.Control.ReserveActorPacket();
+                await SendReliableAsync(session.Endpoint, session.Control, o.Sequence, ActorPropertyPacket.CreateSubobject(
+                    session.Control.BasisPacket, o.Sequence, o.ClientAck, o.ClientHistory, pawn.ChannelIndex,
+                    session.NextReliableSequence(pawn.ChannelIndex), guid, pawn.ActorGuid, name, fields, JitterClock(), o.FrameTime), ct);
+            }
+        }
+    }
+}

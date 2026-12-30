@@ -1,0 +1,324 @@
+using System.Text.Json;
+
+namespace Mint.GameServer.Data;
+
+/// <summary>A chest or oracle stone placed in the map. <paramref name="Index"/> is its bit in the Static*DataRec tables of 0x671.</summary>
+/// <param name="Kind">OracleStone, Common (DT_TreasureboxConfig) or Envir (DT_EnvirTreasureBoxConfig).</param>
+public sealed record Collectible(string Kind, string Id, string AreaId, int Index, string DropId, bool NeedUnlock);
+
+/// <summary>Row of a YaHaHa table: <paramref name="Index"/> is its bit in the record <paramref name="Table"/>.</summary>
+public sealed record MapFlag(string Id, string Table, int Index, int CooldownMinutes, string DropId);
+public sealed record RandomPoint(string Id, string Type, double X, double Y, double ProtectDistance);
+public sealed record RandomType(string Id, double Range, bool Dynamic, IReadOnlyList<string> Items);
+public sealed record RandomDrop(string DropId, int WeeklyLimit);
+
+/// <param name="Type">Name in EObjectiveType without its prefix: TALK, KILL, CONVOY...</param>
+/// <param name="Seconds">CONVOY: how long it lasts. The server finishes it.</param>
+/// <param name="Map">ARRIVE: map to enter, if the objective is a whole map.</param>
+public sealed record QuestObjective(string Id, int Amount, bool Optional, string Type = "", double Seconds = 0, string Map = "", string TeleportId = "")
+{
+    /// <summary>What has to be bought, opened or won. Empty: anything.</summary>
+    public IReadOnlyList<string> Targets { get; init; } = [];
+    public bool Accepts(IReadOnlyList<string> what) => Targets.Count == 0 || what.Any(w => Targets.Contains(w, StringComparer.OrdinalIgnoreCase));
+}
+/// <summary>Destination of DT_TransferDataTable.</summary>
+public sealed record TransferPoint(string Level, string Transform);
+/// <summary>Package of a map. Partitioned worlds have a WorldDataLayers actor.</summary>
+public sealed record LevelInfo(string Package, bool Partitioned)
+{
+    public string Folder => Package[..(Package.LastIndexOf('/') + 1)];
+}
+/// <summary>Where the player appears when entering the world with a quest in progress.</summary>
+public sealed record QuestLocation(string Map, string Transform);
+/// <summary>A character lent by a quest (DT_TrialCharacterDataTable).</summary>
+/// <param name="Fork">Rows of DT_Trial* with its weapon, board and cartridge.</param>
+public sealed record TrialCharacter(string TrialId, string CharacterId, int Level, int Breakthrough, int Awaken, string Fork = "", string Board = "", string Core = "",
+    Dictionary<string, int>? Skills = null);
+
+/// <summary>Team lent by a quest. Every one of the story takes the player's own team out (TrialCharacterTeam_ClearAll, F-218).</summary>
+public sealed record TrialTeam(string TrialId, IReadOnlyList<TrialCharacter> Characters, bool KeepsOwnTeam)
+{
+    public TrialCharacter? Of(string characterId) => Characters.FirstOrDefault(c => c.CharacterId == characterId);
+
+    /// <summary>Who is in the world while the team is lent.</summary>
+    public IReadOnlyList<string> Party(IReadOnlyList<string> own)
+    {
+        var lent = Characters.Select(c => c.CharacterId);
+        return [.. (KeepsOwnTeam ? lent.Concat(own) : lent).Distinct().Take(4)];
+    }
+}
+/// <summary>Map layer that exists between two quests (LocalPlayerDataLayerTable).</summary>
+public sealed record QuestLayer(string Name, string Begin, string End, bool OnlyLoad, string Asset = "");
+public sealed record QuestInfo(string Id, bool Enabled, bool AnyObjective, IReadOnlyList<QuestObjective> Objectives, IReadOnlyList<string> PreQuests,
+    bool AnyPreQuest, int NeedLevel, IReadOnlyList<string> Next, bool AutoNext, bool NeedSubmit, bool Loop, string AwardDropId, bool ShowAward,
+    string UnlockTeleportId, bool Main = false, string TrialId = "", QuestLocation? Location = null);
+
+/// <summary>Phone chats of a quest: the one that offers it, the one it brings when accepted, and those it brings when finished.</summary>
+public sealed record QuestChats(string? Offer, string? OnAccept, IReadOnlyList<string> OnFinish);
+
+/// <param name="Target">Map icon or notification type that the objective counts.</param>
+public sealed record GuideTask(string Id, string Objective, string Target, int Amount, int Level, int AbilityCount, IReadOnlyList<string> Quests, string DropId = "")
+{
+    /// <summary>Counts the core pieces of the modules instead of the common ones.</summary>
+    public bool Core { get; init; }
+    /// <summary>Chapter of the guide: the number in its reward (drop_adventure_quest3_reward).</summary>
+    public int Chapter { get; } = int.TryParse(string.Concat(DropId.Where(char.IsAsciiDigit)), out int n) ? n : 0;
+}
+
+/// <param name="Condition">Single condition of the table (tag, item type or value); null if there are several.</param>
+public sealed record AchievementInfo(string Id, string Category, string Type, string? Condition, long Amount, IReadOnlyList<(string ItemId, int Amount)> Awards);
+public sealed record DailyTask(string Id, string Objective, string Target, int Amount, int Activation);
+public sealed record ActivityTier(int Index, int Activation, IReadOnlyList<(string ItemId, int Amount)> Awards);
+public sealed record MailInfo(string Id, string Title, string Content, string Sender, string DropId, int MinLevel, string QuestId, string VehicleId = "");
+
+/// <summary>Placed collectibles (tools/Mint.LevelActors) and quest tables of the 1.6.0 client (F-159, F-160).</summary>
+public sealed class WorldTables
+{
+    static readonly StringComparer Ids = StringComparer.OrdinalIgnoreCase;
+
+    /// <summary>By level actor name, which is how the client names the target of an interaction.</summary>
+    public Dictionary<string, Collectible> ByActor { get; } = new(Ids);
+    public Dictionary<string, MapFlag> Flags { get; } = new(Ids);
+    public Dictionary<string, RandomPoint> RandomPoints { get; } = new(Ids);
+    public Dictionary<string, RandomType> RandomTypes { get; } = new(Ids);
+    public Dictionary<string, QuestChats> QuestChats { get; } = new(Ids);
+    public Dictionary<string, RandomDrop> RandomDrops { get; } = new(Ids);
+    public Dictionary<string, Collectible> Collectibles { get; } = new(Ids);
+    public Dictionary<string, QuestInfo> Quests { get; } = new(Ids);
+    public Dictionary<string, TrialTeam> Trials { get; } = new(Ids);
+    public Dictionary<string, TransferPoint> Transfers { get; } = new(Ids);
+    public Dictionary<string, LevelInfo> Levels { get; } = new(Ids);
+    /// <summary>Loading screens shown when leaving a map.</summary>
+    public List<string> ExitLoadings { get; } = [];
+    /// <summary>Layer instances by the name of their asset.</summary>
+    public Dictionary<string, string> LayerNames { get; private set; } = new(Ids);
+
+    /// <summary>Layers of another map mean nothing to the client: each map keeps its own in its folder.</summary>
+    public bool IsOn(QuestLayer layer, string map)
+    {
+        string? owner = Levels.Where(l => l.Key != QuestSystemMap && layer.Asset.StartsWith(l.Value.Folder, StringComparison.OrdinalIgnoreCase)).Select(l => l.Value.Folder).FirstOrDefault();
+        return map.Equals(QuestSystemMap, StringComparison.OrdinalIgnoreCase) ? owner is null
+            : owner is not null && Levels.TryGetValue(map, out var level) && owner.Equals(level.Folder, StringComparison.OrdinalIgnoreCase);
+    }
+    const string QuestSystemMap = "XL_map_bigworld_test";
+    public List<QuestLayer> Layers { get; } = [];
+    /// <summary>Quests that another one leads to.</summary>
+    public HashSet<string> Reachable { get; } = new(Ids);
+    public ILookup<string, QuestLayer> LayersByBegin { get; private set; } = Array.Empty<QuestLayer>().ToLookup(l => l.Begin);
+    public ILookup<string, QuestLayer> LayersByEnd { get; private set; } = Array.Empty<QuestLayer>().ToLookup(l => l.End);
+
+    /// <summary>Exploration points by kind and the areas that have them (MapExplore/).</summary>
+    public Dictionary<string, int> ExploreValues { get; } = new(StringComparer.Ordinal);
+    public List<string> ExploreAreas { get; } = [];
+    public List<GuideTask> GuideTasks { get; } = [];
+    public Dictionary<string, AchievementInfo> Achievements { get; } = new(Ids);
+    public List<DailyTask> DailyTasks { get; } = [];
+    public List<ActivityTier> ActivityTiers { get; } = [];
+    public List<MailInfo> Mails { get; } = [];
+
+    public static WorldTables Load(string directory)
+    {
+        var t = new WorldTables();
+        Rows(Path.Combine(directory, "MapExplore", "DT_MapExploreValueConfig.json"), (id, v) => t.ExploreValues[id] = Number(v, "ExploreValue"));
+        Rows(Path.Combine(directory, "MapExplore", "DT_MapExploreConfig.json"), (id, _) => t.ExploreAreas.Add(id));
+        Rows(Path.Combine(directory, "SimpleQuest", "DT_AdventureManualSimpleQuest.json"), (id, v) =>
+        {
+            if (ReadGuideTask(id, v) is { } task) t.GuideTasks.Add(task);
+        });
+        static string Condition(JsonElement c) => Text(c, "Type").Split("::")[^1] switch
+        {
+            "TAG" => Text(c, "Tag"),
+            "ITEM_TYPE" => Text(c, "ItemType").Split("::")[^1],
+            "VALUE" when Text(c, "Compare").EndsWith("::Equal", StringComparison.Ordinal) => "=" + Number(c, "Value"),
+            "QUALITY" when Text(c, "Compare").EndsWith("::Equal", StringComparison.Ordinal) => Text(c, "ItemQuality").Split("QUALITY_")[^1],
+            _ => "?",
+        };
+        Rows(Path.Combine(directory, "DT_AchievementConfigInfo.json"), (id, v) =>
+        {
+            var conditions = Items(v, "ConditionData").Select(Condition).ToList();
+            t.Achievements[id] = new AchievementInfo(id, Text(v, "AchievementMainType").Split("::")[^1], Text(v, "Type").Split("::")[^1],
+                conditions.Count > 1 && Text(v, "Type") == "EAchievementTask::EquipmentFixed" && !conditions.Contains("?") ? string.Join("|", conditions) : conditions.Count > 1 || Items(v, "ConditionGroups").Any() ? null : conditions.FirstOrDefault() ?? "", Math.Max(1, Number(v, "Amout")),
+                Items(v, "AwardInfo").Select(a => (Text(a, "ItemID"), Number(a, "Amount"))).Where(a => a.Item2 > 0).ToList());
+        });
+        Rows(Path.Combine(directory, "SimpleQuest", "DT_AdventureManualDailyQuest.json"), (id, v) =>
+        {
+            if (!v.TryGetProperty("ObjectiveInfo", out var o)) return;
+            string target = Text(o, "NotifyItemType").Split("::")[^1];
+            if (Items(o, "ItemIDArray").Select(i => i.GetString() ?? "").FirstOrDefault() is { } item) target = item;
+            int activation = v.TryGetProperty("QuestAwardData", out var award)
+                ? Items(award, "SimpleAwards").Where(a => Text(a, "ItemID") == "Activation").Sum(a => Number(a, "Amount")) : 0;
+            t.DailyTasks.Add(new DailyTask(id, Text(o, "ObjectiveType").Split("::")[^1], target, Math.Max(1, Number(o, "Amount")), activation));
+        });
+        Rows(Path.Combine(directory, "SimpleQuest", "DT_AdventureManualDailyRewards.json"), (_, v) =>
+            t.ActivityTiers.Add(new ActivityTier(Number(v, "OrderId"), Number(v, "Activation"),
+                Items(v, "RewardItems").Select(a => (Text(a, "ID"), Number(a, "Number"))).ToList())));
+        // Only mails whose condition Mint can check: account level and finished quest.
+        var conditionsOfMail = new Dictionary<string, (int Level, string Quest, string Vehicle)>(Ids);
+        Rows(Path.Combine(directory, "Mail", "DT_MailConditionConfig.json"), (id, v) =>
+        {
+            if (Text(v, "CreateRoleTimeStart").Length > 0 || Number(v, "DayCount") > 0 || Number(v, "RechargeMin") > 0 || Number(v, "RechargeMax") > 0 ||
+                Number(v, "RoleLevelMax") > 0 || Number(v, "WorldLevelMin") > 0 || Number(v, "WorldLevelMax") > 0 || Items(v, "RoleIds").Any() ||
+                Items(v, "CountryCode").Any() || Named(Text(v, "UnLockID"))) return;
+            conditionsOfMail[id] = (Number(v, "RoleLevelMin"), Text(v, "QuestId"), Text(v, "VehicleID"));
+        });
+        Rows(Path.Combine(directory, "Mail", "DT_NewGameSystemMailOverSea.json"), (id, v) =>
+        {
+            if (!conditionsOfMail.TryGetValue(Text(v, "MailConditions"), out var c)) return;
+            string Words(string name) => v.TryGetProperty(name, out var x) ? Text(x, "SourceString") : "";
+            t.Mails.Add(new MailInfo(id, Words("MailTitle"), Words("MailContent"), Words("MailSender"), Text(v, "DropID"), c.Level, Named(c.Quest) ? c.Quest : "", Named(c.Vehicle) ? c.Vehicle : ""));
+        });
+        foreach (string table in (string[])["BigWorld", "Quest", "Clone"])
+            Rows(Path.Combine(directory, "YaHaHa", $"DT_{table}YaHaHaConfig.json"), (id, v) =>
+                t.Flags[id] = new MapFlag(id, Text(v, "TableName"), Number(v, "Index"), Bool(v, "CanReset") ? Number(v, "CD") : 0, Text(v, "DropID")));
+        Rows(Path.Combine(directory, "RandomItem", "DT_RandomItem.json"), (id, v) =>
+        {
+            if (Text(v, "LevelName") != "XL_map_bigworld_test" || !v.TryGetProperty("Transform", out var at) || !at.TryGetProperty("Translation", out var p)) return;
+            t.RandomPoints[id] = new RandomPoint(id, Text(v, "RandomTypeName"), Real(p, "X"), Real(p, "Y"), Real(v, "ProtectDistance"));
+        });
+        Rows(Path.Combine(directory, "RandomItem", "DT_RandomItemType.json"), (id, v) => t.RandomTypes[id] = new RandomType(id, Real(v, "Range"),
+            Text(v, "GenerateType").EndsWith("::DynamicType", StringComparison.Ordinal), Items(v, "DropItemArray").Select(i => i.GetString() ?? "").ToList()));
+        Rows(Path.Combine(directory, "RandomItem", "DT_RandomItemDrop.json"), (id, v) =>
+            t.RandomDrops[id] = new RandomDrop(Text(v, "AwardDropID"), Number(v, "PickUpMaxCount")));
+        Rows(Path.Combine(directory, "Treasurebox_LevelActors.json"), (actor, v) =>
+        {
+            var c = new Collectible(Text(v, "Kind"), Text(v, "Id"), Text(v, "AreaId"), Number(v, "Index"), Text(v, "DropID"), Bool(v, "NeedUnlock"));
+            t.ByActor[actor] = c;
+            t.Collectibles[c.Id] = c;
+        });
+        if (!Directory.Exists(directory)) return t;
+        foreach (string file in Directory.EnumerateFiles(directory, "*uest*.json").Order(StringComparer.Ordinal))
+            Rows(file, (id, v) =>
+            {
+                if (!v.TryGetProperty("ObjectivesInfo", out _)) return;
+                if (v.TryGetProperty("LikeabilityData", out var phone) && phone.ValueKind == JsonValueKind.Object)
+                {
+                    var chats = new QuestChats(Named(Text(phone, "ActiveChatItemID")) ? Text(phone, "ActiveChatItemID") : null,
+                        Named(Text(phone, "AcceptChatItemID")) ? Text(phone, "AcceptChatItemID") : null,
+                        Items(phone, "PushChatItemIDs").Select(c => c.GetString() ?? "").Where(Named).ToList());
+                    if (chats.Offer is not null || chats.OnAccept is not null || chats.OnFinish.Count > 0) t.QuestChats.TryAdd(id, chats);
+                }
+                var award = v.TryGetProperty("QuestAward", out var a) && a.ValueKind == JsonValueKind.Object ? a : default;
+                t.Quests.TryAdd(id, new QuestInfo(id, Bool(v, "bEnabled"), Text(v, "ObjectiveType").EndsWith("_CHOICE", StringComparison.Ordinal),
+                    Items(v, "ObjectivesInfo").Select(o => new QuestObjective(Text(o, "ObjectiveID"), Math.Max(1, Number(o, "Amount")), Bool(o, "Optional"),
+                        Text(o, "ObjectiveType").Split("EOT_")[^1], Real(o, "ConvoyProtectTime"), Named(Text(o, "NeedArriveMapName")) ? Text(o, "NeedArriveMapName") : "",
+                        Named(Text(o, "CompleteTeleportID")) ? Text(o, "CompleteTeleportID") : "") { Targets = Targets(o) }).ToList(),
+                    Items(v, "PreQuests").Select(p => Text(p, "PreQuestName")).Where(Named).ToList(),
+                    Text(v, "PreQuestConditionType").EndsWith("::Or", StringComparison.Ordinal), Number(v, "NeedLevel"),
+                    Items(v, "NextQuests").Select(n => n.GetString() ?? "").Where(Named).ToList(), Bool(v, "bAutoNext"), Bool(v, "NeedSubmit"),
+                    Bool(v, "bLoop"), Named(Text(award, "AwardGroupID")) ? Text(award, "AwardGroupID") : "", Bool(award, "bShowAwardWindow"),
+                    Named(Text(v, "UnlockTeleportID")) ? Text(v, "UnlockTeleportID") : "",
+                    // Main story: chapters MP (prologue) and MU, whatever the quest type.
+                    Text(v, "ChapterID") is var chapter && (chapter.StartsWith("MU", StringComparison.Ordinal) || chapter.StartsWith("MP", StringComparison.Ordinal)),
+                    Named(Text(v, "TrialCharacterID")) ? Text(v, "TrialCharacterID") : "", Location(v)));
+            });
+        var skills = new Dictionary<string, Dictionary<string, int>>(Ids);
+        Rows(Path.Combine(directory, "Character", "Trial", "DT_TrialSkillDataTable.json"), (id, v) => skills[id] = Items(v, "TrialAbilityConfig")
+            .GroupBy(a => Text(a, "AbilityId"), Ids).ToDictionary(g => g.Key, g => Number(g.Last(), "DefaultLevel"), Ids));
+        Rows(Path.Combine(directory, "Character", "Trial", "DT_TrialCharacterDataTable.json"), (id, v) =>
+        {
+            var lent = Items(v, "TrialCharacterList").Where(c => Named(Text(c, "CharacterID")))
+                .Select(c => new TrialCharacter(id, Text(c, "CharacterID"), Math.Max(1, Number(c, "CharacterLevel")), Number(c, "BreakthroughLevel"), Number(c, "AwakenLevel"),
+                    Text(c, "TrialForkID"), Text(c, "TrialEquipmentSlotsID"), Text(c, "TrialEquipmentCoreID"), skills.GetValueOrDefault(Text(c, "TrialSkillID"))))
+                .DistinctBy(c => c.CharacterId).ToList();
+            if (lent.Count > 0) t.Trials[id] = new TrialTeam(id, lent, Text(v, "TrialCharacterTeamType").EndsWith("_Inherit", StringComparison.Ordinal));
+        });
+        Rows(Path.Combine(directory, "DT_TransferDataTable.json"), (id, v) =>
+        {
+            if (v.TryGetProperty("Transform", out var at) && at.TryGetProperty("Translation", out var p) && at.TryGetProperty("Rotation", out var q))
+                t.Transfers[id] = new TransferPoint(Text(v, "BelongLevelName"), FormattableString.Invariant(
+                    $"{Real(p, "X"):F6},{Real(p, "Y"):F6},{Real(p, "Z"):F6}|{Rotator(Real(q, "X"), Real(q, "Y"), Real(q, "Z"), Real(q, "W"))}|1.000000,1.000000,1.000000"));
+        });
+        string levelsFile = Path.Combine(directory, "Mint", "LevelPaths.json");
+        if (File.Exists(levelsFile))
+            foreach (var (level, info) in JsonSerializer.Deserialize<Dictionary<string, LevelInfo>>(File.ReadAllText(levelsFile))!) t.Levels[level] = info;
+        Rows(Path.Combine(directory, "DT_LoadingConfig.json"), (id, _) => { if (id.EndsWith("_Exit", StringComparison.OrdinalIgnoreCase)) t.ExitLoadings.Add(id); });
+        // The table names the layer asset; the client's own log says which layer instance it is (F-164).
+        string namesFile = Path.Combine(directory, "Mint", "DataLayerNames.json");
+        var names = File.Exists(namesFile)
+            ? new Dictionary<string, string>(JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(namesFile))!, Ids) : new Dictionary<string, string>(Ids);
+        t.LayerNames = names;
+        Rows(Path.Combine(directory, "LocalPlayerDataLayerTable.json"), (_, v) =>
+        {
+            if (Bool(v, "bOnlyInVisibleActors")) return;
+            foreach (var asset in Items(v, "DataLayerAssets"))
+                if (names.TryGetValue(Text(asset, "AssetPathName").Split('.')[^1], out string? layer))
+                    t.Layers.Add(new QuestLayer(layer, Text(v, "BeginQuest"), Text(v, "EndQuest"), Bool(v, "bOnlyLoad"), Text(asset, "AssetPathName")));
+        });
+        foreach (var quest in t.Quests.Values) t.Reachable.UnionWith(quest.Next);
+        t.LayersByBegin = t.Layers.ToLookup(l => l.Begin, Ids);
+        t.LayersByEnd = t.Layers.ToLookup(l => l.End, Ids);
+        return t;
+    }
+
+    static QuestLocation? Location(JsonElement quest)
+    {
+        if (!quest.TryGetProperty("ReloadLocation", out var at) || at.ValueKind != JsonValueKind.Object || !Named(Text(at, "LevelName")) ||
+            !at.TryGetProperty("Location", out var p) || !at.TryGetProperty("Rotator", out var r)) return null;
+        return new QuestLocation(Text(at, "LevelName"), FormattableString.Invariant(
+            $"{Real(p, "X"):F6},{Real(p, "Y"):F6},{Real(p, "Z"):F6}|{Real(r, "Pitch"):F6},{Real(r, "Yaw"):F6},{Real(r, "Roll"):F6}|1.000000,1.000000,1.000000"));
+    }
+
+    /// <summary>Pitch, yaw and roll of a rotation (FQuat::Rotator).</summary>
+    internal static string Rotator(double x, double y, double z, double w)
+    {
+        const double degrees = 180 / Math.PI;
+        double pitch = Math.Asin(Math.Clamp(2 * (z * x - w * y), -1, 1));
+        double yaw = Math.Atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z));
+        double roll = Math.Atan2(-2 * (w * x + y * z), 1 - 2 * (x * x + y * y));
+        return FormattableString.Invariant($"{pitch * degrees:F6},{yaw * degrees:F6},{roll * degrees:F6}");
+    }
+
+    static double Real(JsonElement v, string name) =>
+        v.ValueKind == JsonValueKind.Object && v.TryGetProperty(name, out var x) && x.ValueKind == JsonValueKind.Number ? x.GetDouble() : 0;
+
+    static bool Named(string id) => id is not ("" or "None");
+
+    /// <summary>Added to a rival who has to be beaten and not only raced.</summary>
+    public const string Won = "#won";
+
+    internal static GuideTask? ReadGuideTask(string id, JsonElement v)
+    {
+        if (!v.TryGetProperty("ObjectiveInfo", out var o)) return null;
+        string kind = Text(o, "ObjectiveType").Split("::")[^1];
+        string target = kind == "ActiveTeleport" ? Text(o, "MapIconID") : kind == "AbyssCompleted" ? Text(o, "AbyssID") : kind == "CloneCompleted" ? Text(o, "CloneType").Split("::")[^1]
+            : (Items(o, "NotifyItemTypeArray").Select(n => n.GetString() ?? "").FirstOrDefault() ?? Text(o, "NotifyItemType")).Split("::")[^1];
+        return new GuideTask(id, kind, target, Math.Max(1, Number(o, "Amount")), Math.Max(Math.Max(Number(o, "Level"), Number(o, "AbyssLevel")), Number(o, "AbilityLevel")),
+            Number(o, "AbilityAmount"), Items(o, kind == "CloneCompleted" ? "CloneIDArray" : "SubQuests").Select(q => q.GetString() ?? "").ToList(),
+            v.TryGetProperty("QuestAwardData", out var prize) ? Text(prize, "AwardGroupID") : "") { Core = Text(o, "ItemType").EndsWith("_CORE", StringComparison.Ordinal) };
+    }
+
+    /// <summary>What an objective of buying, opening, racing or finishing a domain names. A good with its own name does not look at the shop.</summary>
+    static IReadOnlyList<string> Targets(JsonElement o)
+    {
+        List<string> Names(string field) => [.. Items(o, field).Select(i => (i.GetString() ?? "").Split("EKUT_")[^1]).Where(Named)];
+        return Text(o, "ObjectiveType").Split("EOT_")[^1] switch
+        {
+            "SHOP_BUY" => Named(Text(o, "ItemID")) ? [Text(o, "ItemID")] : Names("Shops"),
+            "VEHICLE_BUY" => Bool(o, "bByMultiCarType") ? Names("MultiVehicleType") : Bool(o, "bByCarType") ? [Text(o, "VehicleType").Split("EKUT_")[^1]] : Names("VehicleArray"),
+            "REALESTATE_BUY" => Names("RealEstateArray"),
+            "RACE_PVE" => Bool(o, "bNeedWin") ? [.. Names("RaceIDArray").Select(id => id + Won)] : Names("RaceIDArray"),
+            "STORE_OPEN" => Names("StoreBrandArray"),
+            "CLONE_COMPLETED" => Names("CloneIDArray"),
+            "ABYSS_COMPLETED" => [$"{Text(o, "AbyssID")}/{Number(o, "AbyssLevel")}"],
+            _ => [],
+        };
+    }
+
+    static void Rows(string path, Action<string, JsonElement> row)
+    {
+        if (!File.Exists(path)) return;
+        using var doc = JsonDocument.Parse(File.ReadAllBytes(path));
+        var root = doc.RootElement;
+        if (root.ValueKind == JsonValueKind.Array && root.GetArrayLength() > 0) root = root[0];
+        if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("Rows", out var rows) || rows.ValueKind != JsonValueKind.Object) return;
+        foreach (var p in rows.EnumerateObject()) if (p.Value.ValueKind == JsonValueKind.Object) row(p.Name, p.Value);
+    }
+
+    static string Text(JsonElement v, string name) =>
+        v.ValueKind == JsonValueKind.Object && v.TryGetProperty(name, out var x) && x.ValueKind == JsonValueKind.String ? x.GetString()! : "";
+    static int Number(JsonElement v, string name) =>
+        v.ValueKind == JsonValueKind.Object && v.TryGetProperty(name, out var x) && x.ValueKind == JsonValueKind.Number ? (int)x.GetDouble() : 0;
+    static bool Bool(JsonElement v, string name) => v.ValueKind == JsonValueKind.Object && v.TryGetProperty(name, out var x) && x.ValueKind == JsonValueKind.True;
+    static IEnumerable<JsonElement> Items(JsonElement v, string name) =>
+        v.ValueKind == JsonValueKind.Object && v.TryGetProperty(name, out var x) && x.ValueKind == JsonValueKind.Array ? x.EnumerateArray() : [];
+}

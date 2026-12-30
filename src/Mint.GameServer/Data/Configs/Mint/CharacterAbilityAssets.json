@@ -1,0 +1,382 @@
+{
+ "1003": {
+  "Abilities": [
+   "Melee",
+   "Evade",
+   "Skill",
+   "UltraSkill",
+   "Appear",
+   "QTE",
+   "PerfectEvade"
+  ],
+  "Folder": "Ability_003_Sagiri",
+  "Prefix": "GA_Sagiri"
+ },
+ "1004": {
+  "Abilities": [
+   "Melee",
+   "Evade",
+   "Skill",
+   "UltraSkill",
+   "Appear",
+   "QTE",
+   "PerfectEvade"
+  ],
+  "Folder": "Ability_004_Lacrimosa",
+  "Prefix": "GA_Lacrimosa"
+ },
+ "1008": {
+  "Abilities": [
+   "Melee",
+   "Evade",
+   "Skill",
+   "UltraSkill",
+   "Appear",
+   "QTE",
+   "PerfectEvade"
+  ],
+  "Folder": "Ability_008_Skia",
+  "Prefix": "GA_Skia"
+ },
+ "1010": {
+  "Abilities": [
+   "Melee",
+   "Evade",
+   "Skill",
+   "UltraSkill",
+   "Appear",
+   "QTE",
+   "PerfectEvade"
+  ],
+  "Folder": "Ability_010_Nanally",
+  "Prefix": "GA_Nanally"
+ },
+ "1019": {
+  "Abilities": [
+   "Melee",
+   "Evade",
+   "Skill",
+   "UltraSkill",
+   "Appear",
+   "QTE",
+   "PerfectEvade"
+  ],
+  "Folder": "Ability_019_Mint",
+  "Prefix": "GA_Mint019"
+ },
+ "1020": {
+  "Abilities": [
+   "Melee",
+   "Evade",
+   "Skill",
+   "UltraSkill",
+   "Appear",
+   "QTE"
+  ],
+  "Folder": "Ability_020_haniel",
+  "Prefix": "GA_Haniel"
+ },
+ "1021": {
+  "Abilities": [
+   "Melee",
+   "Evade",
+   "Skill",
+   "UltraSkill",
+   "Appear",
+   "QTE",
+   "PerfectEvade"
+  ],
+  "Folder": "Ability_021_Edgar",
+  "Prefix": "GA_Edgar"
+ },
+ "1023": {
+  "Abilities": [
+   "Melee",
+   "Evade",
+   "Skill",
+   "UltraSkill",
+   "Appear",
+   "QTE",
+   "PerfectEvade"
+  ],
+  "Folder": "Ability_023_Cang",
+  "Prefix": "GA_Cang"
+ },
+ "1025": {
+  "Abilities": [
+   "Melee",
+   "Evade",
+   "Skill",
+   "UltraSkill",
+   "Appear",
+   "QTE",
+   "PerfectEvade"
+  ],
+  "Folder": "Ability_025_Hathor",
+  "Prefix": "GA_Hathor"
+ },
+ "1033": {
+  "Abilities": [
+   "Melee",
+   "Evade",
+   "Skill",
+   "UltraSkill",
+   "Appear",
+   "QTE",
+   "PerfectEvade"
+  ],
+  "Folder": "Ability_033_Adler",
+  "Prefix": "GA_Adler"
+ },
+ "1036": {
+  "Abilities": [
+   "Melee",
+   "Evade",
+   "Skill",
+   "UltraSkill",
+   "Appear",
+   "QTE",
+   "PerfectEvade"
+  ],
+  "Folder": "Ability_036_Zankou",
+  "Prefix": "GA_Zankou"
+ },
+ "1039": {
+  "Abilities": [
+   "Melee",
+   "Evade",
+   "Skill",
+   "UltraSkill",
+   "Appear",
+   "QTE",
+   "PerfectEvade"
+  ],
+  "Folder": "Ability_039_Fadia",
+  "Prefix": "GA_Fadia"
+ },
+ "1042": {
+  "Abilities": [
+   "Melee",
+   "Evade",
+   "Skill",
+   "UltraSkill",
+   "Appear",
+   "QTE",
+   "PerfectEvade"
+  ],
+  "Folder": "Ability_042_BlackBird",
+  "Prefix": "GA_BlackBird"
+ },
+ "1044": {
+  "Abilities": [
+   "Melee",
+   "Evade",
+   "Skill",
+   "UltraSkill",
+   "Appear",
+   "QTE",
+   "PerfectEvade"
+  ],
+  "Folder": "Ability_044_Eri",
+  "Prefix": "GA_Eri044"
+ },
+ "1046": {
+  "Abilities": [
+   "Melee",
+   "Evade",
+   "Skill",
+   "UltraSkill",
+   "Appear",
+   "QTE",
+   "PerfectEvade"
+  ],
+  "Folder": "Ability_046_Male",
+  "Prefix": "GA_Female046"
+ },
+ "1051": {
+  "Abilities": [
+   "Melee",
+   "Evade",
+   "Skill",
+   "UltraSkill",
+   "Appear",
+   "QTE",
+   "PerfectEvade"
+  ],
+  "Folder": "Ability_051_Female",
+  "Prefix": "GA_Female051"
+ },
+ "1052": {
+  "Abilities": [
+   "Melee",
+   "Evade",
+   "Skill",
+   "UltraSkill",
+   "Appear",
+   "QTE",
+   "PerfectEvade"
+  ],
+  "Folder": "Ability_052_Jin",
+  "Prefix": "GA_Jin"
+ },
+ "1054": {
+  "Abilities": [
+   "Melee",
+   "Evade",
+   "Skill",
+   "UltraSkill",
+   "Appear",
+   "QTE",
+   "PerfectEvade"
+  ],
+  "Folder": "Ability_054_daffodill",
+  "Prefix": "GA_Daffodill"
+ },
+ "1055": {
+  "Abilities": [
+   "Melee",
+   "Evade",
+   "Skill",
+   "UltraSkill",
+   "Appear",
+   "QTE",
+   "PerfectEvade"
+  ],
+  "Folder": "Ability_055_Kuhara",
+  "Prefix": "GA_Kuhara"
+ },
+ "1057": {
+  "Abilities": [
+   "Melee",
+   "Evade",
+   "Skill",
+   "UltraSkill",
+   "Appear",
+   "QTE",
+   "PerfectEvade"
+  ],
+  "Folder": "Ability_057_Akane",
+  "Prefix": "GA_Akane"
+ },
+ "1070": {
+  "Abilities": [
+   "Melee",
+   "Evade",
+   "Skill",
+   "UltraSkill",
+   "Appear",
+   "QTE",
+   "PerfectEvade"
+  ],
+  "Folder": "Ability_070_Mitsuki",
+  "Prefix": "GA_Mitsuki"
+ },
+ "1071": {
+  "Abilities": [
+   "Melee",
+   "Skill",
+   "UltraSkill",
+   "Appear",
+   "QTE",
+   "PerfectEvade"
+  ],
+  "Folder": "Ability_071_Chaos",
+  "Prefix": "GA_Chaos071"
+ },
+ "1072": {
+  "Abilities": [
+   "Melee",
+   "Evade",
+   "Skill",
+   "UltraSkill",
+   "Appear",
+   "QTE",
+   "PerfectEvade"
+  ],
+  "Folder": "Ability_072_Radio",
+  "Prefix": "GA_Radio072"
+ },
+ "1073": {
+  "Abilities": [
+   "Melee",
+   "Evade",
+   "Skill",
+   "UltraSkill",
+   "Appear",
+   "QTE",
+   "PerfectEvade"
+  ],
+  "Folder": "Ability_073_Chiichan",
+  "Prefix": "GA_Chiichan073"
+ },
+ "1074": {
+  "Abilities": [
+   "Melee",
+   "Evade",
+   "Skill",
+   "UltraSkill",
+   "Appear",
+   "QTE",
+   "PerfectEvade"
+  ],
+  "Folder": "Ability_074_Exe",
+  "Prefix": "GA_Exe"
+ },
+ "1075": {
+  "Abilities": [
+   "Melee",
+   "Evade",
+   "Skill",
+   "UltraSkill",
+   "Appear",
+   "QTE",
+   "PerfectEvade"
+  ],
+  "Folder": "Ability_075_Oneiroi",
+  "Prefix": "GA_Oneiroi"
+ },
+ "1076": {
+  "Abilities": [
+   "Melee",
+   "Evade",
+   "Skill",
+   "UltraSkill",
+   "Appear",
+   "QTE",
+   "PerfectEvade"
+  ],
+  "Folder": "Ability_076_Shinku",
+  "Prefix": "GA_Shinku"
+ },
+ "1078": {
+  "Abilities": [
+   "Melee",
+   "Evade",
+   "Skill",
+   "UltraSkill",
+   "Appear",
+   "QTE",
+   "PerfectEvade"
+  ],
+  "Folder": "Ability_078_Nitsa",
+  "Prefix": "GA_Nitsa"
+ },
+ "1090": {
+  "Abilities": [
+   "Melee",
+   "Evade",
+   "Skill",
+   "UltraSkill",
+   "Appear",
+   "QTE",
+   "PerfectEvade"
+  ],
+  "Folder": "Ability_090_Elyms",
+  "Prefix": "GA_Elyms"
+ },
+ "1091": {
+  "Abilities": [],
+  "Folder": "Ability_091_Radio",
+  "Prefix": "GA_Radio091"
+ }
+}

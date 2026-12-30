@@ -1,0 +1,106 @@
+{
+  "DLC_Bank_Safety": {
+    "Package": "/Game/Maps/Map_DLC/DLC_Bank_Safety/DLC_Bank_Safety",
+    "Partitioned": true
+  },
+  "DLC_DeadNumber": {
+    "Package": "/Game/Map_V1_5_DeadNum/Maps/DLC_DeadNumber",
+    "Partitioned": true
+  },
+  "DLC_DunnerHouse": {
+    "Package": "/Game/Maps/Map_DLC/DLC_DunnerHouse/DLC_DunnerHouse",
+    "Partitioned": true
+  },
+  "DLC_DunnerHouse_Week": {
+    "Package": "/Game/Maps/Map_DLC/DLC_DunnerHouse/DLC_DunnerHouse_Week",
+    "Partitioned": false
+  },
+  "DLC_FilmOrbit_map_WP": {
+    "Package": "/Game/Maps/Map_DLC/DLC_FilmOrbit/DLC_FilmOrbit_map_WP",
+    "Partitioned": true
+  },
+  "DLC_HeiYu": {
+    "Package": "/Game/Maps/Map_DLC/DLC_HeiYu/DLC_HeiYu",
+    "Partitioned": true
+  },
+  "DLC_HeiYu_Week": {
+    "Package": "/Game/Maps/Map_DLC/DLC_HeiYu/DLC_HeiYu_Week",
+    "Partitioned": false
+  },
+  "DLC_Hockshop": {
+    "Package": "/Game/Maps/Map_DLC/DLC_Hockshop/DLC_Hockshop",
+    "Partitioned": true
+  },
+  "DLC_Hockshop_week": {
+    "Package": "/Game/Maps/Map_DLC/DLC_Hockshop/DLC_Hockshop_week",
+    "Partitioned": false
+  },
+  "DLC_Hospital_FB": {
+    "Package": "/Game/Maps/Map_DLC/DLC_Hospital/DLC_Hospital_FB",
+    "Partitioned": true
+  },
+  "DLC_Hotel": {
+    "Package": "/Game/Maps/Map_DLC/DLC_Hotel/DLC_Hotel",
+    "Partitioned": true
+  },
+  "DLC_Hotel_Week": {
+    "Package": "/Game/Maps/Map_DLC/DLC_Hotel/DLC_Hotel_Week",
+    "Partitioned": false
+  },
+  "DLC_Lamp_Story3": {
+    "Package": "/Game/Maps/Map_DLC/DLC_Museum_Lamp_Story03/DLC_Lamp_Story3",
+    "Partitioned": true
+  },
+  "DLC_MainQuestPUKA": {
+    "Package": "/Game/Maps/Map_DLC/DLC_MainQuestPUKA/DLC_MainQuestPUKA",
+    "Partitioned": true
+  },
+  "DLC_MoonDog": {
+    "Package": "/Game/Maps/Map_DLC/DLC_MoonDog/DLC_MoonDog",
+    "Partitioned": false
+  },
+  "DLC_Museum_Lamp": {
+    "Package": "/Game/Maps/Map_DLC/DLC_Museum_Lamp/DLC_Museum_Lamp",
+    "Partitioned": true
+  },
+  "DLC_Museum_Lamp_Story2": {
+    "Package": "/Game/Maps/Map_DLC/DLC_Museum_Lamp_Story02/DLC_Museum_Lamp_Story2",
+    "Partitioned": true
+  },
+  "DLC_School_boss01_WP": {
+    "Package": "/Game/Maps/Map_DLC/DLC_School/DLC_School_boss01_WP",
+    "Partitioned": true
+  },
+  "DLC_SpiralDreams": {
+    "Package": "/Game/Maps/Map_DLC/DLC_SpiralDreams/DLC_SpiralDreams",
+    "Partitioned": true
+  },
+  "DLC_TrialCharacter_Rabbit": {
+    "Package": "/Game/Maps/Map_DLC/DLC_TrialCharacter/DLC_TrialCharacter_Rabbit",
+    "Partitioned": false
+  },
+  "DLC_WuChao": {
+    "Package": "/Game/Maps/Map_DLC/DLC_Wuchao/DLC_Wuchao",
+    "Partitioned": true
+  },
+  "DLC_WuChao_Art": {
+    "Package": "/Game/Maps/Map_DLC/DLC_Wuchao/DLC_WuChao_Art",
+    "Partitioned": true
+  },
+  "DLC_WuChao_Week": {
+    "Package": "/Game/Maps/Map_DLC/DLC_Wuchao/Week/DLC_WuChao_Week",
+    "Partitioned": false
+  },
+  "FilmOrbit_map_WP_World": {
+    "Package": "/Game/Maps/Map_DLC/DLC_FilmOrbit/FilmOrbit_map_WP_World",
+    "Partitioned": true
+  },
+  "Maps_4N": {
+    "Package": "/Game/Maps_4N/Maps/Maps_4N",
+    "Partitioned": true
+  },
+  "XL_map_bigworld_test": {
+    "Package": "/Game/Maps/Map_bigworld/XL_map_bigworld_test",
+    "Partitioned": true
+  }
+}
