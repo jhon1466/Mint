@@ -344,7 +344,11 @@ public sealed partial class WorldServer
     /// <summary>A message to a pawn. <paramref name="objects"/>: classes that it names ("package.object").</summary>
     async Task SendPawnRpcAsync(WorldSession session, ulong pawnGuid, int function, Action<BitWriter> args, IReadOnlyList<string>? objects = null)
     {
-        if (session.FormationPawns.FirstOrDefault(p => p.ActorGuid == pawnGuid) is not { } pawn) return;
+        if (session.FormationPawns.FirstOrDefault(p => p.ActorGuid == pawnGuid) is { } pawn) await SendPawnRpcAsync(session, pawn, function, args, objects);
+    }
+
+    async Task SendPawnRpcAsync(WorldSession session, FormationPawnEntry pawn, int function, Action<BitWriter> args, IReadOnlyList<string>? objects = null)
+    {
         var news = (objects ?? []).Where(o => session.MustExport(-1, session.PlacedGuid(o))).ToList();
         var o = session.Control.ReserveActorPacket();
         await SendReliableAsync(session.Endpoint, session.Control, o.Sequence, ActorRpcPacket.Create(session.Control.BasisPacket, o.Sequence, o.ClientAck, o.ClientHistory,

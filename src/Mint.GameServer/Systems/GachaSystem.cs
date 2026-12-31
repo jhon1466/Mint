@@ -151,7 +151,8 @@ internal static class GachaSystem
                 (chaseId, chaseIndex, chased) = (chase.ChaseId, chase.Rolled + 1, chase.Rolled + 1);
                 if (roll.Cells.Contains(guard))
                 {
-                    // Not captured: the names of the states say it, and ChaseCellId is the only field for the cell.
+                    // Not captured, read in the client (F-304): it looks for the caught cell only in the first dice of the list, so the
+                    // empty one of the other chase rounds cannot go before it (E-70: the piece stopped there for ever).
                     status = "Chase_Success";
                     rolls = [roll = roll with { Caught = guard }];
                     (after, chasePrize) = Draw(data, after, target.Drop, lot);
@@ -162,8 +163,8 @@ internal static class GachaSystem
                     status = chased >= target.Rolls ? "Chase_Failed" : "Chasing";
                     chaseRoll = Move(data.Lottery, guard, target.Dice);
                     board = board with { Chase = chased >= target.Rolls ? null : chase with { Rolled = chased } };
+                    rolls.Insert(0, new Dice(lastDice, [], "None", "None"));
                 }
-                rolls.Insert(0, new Dice(lastDice, [], "None", "None"));
             }
             else if (!guaranteed && board.Chase is null && module.Chases.FirstOrDefault(c => c.Active == roll.End) is { } started)
             {

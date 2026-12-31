@@ -49,6 +49,8 @@ pub struct Settings {
     pub auto_update: bool,
     /// story (default), new (no prologue) or old (everything unlocked).
     pub account: String,
+    /// Last update of GM Tools ("version|exe"): if that exe is still older, it is not replaced again on its own.
+    pub app_update: Option<String>,
 }
 impl Default for Settings {
     fn default() -> Self {
@@ -57,6 +59,7 @@ impl Default for Settings {
             game_dir: r"C:\Program Files\Neverness To Everness".into(),
             auto_update: true,
             account: "story".into(),
+            app_update: None,
         }
     }
 }
@@ -223,8 +226,8 @@ impl Release {
         &self.manifest.version
     }
     /// A newer GM Tools; local builds ("dev") never replace themselves.
-    pub fn newer_app(&self) -> Option<&str> {
-        self.manifest.gm_tools.as_deref().filter(|v| APP_VERSION != "dev" && version_key(v) > version_key(APP_VERSION))
+    pub fn newer_app(&self, current: &str) -> Option<&str> {
+        self.manifest.gm_tools.as_deref().filter(|v| current != "dev" && version_key(v) > version_key(current))
     }
     fn asset(&self, name: &str) -> Result<(&str, &str), String> {
         match (self.urls.get(name), self.manifest.assets.get(name)) {
@@ -360,22 +363,48 @@ fn test_server(home: &Home, folder: &Path) -> Result<(), String> {
     if passed == Some(true) { Ok(()) } else { Err("La versión nueva no pasó su prueba.".into()) }
 }
 
-/// Replaces the running exe with the one of the release. The caller restarts the app.
-pub async fn replace_app(home: &Home, release: &Release, progress: &Progress) -> Result<PathBuf, String> {
+/// Replaces `exe` (the running one) if the release has a newer GM Tools. True = the caller restarts it.
+/// `automatic` never repeats an update that left the same old version, so it cannot restart forever.
+pub async fn update_app(home: &Home, release: &Release, current: &str, exe: &Path, automatic: bool, progress: &Progress) -> Result<bool, String> {
+    let Some(version) = release.newer_app(current) else { return Ok(false) };
+    let mark = format!("{version}|{}", exe.display());
+    let mut settings = home.settings();
+    if automatic && settings.app_update.as_deref() == Some(mark.as_str()) {
+        return Ok(false);
+    }
+    replace_app(home, release, exe, progress).await?;
+    settings.app_update = Some(mark);
+    home.save(&settings)?;
+    Ok(true)
+}
+
+/// Deletes what an update leaves next to the exe; the old one may need a moment to close.
+pub fn clean_app_update(exe: &Path) {
+    let _ = fs::remove_file(exe.with_extension("new"));
+    let old = exe.with_extension("old");
+    for _ in 0..40 {
+        if !old.exists() || fs::remove_file(&old).is_ok() {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(500));
+    }
+}
+
+async fn replace_app(home: &Home, release: &Release, exe: &Path, progress: &Progress) -> Result<(), String> {
     let (url, sha) = release.asset(APP_EXE)?;
     let fresh = home.path("downloads").join(APP_EXE);
     download(progress, url, &fresh, sha, "GM Tools").await?;
-    let exe = std::env::current_exe().map_err(e)?;
     let (new, old) = (exe.with_extension("new"), exe.with_extension("old"));
-    fs::copy(&fresh, &new).map_err(e)?; // may be another drive
+    let written = |x: std::io::Error| format!("No se pudo cambiar GM Tools en {}: {x}", exe.display());
+    fs::copy(&fresh, &new).map_err(written)?; // may be another drive
     let _ = fs::remove_file(&fresh);
     let _ = fs::remove_file(&old);
-    fs::rename(&exe, &old).map_err(e)?; // Windows allows it while running
-    if let Err(err) = fs::rename(&new, &exe) {
-        let _ = fs::rename(&old, &exe);
-        return Err(e(err));
+    fs::rename(exe, &old).map_err(written)?; // Windows allows it while running
+    if let Err(err) = fs::rename(&new, exe) {
+        let _ = fs::rename(&old, exe);
+        return Err(written(err));
     }
-    Ok(exe)
+    Ok(())
 }
 
 /// The end of a log, tolerating text in the system code page.

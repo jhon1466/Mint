@@ -30,7 +30,8 @@ internal static class RedPointSystem
                 .Select(a => data.World.Achievements.GetValueOrDefault(a.Id)?.Category).OfType<string>().Distinct())
                 yield return ("Redpoint.Menu.Achievement", category);
         if (open.Contains("WorldLevelReward"))
-            foreach (int level in EventSystem.ReadyLevels(data, player)) yield return ("Redpoint.Menu.RoleLevelReward", level.ToString());
+            foreach (int level in EventSystem.ReadyLevels(data, player).Where(l => l > 1)) // the official server sends no mark for level 1 (F-297)
+                yield return ("Redpoint.Menu.RoleLevelReward", level.ToString());
         if (open.Contains("AdventureManual"))
         {
             if (EventSystem.GuideHasRewards(data, player)) yield return ("Redpoint.AdventureManual.Wizard", "None");

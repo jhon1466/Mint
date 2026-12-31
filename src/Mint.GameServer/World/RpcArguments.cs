@@ -283,6 +283,22 @@ internal sealed class RpcReader(BitReader reader, int bits)
         return Bits(8).ReadBits(8) == 0 ? null : throw new InvalidDataException("Engine name in a list.");
     }
 
+    /// <summary>FVector: three doubles.</summary>
+    public (double X, double Y, double Z) Vector()
+    {
+        if (!Present()) return default;
+        double Axis() => BitConverter.Int64BitsToDouble(unchecked((long)Bits(64).ReadBits(64)));
+        return (Axis(), Axis(), Axis());
+    }
+
+    /// <summary>FRotator: per axis, a bit and 16 bits when it is not zero.</summary>
+    public (double Pitch, double Yaw, double Roll) Rotator()
+    {
+        if (!Present()) return default;
+        double Axis() => Bits(1).ReadBit() ? Bits(16).ReadBits(16) * 360.0 / 65536.0 : 0;
+        return (Axis(), Axis(), Axis());
+    }
+
     bool Present() => Bits(1).ReadBit();
     BitReader Bits(int count) => reader.Position + count <= _end ? reader : throw new InvalidDataException("RPC arguments are too short.");
 
@@ -550,7 +566,7 @@ internal sealed record Wrapper(byte Type, byte[] Data, string? TypeName = null)
     public static Wrapper ItemId(uint solt, uint serial) =>
         new(38, [.. BitConverter.GetBytes(solt), .. BitConverter.GetBytes(serial)], "FHTItemNetID");
     public static Wrapper AwakenEffects(IReadOnlyList<(bool Unlocked, string Id)> effects) =>
-        new(36, [.. BitConverter.GetBytes(effects.Count), .. effects.SelectMany(e => (byte[])[.. BitConverter.GetBytes(e.Unlocked ? 1 : 0), .. Text(e.Id)])], "FAwakenEffectData");
+        new(36, [.. BitConverter.GetBytes(effects.Count), .. effects.SelectMany(e => (byte[])[(byte)(e.Unlocked ? 1 : 0), .. Text(e.Id)])], "FAwakenEffectData");
 
     static byte[] Text(string value)
     {

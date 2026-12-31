@@ -84,6 +84,9 @@ public sealed partial class WorldServer
         await SendAbilityFieldsAsync(session, found.Key, state, w => AbilitySystem.WriteKeysField(w, confirm));
     }
 
+    int SlotOf(AbilitySystem.State state, IReadOnlyList<string> tags) => _replicationOptions.GameData is { } data
+        ? data.Abilities.CooldownSlot(data.AbilityAssets.GetValueOrDefault(state.CharacterId)?.Prefix, tags) : AbilitySystem.SkillInput;
+
     async Task HandleAbilitiesAsync(WorldSession session, ulong component, IReadOnlyList<AbilitySystem.Call> calls)
     {
         if (!session.Abilities.TryGetValue(component, out var state)) return;
@@ -122,14 +125,14 @@ public sealed partial class WorldServer
                 dodgedTwice = false;
                 Cool(AbilitySystem.DodgePause, ability, AbilitySystem.DodgePauseSeconds, AbilitySystem.DodgePackage, AbilitySystem.DodgeObject, [], null);
             }
-            if (ability.Input is not (AbilitySystem.SkillInput or AbilitySystem.UltraInput)) continue;
+            var tags = _replicationOptions.GameData?.Abilities.CooldownTags(ability.Name, ability.Input) ?? [];
+            if (tags.Count == 0) continue;
             ultimate |= ability.Input == AbilitySystem.UltraInput;
             float seconds = (_replicationOptions.GameData?.Abilities.Seconds(ability.Name) ?? 0) * state.RestPart;
             log($"[{session.Endpoint}] {ability.Name} used, cooldown {seconds} s, key {key}, energy {session.Energy.Of(state.CharacterId, float.MaxValue):0.#}, stamina {session.Stamina.Current:0}");
             if (ability.Name.Equals(AbilitySystem.SkillUses.Skill, StringComparison.OrdinalIgnoreCase) && !await SpendUseAsync(session, component, state, key)) continue;
             if (seconds > 0 && !FreeSkills)
-                Cool(ability.Input, ability, seconds, AbilitySystem.CooldownPackage, AbilitySystem.CooldownObject,
-                    AbilitySystem.Tags(ability.Name[..ability.Name.LastIndexOf('_')], ability.Input), key);
+                Cool(SlotOf(state, tags), ability, seconds, AbilitySystem.CooldownPackage, AbilitySystem.CooldownObject, tags, key);
         }
         foreach (var call in calls)
         {
@@ -137,7 +140,10 @@ public sealed partial class WorldServer
             if (AbilitySystem.Step(call) is not { } step || state.Ability(step.Handle) is not { } doing) continue;
             if (step.Act != TeachSystem.Act.End && AbilitySystem.SkillUses.Costs(step.Section) && doing.Name.Equals(AbilitySystem.SkillUses.Skill, StringComparison.OrdinalIgnoreCase) &&
                 await SpendUseAsync(session, component, state, null) && !FreeSkills && _replicationOptions.GameData?.Abilities.Seconds(doing.Name) is > 0 and var rest)
-                Cool(doing.Input, doing, rest * state.RestPart, AbilitySystem.CooldownPackage, AbilitySystem.CooldownObject, AbilitySystem.Tags(doing.Name[..doing.Name.LastIndexOf('_')], doing.Input), null);
+            {
+                var tags = _replicationOptions.GameData.Abilities.CooldownTags(doing.Name, doing.Input);
+                Cool(SlotOf(state, tags), doing, rest * state.RestPart, AbilitySystem.CooldownPackage, AbilitySystem.CooldownObject, tags, null);
+            }
             TellGauges(session, g => { if (step.Act == TeachSystem.Act.End) g.Ended(doing.Name); else g.Section(doing.Name, step.Section); }, state.Pawn);
             await UsedInLessonAsync(session, step.Act, doing.Name, step.Section);
         }

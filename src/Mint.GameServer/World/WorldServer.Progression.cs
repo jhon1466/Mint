@@ -103,6 +103,14 @@ public sealed partial class WorldServer
             else log($"[{session.Endpoint}] unknown chest {actor}");
             return true;
         }
+        if (channel == 3 && function is 164 or 171 or 173 or 179)
+        {
+            // Server_ChangeToDrone, Server_RestoreFromDrone, Server_SetDroneLocationAndRotation, Server_SwitchDronePossession.
+            log($"[{session.Endpoint}] drone RPC fn={function} argBits={args.Left}");
+            if (function == ChangeToDroneFn) await OpenDroneAsync(session, args.Vector(), args.Rotator(), CancellationToken.None);
+            else if (function == RestoreFromDroneFn) await CloseDroneAsync(session, CancellationToken.None);
+            return true;
+        }
         return await ApplyAsync(session, RpcNames.Describe(channel, function), player =>
             WorldFlagSystem.Handle(data, player, channel, function, args, DateTimeOffset.UtcNow, Random.Shared)
             ?? (channel == PlayerStateChannel
@@ -130,10 +138,12 @@ public sealed partial class WorldServer
             ?? RunRace(session, data, player, channel, function, args)
             ?? RunLesson(session, data, player, channel, function, args)
             ?? RunClone(session, data, player, channel, function, args)
+            ?? RunPhoto(session, data, player, channel, function, args)
             ?? RunVision(session, data, player, channel, function, args)
             ?? RunAbyss(session, data, player, channel, function, args)
             ?? StoreSystem.Handle(data, player, channel, function, args, DateTimeOffset.UtcNow, Random.Shared)
             ?? Fish(session, data, player, channel, function, args)
+            ?? PlayClaw(session, data, player, channel, function, args)
             ?? Inhabit(session, HomeSystem.Handle(data, player, channel, function, args, session.Room, DateTimeOffset.UtcNow, Random.Shared))
             ?? TycoonSystem.Handle(data, player, channel, function, args, Random.Shared)
             ?? MapMarkSystem.Handle(data, player, channel, function, args)
@@ -160,6 +170,13 @@ public sealed partial class WorldServer
         bool thrown = step.Line.Phase == FishingSystem.Phase.Waiting && step.Line.Number != session.Fishing.Number;
         session.Fishing = step.Line;
         if (thrown) _ = BiteAsync(session, data, step.Line);
+        return step.Outcome;
+    }
+
+    Outcome? PlayClaw(WorldSession session, GameDataManager data, PlayerProfile player, int channel, int function, RpcReader args)
+    {
+        if (ClawSystem.Handle(data, player, channel, function, args, session.Claw, DateTimeOffset.UtcNow, Random.Shared) is not { } step) return null;
+        session.Claw = step.Playing;
         return step.Outcome;
     }
 
@@ -212,6 +229,13 @@ public sealed partial class WorldServer
     {
         if (VisionSystem.Handle(data, player, channel, function, args, session.VisionGameplay, DateTimeOffset.UtcNow, Random.Shared) is not { } step) return null;
         session.VisionGameplay = step.State;
+        return step.Outcome;
+    }
+
+    Outcome? RunPhoto(WorldSession session, GameDataManager data, PlayerProfile player, int channel, int function, RpcReader args)
+    {
+        if (PhotoSystem.Handle(data, player, channel, function, args, session.Photo) is not { } step) return null;
+        session.Photo = step.State;
         return step.Outcome;
     }
 
@@ -510,11 +534,15 @@ public sealed partial class WorldServer
             return true;
         }
         log($"[{session.Endpoint}] {outcome.Description}");
-        await SendOutgoingAsync(session, outcome.Messages, CancellationToken.None);
+        // A transfer that comes with another team is for the characters of that team: the ones of now are about to leave (E-61).
+        List<TransferOrder> after = QuestSystem.Trial(data, outcome.Player)?.TrialId == session.Trial?.TrialId ? []
+            : [.. outcome.Messages.OfType<TransferOrder>().Where(o => !Leaves(o))];
+        await SendOutgoingAsync(session, after.Count == 0 ? outcome.Messages : [.. outcome.Messages.Where(m => m is not TransferOrder o || !after.Contains(o))], CancellationToken.None);
         if (_replicationOptions.AccountChanged is { } changed) await changed(uid, CancellationToken.None);
         if (outcome.ChangedCharacter is not null) await RefreshPartyStatsAsync(session, CancellationToken.None);
         await WelcomeCharactersAsync(session, outcome.Player);
         await FollowStoryAsync(session);
+        await SendOutgoingAsync(session, after, CancellationToken.None);
         if (session.AbyssTeamChange is { } rest)
         {
             session.AbyssTeamChange = null;
@@ -540,7 +568,7 @@ public sealed partial class WorldServer
         var formations = _replicationOptions.GetFormations();
         if (formations.Formations[formations.Active].Characters.SequenceEqual(session.Formations.Formations[session.Formations.Active].Characters)) return;
         session.Formations = formations;
-        await SendFormationsAsync(session, exportComponent: false, CancellationToken.None);
+        await SendFormationsAsync(session, CancellationToken.None);
         await SendPartyItemsAsync(session, CancellationToken.None);
         _ = ApplyPartyAsync(session);
     }
@@ -717,7 +745,7 @@ public sealed partial class WorldServer
             var messages = new List<Outgoing>();
             foreach (var lent in trial?.Characters ?? [])
                 if (!owned.Contains(lent.CharacterId) && !before.Contains(lent.CharacterId))
-                    messages.Add(new ItemNotice(ItemAdded, new PlayerCharacter(lent.CharacterId), Wrapper.Int32(0)));
+                    messages.Add(new ItemNotice(ItemAdded, new PlayerCharacter(lent.CharacterId), Wrapper.Int32(LentReason)));
             // The level shown for a character of the player that is also lent changes at the start and at the end.
             foreach (string id in touched.Where(owned.Contains))
                 messages.Add(new ItemNotice(ItemLevel, new PlayerCharacter(id), Wrapper.Int32(_replicationOptions.GetCharacterProgress(id).Level)));
@@ -734,7 +762,9 @@ public sealed partial class WorldServer
             await ApplyAsync(session, "account level", p => QuestSystem.Report(data, p, "ROLE_LEVEL", p.RoleLevel, Random.Shared, add: false));
     }
 
-    const int ItemAdded = 1, ItemRemoved = 2, ItemLevel = 10;
+    const int ItemAdded = 1, ItemLevel = 10;
+    /// <summary>EHTOutputPathType of the official notices of a lent character: Add_TrialCharacter and Cost_TrialCharacter.</summary>
+    const int LentReason = 68, GivenBackReason = 2037;
 
     async Task ChangeLentTeamAsync(WorldSession session, IReadOnlySet<string> previous)
     {
@@ -745,7 +775,7 @@ public sealed partial class WorldServer
             var owned = (_replicationOptions.GetPlayerProfile()?.Characters ?? []).Select(c => c.CharacterId).ToHashSet();
             var returned = previous.Where(id => !session.Party.Contains(id) && !owned.Contains(id)).ToList();
             lock (session.StoryLock) session.Returned.UnionWith(returned);
-            await SendOutgoingAsync(session, [.. returned.Select(id => new ItemNotice(ItemRemoved, new PlayerCharacter(id), Wrapper.Int32(0)))], CancellationToken.None);
+            await SendOutgoingAsync(session, [.. returned.Select(id => ProgressionSystem.Removal(new PlayerCharacter(id), GivenBackReason))], CancellationToken.None);
         }
         catch (Exception ex) { log($"[{session.Endpoint}] lent team failed: {ex.GetType().Name}: {ex.Message}"); }
     }
@@ -789,15 +819,7 @@ public sealed partial class WorldServer
             }
             if (message is StateRpc rpc)
             {
-                var block = ActorRpcPacket.Block(rpc.Function, CharacterSystem.PlayerStateFunctionCount, w => rpc.Args(new RpcWriter(w)));
-                int parts = ActorRpcPacket.Parts(block), sequence = session.NextReliableSequence(PlayerStateChannel, parts);
-                for (int part = 0; part < parts; part++)
-                {
-                    var o = session.Control.ReserveActorPacket();
-                    var packet = ActorRpcPacket.CreatePart(session.Control.BasisPacket, o.Sequence, o.ClientAck, o.ClientHistory,
-                        PlayerStateChannel, (sequence + part) & 0x3FF, block, part, JitterClock(), o.FrameTime);
-                    await SendReliableAsync(session.Endpoint, session.Control, o.Sequence, packet, ct);
-                }
+                await SendStateRpcAsync(session, rpc, ct);
             }
             else if (message is ControllerRpc controller)
             {
@@ -843,6 +865,29 @@ public sealed partial class WorldServer
                     session.Control.BasisPacket, o.Sequence, o.ClientAck, o.ClientHistory, pawn.ChannelIndex,
                     session.NextReliableSequence(pawn.ChannelIndex), [(look.Handle, w => WriteFName(w, look.Appearance))], JitterClock(), o.FrameTime), ct);
             }
+            else if (message is PawnDecorations dec)
+            {
+                if (session.FormationPawns.FirstOrDefault(p => p.CharacterId == dec.CharacterId) is not { } pawn) continue;
+                var o = session.Control.ReserveActorPacket();
+                await SendReliableAsync(session.Endpoint, session.Control, o.Sequence, ActorPropertyPacket.Create(
+                    session.Control.BasisPacket, o.Sequence, o.ClientAck, o.ClientHistory, pawn.ChannelIndex,
+                    session.NextReliableSequence(pawn.ChannelIndex), [(AppearanceSystem.DecorationHandle, w => AppearanceSystem.WritePawnDecorations(w, dec.Decorations))], JitterClock(), o.FrameTime), ct);
+            }
+            else if (message is CharacterAwakenNotice changed)
+            {
+                uint serial = session.SerialOf(changed.CharacterId);
+                if (serial == 0) continue;
+                StateRpc awakenRpc = changed.Function == 238
+                    ? new(238, w => w.ItemId(1u, serial).Int32(changed.Level).Name(changed.Effect).Awards([]))
+                    : new(changed.Function, w => w.ItemId(1u, serial).Int32(changed.Level).Name(changed.Effect));
+                await SendStateRpcAsync(session, awakenRpc, ct);
+            }
+            else if (message is CharacterLevelNotice raised)
+            {
+                uint serial = session.SerialOf(raised.CharacterId);
+                if (serial == 0) continue;
+                await SendStateRpcAsync(session, new(243, w => w.ItemId(1u, serial).Int32(raised.From).Int32(raised.To).Int32(raised.FromExp).Int32(0).EmptyArray()), ct);
+            }
             else if (message is TransferOrder order)
                 await SendTransferAsync(session, order, ct);
             else if (message is ComponentRpc component)
@@ -857,16 +902,39 @@ public sealed partial class WorldServer
                     subobjectExport: export ? (owned.Component.Guid, CharacterSystem.PlayerStateGuid, owned.Component.Name) : null,
                     firstPresenceBit: false), ct);
             }
+            else if (message is ItemNotice { Type: ProgressionSystem.Remove, Parameters: var why } && !(why.Length == 1 && why[0].Number >= ProgressionSystem.FirstCost))
+                log($"[{session.Endpoint}] item removal failed: the client ignores reason {(why.Length > 0 ? why[0].Number : 0)}");
             else if (message is ItemNotice notice)
                 await InventorySystem.SendInventoryNotifyBatchAsync(_udp!, session.Endpoint, session.Control, 3, parts => session.NextReliableSequence(3, parts),
                     CharacterSystem.InventoryComponentGuid, notice.Type, w => WriteItem(w, session, notice.Item), JitterClock, ct, notice.Parameters);
         }
     }
 
+    async Task SendStateRpcAsync(WorldSession session, StateRpc rpc, CancellationToken ct)
+    {
+        var block = ActorRpcPacket.Block(rpc.Function, CharacterSystem.PlayerStateFunctionCount, w => rpc.Args(new RpcWriter(w)));
+        int parts = ActorRpcPacket.Parts(block), sequence = session.NextReliableSequence(PlayerStateChannel, parts);
+        for (int part = 0; part < parts; part++)
+        {
+            var o = session.Control.ReserveActorPacket();
+            var packet = ActorRpcPacket.CreatePart(session.Control.BasisPacket, o.Sequence, o.ClientAck, o.ClientHistory,
+                PlayerStateChannel, (sequence + part) & 0x3FF, block, part, JitterClock(), o.FrameTime);
+            await SendReliableAsync(session.Endpoint, session.Control, o.Sequence, packet, ct);
+        }
+    }
+
     /// <summary>The order goes to the state component of the pawn that the player controls, which gets its NetGUID with the first one.</summary>
     async Task SendTransferAsync(WorldSession session, TransferOrder order, CancellationToken ct)
     {
-        bool leaving = !order.Point.Level.Equals(QuestSystem.MapOf(_replicationOptions.GetPlayerProfile()), StringComparison.OrdinalIgnoreCase);
+        bool leaving = Leaves(order);
+        if (!leaving && !order.Silent)
+            lock (session.HeldTransfers)
+                if (session.PartyGate.CurrentCount == 0)
+                {
+                    session.HeldTransfers.Add(order);
+                    log($"[{session.Endpoint}] transfer to {order.Id} waits for the new team");
+                    return;
+                }
         if (leaving && !order.Point.Level.Equals(QuestSystem.BigWorld, StringComparison.OrdinalIgnoreCase) && _replicationOptions.GameData?.World.Levels.ContainsKey(order.Point.Level) != true)
         {
             log($"[{session.Endpoint}] {order.Point.Level} is not a map of this version; the player stays"); // the city would load again (E-32)
@@ -885,6 +953,24 @@ public sealed partial class WorldServer
             try { await Task.Delay(150, ct); await change(uid, ct); }
             catch (Exception ex) { log($"[{session.Endpoint}] change of map: {ex.GetType().Name}: {ex.Message}"); }
         }, CancellationToken.None);
+    }
+
+    /// <summary>The order goes to another map: every character is made again there.</summary>
+    bool Leaves(TransferOrder order) => !order.Point.Level.Equals(QuestSystem.MapOf(_replicationOptions.GetPlayerProfile()), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// After a team change. The client keeps the state of a transfer in the character that got the order; if that one is removed
+    /// before it arrives, the new one never gets its controls back (E-61). Another change that has begun meanwhile sends them.
+    /// </summary>
+    async Task SendHeldTransfersAsync(WorldSession session, CancellationToken ct)
+    {
+        List<TransferOrder> held;
+        lock (session.HeldTransfers) { held = [.. session.HeldTransfers]; session.HeldTransfers.Clear(); }
+        foreach (var order in held)
+        {
+            try { await SendTransferAsync(session, order, ct); }
+            catch (Exception ex) { log($"[{session.Endpoint}] transfer to {order.Id} failed: {ex.GetType().Name}: {ex.Message}"); }
+        }
     }
 
     async Task SendTransferOrderAsync(WorldSession session, TransferOrder order, CancellationToken ct)
@@ -952,7 +1038,13 @@ public sealed partial class WorldServer
         database.Update(uid, player =>
         {
             var updated = QuestSystem.StartPending(data, player, messages);
-            return messages.Count == 0 || updated.Quests?.Count == player.Quests?.Count ? player : updated;
+            if (messages.Count == 0 || updated.Quests?.Count == player.Quests?.Count) updated = player;
+            // What a quest asks for may be in the bag since before (E-67).
+            if (QuestSystem.FollowItems(data, updated, new Outcome(updated, "", []), Random.Shared).Messages.Count == 0) return updated;
+            var step = AccountSystem.AfterChange(data, updated, new Outcome(updated, "", []), Random.Shared);
+            log($"[{session.Endpoint}] items of a quest already in the bag: {step.Description}");
+            messages.AddRange(step.Messages);
+            return step.Player!;
         });
         if (_replicationOptions.GetPlayerProfile() is { TutorialSkipped: false } story)
         {

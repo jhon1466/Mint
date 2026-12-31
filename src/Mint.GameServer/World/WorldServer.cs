@@ -75,7 +75,7 @@ public sealed partial class WorldServer(int port, Action<string> log, WorldRepli
             onLevels: AnswerLevelsAsync,
             onEffect: HandleEffectAsync,
             onGauge: AskGaugeAsync,
-            onVehicleCombat: HandleVehicleCombatAsync);
+    onVehicleCombat: HandleVehicleCombatAsync, onSelfieDrone: HandleSelfieDroneAsync);
         log($"world listening on udp :{Port}");
     }
 
@@ -210,6 +210,9 @@ public sealed partial class WorldServer(int port, Action<string> log, WorldRepli
                         // BEFORE BeginPlay()/PostNetInit() registers the pawn's PawnItemNetID!
                         (94u, w => w.WriteBit(true)),                        // ServerReadyFlag
                         (AppearanceSystem.OutfitHandle, w => WriteFName(w, leaderProgress.Outfit ?? AppearanceSystem.DefaultOutfit)), // FashionDyeData.FashionID
+                        ..(AppearanceSystem.ActiveDecorations(leaderId, leaderProgress.Outfit, leaderProgress.Decorations) is { Count: > 0 } leaderDecs
+                            ? new (uint, Action<BitWriter>)[] { (AppearanceSystem.DecorationHandle, w => AppearanceSystem.WritePawnDecorations(w, leaderDecs)) }
+                            : []),
                         (100u, w => w.WriteUInt32(1)),                       // UniqueId.solt (1.6.0 handle)
                         (101u, w => w.WriteUInt32(1)),                       // UniqueId.serial
                         (AppearanceSystem.GlideHandle, w => WriteFName(w, leaderProgress.Glide ?? AppearanceSystem.DefaultGlide)), // GlideFashionID (official default, F-137)
@@ -321,6 +324,7 @@ public sealed partial class WorldServer(int port, Action<string> log, WorldRepli
                 var name = (asciiName ? System.Text.Encoding.UTF8 : System.Text.Encoding.Unicode).GetBytes(roleName + "\0");
                 // The story asks for the name; until then the account has none.
                 bool named = account is not { TutorialSkipped: false, Sandbox: false, Name: null };
+                var claimedLevels = account is null ? [] : EventSystem.ClaimedLevels(account); // a new account has none: an empty list is the default and is not sent
                 IReadOnlyList<(uint Handle, Action<BitWriter> WritePayload)> fields =
                 [
                     (29u, w => { w.WriteInt32(asciiName ? name.Length : -name.Length / 2); w.WriteBytes(name); }), // m_strRoleName (1.6.0 handle)
@@ -331,17 +335,16 @@ public sealed partial class WorldServer(int port, Action<string> log, WorldRepli
                     (65u, w => w.WriteUInt32(BitConverter.SingleToUInt32Bits(StaminaSystem.Max))), // StrengthCurrent
                     (72u, w => w.WriteInt32(account?.RoleLevel ?? 60)),                                // RoleLevel (int32)
                     (73u, w => w.WriteInt32((int)(account?.RoleExp ?? 0))),                                    // RoleExp (int32)
-                    (75u, w =>                                                      // AwardGetedLevels: account levels already claimed
+                    .. claimedLevels.Count == 0 ? new (uint, Action<BitWriter>)[0] : [(75u, w =>                                                      // AwardGetedLevels: account levels already claimed
                     {
-                        var levels = account is null ? [] : EventSystem.ClaimedLevels(account);
-                        w.WriteUInt16((ushort)levels.Count);
-                        for (int i = 0; i < levels.Count; i++)
+                        w.WriteUInt16((ushort)claimedLevels.Count);
+                        for (int i = 0; i < claimedLevels.Count; i++)
                         {
                             w.WritePackedUInt32((uint)(i + 1));
-                            w.WriteInt32(levels[i]);
+                            w.WriteInt32(claimedLevels[i]);
                         }
                         w.WritePackedUInt32(0);
-                    }),
+                    })],
                     .. account?.Sex == 1 ? new (uint, Action<BitWriter>)[] { (77u, w => w.WriteBits(1, 2)) } : [], // RoleSex: only the male value is sent (F-170)
                     (78u, w =>                                                      // EquippedPlayers = active 4-member formation
                     {
@@ -528,8 +531,8 @@ public sealed partial class WorldServer(int port, Action<string> log, WorldRepli
             };
             session.Energy.Load((_replicationOptions.GetPlayerProfile()?.Characters ?? []).Select(c => KeyValuePair.Create(c.CharacterId, c.Energy)));
             session.SetChannelReliableSequence(psActor.ChannelIndex, psNextSeq);
-            await SendFormationsAsync(session, exportComponent: true, ct);
-            await SendPartyItemsAsync(session, ct);
+            await SendPartyItemsAsync(session, ct, exportComponent: true); // the party goes before the teams, as in the official entry
+            await SendFormationsAsync(session, ct);
             await SendFormationIndexAsync(session, -1, ct);
             psNextSeq = session.NextReliableSequence(psActor.ChannelIndex);
 
@@ -606,6 +609,9 @@ public sealed partial class WorldServer(int port, Action<string> log, WorldRepli
                 frameTime: postInitDoneOut.FrameTime, defaultParamCount: 0);
             await SendReliableAsync(endpoint, state, postInitDoneOut.Sequence, postInitDonePacket, ct);
 
+            // The main screen writes this text only when it is made: after the unlocks it came too late (F-308).
+            await SendStateRpcAsync(session, NoticeSystem.Beside(), ct);
+
             // Official login possession (capture 28/11, F-130): ClientSetViewTarget(pawn) and
             // ClientSetCameraMode before ClientRestart. Mint never sent these two.
             foreach (var (fn, args) in new (int, Action<BitWriter>)[]
@@ -657,6 +663,7 @@ public sealed partial class WorldServer(int port, Action<string> log, WorldRepli
                     // retry for the current pawn once the client is past map loading. This replaces the old
                     // switch-to-another-character-and-back cycle (F-129): same readiness effect, no visible switch.
                     await Task.Delay(10000, ct);
+                    if (session.Drone is not null) return;
                     await CharacterSystem.SendPossessionAsync(_udp!, session, session.ActivePawnGuid,
                         () => (int)(_uptime.ElapsedMilliseconds & 0x3FF), ct);
                     log($"[{endpoint}] official possession re-sent for active pawn (fn=53/47/42, Pawn NetGUID={session.ActivePawnGuid})");
@@ -838,6 +845,8 @@ public sealed partial class WorldServer(int port, Action<string> log, WorldRepli
             writeAfterRepLayout: w => WriteActivatableAbilitiesDelta(w, pawnGuidForAbilities, abilityGuids, baseHandle));
         await SendReliableAsync(endpoint, state, ascOut.Sequence, ascPacket, ct);
         await OpenGaugeAsync(session, entry);
+        // The client has no uses of its own until the server tells them: it could not even spend the first (F-306).
+        if (session.Abilities[ascGuid].Uses is { } full) await SendPawnRpcAsync(session, entry, AbilitySystem.SkillUses.Fn, full.Message(UseSeconds, null));
     }
 
     /// <summary>Initial properties of an off-field party pawn, sent inside its open bunch.</summary>
@@ -853,6 +862,9 @@ public sealed partial class WorldServer(int port, Action<string> log, WorldRepli
         (91u, w => w.WriteBit(false)),                         // AHTPlayerCharacter::bIsControlledCharacter = false
         (94u, w => w.WriteBit(true)),                          // ServerReadyFlag
         (AppearanceSystem.OutfitHandle, w => WriteFName(w, _replicationOptions.GetCharacterProgress(characterId).Outfit ?? AppearanceSystem.DefaultOutfit)), // FashionDyeData.FashionID
+        ..(AppearanceSystem.ActiveDecorations(characterId, _replicationOptions.GetCharacterProgress(characterId).Outfit, _replicationOptions.GetCharacterProgress(characterId).Decorations) is { Count: > 0 } memberDecs
+            ? new (uint, Action<BitWriter>)[] { (AppearanceSystem.DecorationHandle, w => AppearanceSystem.WritePawnDecorations(w, memberDecs)) }
+            : []),
         (100u, w => w.WriteUInt32(1)),                         // UniqueId.solt (1.6.0 handle)
         (101u, w => w.WriteUInt32(serial)),                    // UniqueId.serial
         (AppearanceSystem.GlideHandle, w => WriteFName(w, _replicationOptions.GetCharacterProgress(characterId).Glide ?? AppearanceSystem.DefaultGlide)), // GlideFashionID (official default, F-137)

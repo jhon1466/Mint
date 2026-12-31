@@ -1,4 +1,5 @@
 import type { Named } from './api';
+import { currentLocale, lang, t, type MessageKey } from './i18n';
 
 export type Quality = 'orange' | 'purple' | 'blue' | 'green' | 'white' | 'red' | 'unknown';
 export type GameMetaEntry = { icon?: string | null; type?: string; quality?: string };
@@ -21,15 +22,9 @@ export function loadGameMeta(): Promise<GameMeta> {
   return loading;
 }
 
-export const QUALITY_LABEL: Record<Quality, string> = {
-  orange: 'Legendario',
-  purple: 'Épico',
-  blue: 'Raro',
-  green: 'Avanzado',
-  white: 'Común',
-  red: 'Mítico',
-  unknown: 'Normal',
-};
+export function qualityLabel(quality: Quality): string {
+  return t(`quality.${quality}` as MessageKey);
+}
 
 const QUALITY_RANK: Record<Quality, number> = { red: 7, orange: 6, purple: 5, blue: 4, green: 3, white: 2, unknown: 1 };
 
@@ -81,8 +76,9 @@ const ITEM_TYPE_LABEL: Record<string, string> = {
 };
 
 export function typeLabel(type?: string): string {
-  if (!type) return 'Sin tipo';
-  return ITEM_TYPE_LABEL[type] ?? type.toLowerCase().replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
+  if (!type) return t('type.none');
+  if (lang() === 'es' && ITEM_TYPE_LABEL[type]) return ITEM_TYPE_LABEL[type];
+  return type.toLowerCase().replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
 }
 
 export function itemCategory(type?: string): Exclude<CategoryId, 'all'> {
@@ -92,7 +88,7 @@ export function itemCategory(type?: string): Exclude<CategoryId, 'all'> {
 }
 
 export function categoryLabel(id: CategoryId): string {
-  return CATEGORIES.find((entry) => entry.id === id)?.label ?? 'Otros';
+  return t(`cat.${id}` as MessageKey);
 }
 
 export function displayName(item: Named): string {
@@ -100,7 +96,7 @@ export function displayName(item: Named): string {
 }
 
 export function formatNumber(value: number): string {
-  return value.toLocaleString('es');
+  return value.toLocaleString(currentLocale());
 }
 
 export function formatUptime(seconds?: number): string {
@@ -108,7 +104,7 @@ export function formatUptime(seconds?: number): string {
   const days = Math.floor(seconds / 86400);
   const hours = Math.floor((seconds % 86400) / 3600);
   const minutes = Math.floor((seconds % 3600) / 60);
-  if (days) return `${days} d ${hours} h`;
-  if (hours) return `${hours} h ${minutes} min`;
-  return `${minutes} min`;
+  if (days) return `${days}d ${hours}h`;
+  if (hours) return `${hours}h ${minutes}m`;
+  return `${minutes}m`;
 }

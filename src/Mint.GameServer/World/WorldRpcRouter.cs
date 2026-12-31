@@ -24,7 +24,8 @@ internal sealed class WorldRpcRouter(
     Func<WorldSession, IReadOnlyList<LevelRequest>, Task>? onLevels = null,
     Func<WorldSession, ulong, int, AbilitySystem.EffectRequest, Task>? onEffect = null,
     Func<WorldSession, ulong, byte[], int, int, Task>? onGauge = null,
-    Func<WorldSession, ulong, bool, Task>? onVehicleCombat = null)
+    Func<WorldSession, ulong, bool, Task>? onVehicleCombat = null,
+    Func<WorldSession, ulong, bool, int, Task>? onSelfieDrone = null)
 {
     const int MaxBunchPayloadBits = 8192, MaxPieceBits = 8192 * 16;
     public const int ServerHeartbeatFn = 512;
@@ -184,7 +185,10 @@ internal sealed class WorldRpcRouter(
                                 var body = new BitReader(packet) { Position = state.Start };
                                 int id = state.Bits >= 8 && body.ReadBit() ? (int)body.ReadBits(7) : -1;
                                 bool entered = state.Function == TutorialSystem.EnterStateToServerFn;
+                                bool selfie = id is TutorialSystem.SelfieNormalWalkState or TutorialSystem.SelfieWalkState or TutorialSystem.SelfieDroneState;
+                                log($"[{session.Endpoint}] state {id} {(entered ? "enter" : "break")} pawn={statePawn}{(selfie ? " selfie" : "")}");
                                 if (id == TutorialSystem.VehicleCombatState && onVehicleCombat is not null) await onVehicleCombat(session, statePawn, entered);
+                                if (selfie && onSelfieDrone is not null) await onSelfieDrone(session, statePawn, entered, id);
                                 if (!entered && id == TutorialSystem.LevelTransferState)
                                 {
                                     session.Arrivals++;

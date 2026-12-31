@@ -32,15 +32,33 @@ internal static class StoryCheck
         foreach (var o in official)
         {
             var w = new BitWriter();
-            TutorialSystem.WriteOrder(w, new TransferOrder(o.Id, o.Type, new TransferPoint(o.Level, o.Transform)), o.Time);
+            // The travels from the map take their place and camera from the table of teleports.
+            var travel = data.TeleportPoints.GetValueOrDefault(o.Id)?.Arrival;
+            TutorialSystem.WriteOrder(w, new TransferOrder(o.Id, o.Type, new TransferPoint(o.Level, o.Transform, travel?.Camera)), o.Time);
             var r = new BitReader(w.ToRawBytes());
             var bits = new System.Text.StringBuilder();
             for (int i = 0; i < w.Position; i++) bits.Append(r.ReadBit() ? '1' : '0');
             Expect(bits.ToString() == o.Bits, $"{o.Id}: message differs from the official one");
-            var mine = data.World.Transfers.GetValueOrDefault(o.Id);
+            var mine = travel ?? data.World.Transfers.GetValueOrDefault(o.Id);
+            if (travel is not null)
+            {
+                Outcome? Go(params PlayerTeleport[] have) => TutorialSystem.Handle(data, new PlayerProfile(1, 1, "", "", Teleports: [.. have]), 4, TutorialSystem.MapTravelFn, Args(a => a.Text(o.Id).Bool(false)));
+                Expect(Go(new PlayerTeleport(o.Id))?.Messages is [TransferOrder asked] && asked.LoadingType == o.Type && asked.Point == travel, $"{o.Id}: travel asked from the map");
+                Expect(Go()?.Messages is null or [], $"{o.Id}: travel without having it");
+            }
             double[] Numbers(string t) => t.Split('|', ',').Select(n => double.Parse(n, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
             Expect(mine is not null && mine.Level == o.Level && Numbers(mine.Transform).Zip(Numbers(o.Transform)).All(p => Math.Abs(p.First - p.Second) < 0.02), $"{o.Id}: {mine} instead of {o.Transform}");
         }
+        var lost = data.TeleportPoints.Values.Where(t => t.BelongsLevel == QuestSystem.BigWorld && (t.Arrival is not { } a || a.Transform.StartsWith("0.000000,0.000000", StringComparison.Ordinal))).Select(t => t.Id).ToList();
+        Expect(lost.Count == 0, $"points of the city without a place to arrive: {string.Join(",", lost)}");
+
+        // The ring of a chase (q110328): its count starts again from zero when the target appears again, and the official server follows it.
+        var chasing = new PlayerProfile(1, 1, "", "", Quests: [new PlayerQuest("q110328", new Dictionary<string, int> { ["1"] = 891 }, 0)]);
+        Outcome? Ring(PlayerProfile p, int value) => Call(data, p, QuestSystem.UpdateProgressFn, w => w.Name("q110328").Name("1").Int32(value).Bool(false), new Random(1));
+        var again = Ring(chasing, 1);
+        Expect(again?.Player?.Quests?[0].Progress["1"] == 1 && again.Messages.Count == 1, "chase that starts again");
+        Expect(Ring(chasing, 891)?.Player is null, "chase without a change");
+        Expect(Ring(chasing, 1000)?.Player is { } reached && reached.CompletedQuests?.Contains("q110328") == true, "chase completed");
         string[] atEnd = ["q110025", "q110027", "q110050"];
         foreach (string id in atEnd) Expect(data.World.Quests[id].Objectives.Any(q => official.Any(o => o.Id == q.TeleportId && o.Type == 0)), $"{id} moves the player when it ends");
         log($"transfers {(ok ? "PASS" : "FAIL")}: {official.Count} official orders compared bit by bit, {data.World.Transfers.Count} places");

@@ -229,7 +229,7 @@ internal static class TeachCheck
         {
             var g = Gauge.Create(tables, id)!;
             double clock = 50;
-            g.Is = new(80, awaken, playing);
+            g.Is = new(80, (1 << awaken) - 1, playing);
             g.Tick(clock);
             g.SetFight(true);
             return (g, seconds => { for (double t = 0; t < seconds - 1e-6; t += 0.1) g.Tick(clock += 0.1); });

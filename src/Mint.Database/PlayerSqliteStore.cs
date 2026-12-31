@@ -72,6 +72,14 @@ internal sealed class PlayerSqliteStore(string path)
             PRIMARY KEY (uid, character_id),
             FOREIGN KEY (uid, character_id) REFERENCES characters(uid, character_id) ON DELETE CASCADE
         );
+        CREATE TABLE IF NOT EXISTS character_awaken_effects (
+            uid TEXT NOT NULL,
+            character_id TEXT NOT NULL,
+            level INTEGER NOT NULL,
+            effect INTEGER NOT NULL,
+            PRIMARY KEY (uid, character_id, level),
+            FOREIGN KEY (uid, character_id) REFERENCES characters(uid, character_id) ON DELETE CASCADE
+        );
         CREATE TABLE IF NOT EXISTS character_abilities (
             uid TEXT NOT NULL,
             character_id TEXT NOT NULL,
@@ -386,7 +394,7 @@ internal sealed class PlayerSqliteStore(string path)
 
     private static readonly string[] ChildTables =
     [
-        "teleports", "character_abilities", "character_breakthrough_rewards", "character_appearance", "character_energy", "characters", "items", "unique_items", "fish_life", "modules", "locked_forks", "forks",
+        "teleports", "character_abilities", "character_breakthrough_rewards", "character_appearance", "character_energy", "character_awaken_effects", "characters", "items", "unique_items", "fish_life", "modules", "locked_forks", "forks",
         "formation_members", "formations", "quest_progress", "quests", "completed_quests", "collected", "obtained",
         "achievements", "daily_progress", "daily_claimed", "daily", "mails", "mail_marks", "purchases", "finished_guides", "world_flags", "player_map",
         "gacha_boards", "gacha_modules", "gacha_history", "gacha_forks",
@@ -576,6 +584,9 @@ internal sealed class PlayerSqliteStore(string path)
             if (character.Energy > 0)
                 Execute(connection, transaction, "INSERT INTO character_energy(uid, character_id, energy) VALUES(@uid, @character, @energy)",
                     ("@uid", uid), ("@character", character.CharacterId), ("@energy", (double)character.Energy));
+            for (int i = 0; i < (character.AwakenEffects?.Count ?? 0); i++)
+                Execute(connection, transaction, "INSERT INTO character_awaken_effects(uid, character_id, level, effect) VALUES(@uid, @character, @level, @effect)",
+                    ("@uid", uid), ("@character", character.CharacterId), ("@level", i + 1), ("@effect", character.AwakenEffects![i]));
             if (character.Outfit is not null || character.Glide is not null)
                 Execute(connection, transaction, "INSERT INTO character_appearance(uid, character_id, outfit, glide) VALUES(@uid, @character, @outfit, @glide)",
                     ("@uid", uid), ("@character", character.CharacterId), ("@outfit", character.Outfit), ("@glide", character.Glide));
@@ -830,7 +841,11 @@ internal sealed class PlayerSqliteStore(string path)
             float energy = 0;
             using (var charge = Command(connection, transaction, "SELECT energy FROM character_energy WHERE uid = @uid AND character_id = @character", ("@uid", uid), ("@character", row.Id)))
                 if (charge.ExecuteScalar() is double value) energy = (float)value;
-            result.Add(new PlayerCharacter(row.Id, row.Level, row.Exp, row.Breakthrough, row.Awaken, row.Obtained, row.Skill, abilities, rewards, outfit, glide, energy));
+            List<int>? effects = null;
+            using (var effect = Command(connection, transaction, "SELECT effect FROM character_awaken_effects WHERE uid = @uid AND character_id = @character ORDER BY level", ("@uid", uid), ("@character", row.Id)))
+            using (var reader = effect.ExecuteReader())
+                while (reader.Read()) (effects ??= []).Add(checked((int)reader.GetInt64(0)));
+            result.Add(new PlayerCharacter(row.Id, row.Level, row.Exp, row.Breakthrough, row.Awaken, row.Obtained, row.Skill, abilities, rewards, outfit, glide, energy, effects));
         }
         return result;
     }

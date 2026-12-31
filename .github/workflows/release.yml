@@ -69,7 +69,11 @@ jobs:
           $env:MINT_BUILD_VERSION = $env:VERSION
           npm run tauri:build
           if ($LASTEXITCODE -ne 0) { throw 'GM Tools no compila' }
-          Copy-Item src-tauri/target/release/mint-gm-tools.exe ../out/Mint-GM-Tools.exe
+          # Sin su versión dentro, el exe publicado no podría actualizarse a sí mismo.
+          $exe = 'src-tauri/target/release/mint-gm-tools.exe'
+          $text = [Text.Encoding]::Latin1.GetString([IO.File]::ReadAllBytes((Resolve-Path $exe)))
+          if (-not $text.Contains($env:VERSION)) { throw 'GM Tools no lleva su versión dentro' }
+          Copy-Item $exe ../out/Mint-GM-Tools.exe
 
       - name: Publicar
         shell: pwsh

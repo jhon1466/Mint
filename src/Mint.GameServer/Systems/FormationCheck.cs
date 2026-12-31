@@ -1,4 +1,5 @@
 using Mint.Database;
+using Mint.GameServer.World;
 using Mint.Protocol.World;
 
 namespace Mint.GameServer.Systems;
@@ -46,6 +47,52 @@ internal static class FormationCheck
         Expect("name", start, 824, w => { Int(w, 0); w.WriteBit(true); w.WriteInt32(-4); w.WriteBytes(System.Text.Encoding.Unicode.GetBytes("Añí\0")); },
             "0|Añí:1075,1019,1004,1010");
 
+        // The shape of a team with an empty place, as the official client sends it (598 bits).
+        Expect("whole team with an empty place", start, 583, w =>
+        {
+            Int(w, 0);
+            w.WriteBit(true);
+            w.WriteUInt16(4);
+            foreach (uint serial in new uint[] { 6, 5, 1 })
+            {
+                w.WriteBit(false); w.WriteInt32(5); w.WriteBytes("1003\0"u8); w.WriteInt32(0);
+                w.WriteUInt32(1); w.WriteUInt32(serial);
+            }
+            w.WriteBit(true); w.WritePackedUInt32(0); w.WriteUInt32(0); w.WriteUInt32(0);
+        }, "0|:1025,1003,1075", bits: 598);
+        // The sixth team can be filled and used, and the ones in between stay empty.
+        var sixth = new FormationSystem.State([.. start.Formations, .. Enumerable.Repeat(new PlayerFormation("", []), 4), new PlayerFormation("", ["1025"])], 0);
+        Expect("sixth team", start, 591, w => { Item(w, 6); Int(w, 5); }, "0|:1075,1019,1004,1010|:|:|:|:|:1025");
+        Expect("use the sixth team", sixth, 555, w => Int(w, 5), "5|:1075,1019,1004,1010|:|:|:|:|:1025");
+
+        // All the teams with all their places go out (F-294). One character in the first team: 6667 bits officially.
+        var list = new BitWriter();
+        WorldServer.WriteFormations(list, [new("", ["1051"])], _ => 1);
+        if (list.Position != 6667) failures.Add($"teams sent: {list.Position} bits");
+        var read = new BitReader(list.ToRawBytes());
+        int teams = read.ReadUInt16(), places = 0, used = 0;
+        for (int i = 0; i < teams; i++)
+        {
+            read.ReadInt32(); read.ReadInt32(); read.ReadBit(); read.ReadBits(32); read.ReadBits(32);
+            int size = read.ReadUInt16();
+            places += size;
+            for (int k = 0; k < size; k++)
+            {
+                if (read.ReadBit()) read.ReadPackedUInt32(); else { read.ReadBytes(read.ReadInt32()); read.ReadInt32(); }
+                if (read.ReadUInt32() + read.ReadUInt32() > 0) used++;
+            }
+        }
+        if (teams != 15 || places != 60 || used != 1 || read.Position != list.Position) failures.Add($"teams sent: {teams} teams, {places} places, {used} used");
+
+        // The client only takes out items with a "cost" reason (F-295), whatever reason the system has.
+        var bag = new PlayerProfile(1, 1, "", "") { Items = [new PlayerItem("DiceNormal", 10, 1)] };
+        foreach (int reason in new[] { 0, 17, 27, 29, 86, 101, 0xA2, 2002, 2037 })
+        {
+            var told = new List<Outgoing>();
+            ProgressionSystem.AddStacks(told, bag, bag with { Items = [] }, reason);
+            if (told is not [ItemNotice { Type: 2, Parameters: [{ Number: >= 2000 } why] }] || reason >= 2000 && why.Number != reason) failures.Add($"removal with reason {reason}");
+        }
+
         // Storage: teams, active team and leader survive reopening the file.
         string path = Path.Combine(Path.GetTempPath(), $"mint-formation-{Guid.NewGuid():N}.json");
         try
@@ -61,7 +108,7 @@ internal static class FormationCheck
         finally { File.Delete(path); }
 
         foreach (string failure in failures) log($"  {failure}");
-        log($"{(failures.Count == 0 ? "PASS" : "FAIL")} team requests and storage (9 requests)");
+        log($"{(failures.Count == 0 ? "PASS" : "FAIL")} team requests and storage (12 requests)");
         return failures.Count == 0;
     }
 }

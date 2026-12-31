@@ -73,8 +73,13 @@ public sealed partial class WorldServer
             ok &= problem is null;
 
             await Task.Delay(100);
-            var (packets, largest, closed, sequencesOk) = await ReadSinkAsync(sink, baseSequence, log);
+            var arrivals = new List<byte[]>();
+            var (packets, largest, closed, sequencesOk) = await ReadSinkAsync(sink, baseSequence, log, seen: arrivals);
             ok &= sequencesOk;
+            // The client has no uses of the skill of Chiichan until the server tells them (F-306).
+            var uses = new BitWriter();
+            new AbilitySystem.SkillUses().Message(server.UseSeconds, null)(uses);
+            if (roster.Skip(4).Any(c => c.CharacterId == "1073") && FirstWith(arrivals, uses) < 0) { log("  FAIL Chiichan came without the uses of her skill"); ok = false; }
             // Every character that came and left takes its weapon away with it.
             int weapons = roster.Skip(4).SkipLast(1).Count(c => gameData.Weapons.ContainsKey(c.CharacterId));
             ok &= closed == roster.Count - 4 + 1 + weapons && packets > 0 && weapons > 0;
@@ -107,15 +112,38 @@ public sealed partial class WorldServer
             var swaps = await ReadSinkAsync(sink, baseSequence, log);
             if (!teams || !swaps.Ok) log($"  teams of the abyss: {string.Join(",", session.FormationPawns.Select(p => p.CharacterId))} own {string.Join(",", own)}");
             ok &= teams && swaps.Ok;
+            // Another team can be filled, used and left again (E-59).
+            var first = session.Party.ToList();
+            await RequestAsync(FormationSystem.ServerCharacterEquipFormationFn, w => { w.WriteBit(true); w.WriteUInt32(1); w.WriteUInt32(session.SerialOf(first[1])); w.WriteBit(true); w.WriteInt32(5); });
+            bool others = World(first) && session.Formations.Formations.Count == 6;
+            await RequestAsync(FormationSystem.ServerActiveCharacterFormationFn, w => { w.WriteBit(true); w.WriteInt32(5); });
+            others &= World([first[1]]) && options.GetPlayerProfile() is { ActiveFormation: 5 } sixth && sixth.ActiveCharacterId == first[1];
+            await RequestAsync(FormationSystem.ServerActiveCharacterFormationFn, w => w.WriteBit(false));
+            others &= World(first);
+            // Fifteen full teams with long names need several packets.
+            session.Formations = new([.. Enumerable.Repeat(new PlayerFormation(new string('W', 64), [.. roster.Take(4).Select(c => c.CharacterId)]), 15)], 0);
+            await server.SendFormationsAsync(session, CancellationToken.None);
+            await Task.Delay(50);
+            var changes = await ReadSinkAsync(sink, baseSequence, log);
+            if (!others || !changes.Ok || changes.Largest > 1200) log($"  other teams: {string.Join(",", session.FormationPawns.Select(p => p.CharacterId))}, largest {changes.Largest}");
+            ok &= others && changes.Ok && changes.Largest <= 1200;
             log($"{(ok ? "PASS" : "FAIL")} live party changes ({roster.Count} characters, {packets} packets, {closed} pawns removed, largest {largest} B)");
             return ok;
         }
         finally { File.Delete(path); }
     }
 
+    /// <summary>Position of the first packet that carries these bits, at any alignment; -1 if none does.</summary>
+    static int FirstWith(List<byte[]> packets, BitWriter wanted)
+    {
+        static string Bits(byte[] bytes, int count) => string.Create(count, bytes, (span, b) => { for (int i = 0; i < span.Length; i++) span[i] = (b[i >> 3] >> (i & 7) & 1) == 1 ? '1' : '0'; });
+        string bits = Bits(wanted.ToRawBytes(), wanted.Position);
+        return packets.FindIndex(p => Bits(p, p.Length * 8).Contains(bits, StringComparison.Ordinal));
+    }
+
     /// <summary>Per channel, reliable sequences must be consecutive.</summary>
     /// <param name="together">Several tasks were sending at once: neighbours may arrive changed, like over any network, but none may be missing.</param>
-    static async Task<(int Packets, int Largest, int Closed, bool Ok)> ReadSinkAsync(UdpClient sink, int baseSequence, Action<string> log, bool together = false)
+    static async Task<(int Packets, int Largest, int Closed, bool Ok)> ReadSinkAsync(UdpClient sink, int baseSequence, Action<string> log, bool together = false, List<byte[]>? seen = null)
     {
         const int Near = 16;
         var waiting = new Dictionary<int, HashSet<int>>();
@@ -125,6 +153,7 @@ public sealed partial class WorldServer
         while (sink.Available > 0)
         {
             byte[] packet = (await sink.ReceiveAsync()).Buffer;
+            seen?.Add(packet);
             packets++;
             largest = Math.Max(largest, packet.Length);
             var r = new BitReader(packet);
@@ -197,7 +226,14 @@ public sealed partial class WorldServer
                 server._controlStates[endpoint] = state;
                 await server.SendInitialReplicationAsync(endpoint, state, CancellationToken.None);
                 await Task.Delay(100);
-                var (packets, largest, _, ok) = await ReadSinkAsync(sink, ControlPacket.FirstReliableSequence(cookie), log);
+                var sent = new List<byte[]>();
+                var (packets, largest, _, ok) = await ReadSinkAsync(sink, ControlPacket.FirstReliableSequence(cookie), log, seen: sent);
+                // The main screen writes the notice only when it is made, so it has to come before the unlocks of the menus (F-308).
+                BitWriter notice = new(), unlock = new();
+                NoticeSystem.Beside().Args(new RpcWriter(notice));
+                unlock.WriteBytes(System.Text.Encoding.ASCII.GetBytes(options.GetUnlockedFunctions()[0]));
+                int noticeAt = FirstWith(sent, notice), unlockAt = FirstWith(sent, unlock);
+                if (noticeAt < 0 || unlockAt < noticeAt) { log($"  FAIL notice in packet {noticeAt}, first menu in {unlockAt}"); ok = false; }
                 ok &= server._sessions.TryGetValue(endpoint, out var session) && session.InitialSyncComplete &&
                       session.FormationPawns.Count == partySize && session.FormationPawns.All(p => session.Weapons.ContainsKey(p.ActorGuid) == gameData.Weapons.ContainsKey(p.CharacterId)) && session.Map == (map ?? QuestSystem.BigWorld) &&
                       session.FormationPawns[0].CharacterId == options.GetOwnedCharacters()[0].CharacterId;

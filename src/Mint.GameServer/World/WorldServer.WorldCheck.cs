@@ -128,8 +128,29 @@ public sealed partial class WorldServer
             await Team("lent team", ["1051", "1003", "1010", "1033"], 15);
             var hurt = session.Battle.Apply(new(51, 2650, 2650, false, false, 9, new([1], 8, "1010", null), new([1], 8, "1051", null)), session.Trial, 0);
             Expect(hurt is { Health: > 2570 and < 2590 }, $"hit on a lent character: {hurt?.Health}"); // official: 2583
+            // The quest before MANISH ends with a transfer and with the lent team (E-61): the order is for who stays in control.
+            async Task Moved(string what, string playing, string id, Func<PlayerProfile, PlayerProfile> change, string[] expected)
+            {
+                lock (lines) lines.Clear();
+                Expect(data.World.Transfers.TryGetValue(id, out var point), $"{what}: {id} is in the tables");
+                if (point is null) return;
+                var control = session.FormationPawns.First(p => p.CharacterId == playing); // one that leaves with the change
+                await CharacterSystem.HandleSwitchCharacterAsync(udp, session, control.Solt, control.Serial, playing, () => 0, _ => { }, CancellationToken.None);
+                ulong old = session.ActivePawnGuid;
+                session.StateComponents.Clear();
+                await server.ApplyAsync(session, "check", p => new Outcome(change(p), what, [new TransferOrder(id, 0, point with { Level = QuestSystem.BigWorld })]));
+                for (int i = 0; i < 150 && !Lines().Any(l => l.Contains("sent to " + id)) | session.PartyGate.CurrentCount == 0; i++) await Task.Delay(20);
+                Expect(session.FormationPawns.Select(p => p.CharacterId).SequenceEqual(expected), $"{what}: {string.Join(",", session.FormationPawns.Select(p => p.CharacterId))}");
+                var told = Lines();
+                Expect(told.Count(l => l.Contains("sent to " + id)) == 1, $"{what}: one order");
+                Expect(session.ActivePawnGuid != old && session.StateComponents.Keys.SequenceEqual([session.ActivePawnGuid]), $"{what}: the order went to {string.Join(",", session.StateComponents.Keys)}, in control {session.ActivePawnGuid}, before {old}");
+                Expect(told.FindIndex(l => l.Contains("switched character")) < told.FindIndex(l => l.Contains("sent to " + id)), $"{what}: the order came before the change of team");
+                while (sink.Available > 0) await sink.ReceiveAsync();
+            }
             db.Update("check", p => p with { Quests = doing });
             await Team("own team back", ["1051", "1019"], ownLevel);
+            await Moved("into MANISH", "1019", "HMLoading_q110081", p => p with { Quests = [new PlayerQuest("q110083", [], 0)] }, ["1051", "1003", "1010", "1033"]);
+            await Moved("out of MANISH", "1003", "HM08_test", p => p with { Quests = doing }, ["1051", "1019"]);
             // A character that was lent and given back is told again when the player wins it, with the same serial.
             Expect(session.Returned.Contains("1010"), "1010 was given back");
             uint place = session.SerialOf("1010");
@@ -426,6 +447,9 @@ public sealed partial class WorldServer
             var fight = Find(c => c.Kind == "Envir");
             Expect(await Call(3, ExplorationSystem.InteractFn, At(fight.Actor)) == 1, "chest whose reward is unknown");
             Expect(await Call(3, ExplorationSystem.InteractFn, At("BP_Unknown_C_1")) == 1, "unknown actor");
+            // A sightseeing photo point opens its selfie camera from BPInteractFinished: the interaction must finish.
+            Expect(await Call(3, ExplorationSystem.InteractFn, At("BP_WorldPhotoView_Base_C_UAID_BCFCE76BD52AB49D02_1902300038")) == 2,
+                "photo view interaction finishes and confirms");
 
             // Pickups of the YaHaHa tables: reward once per cooldown, bit in the record, off again only when allowed.
             Expect(await Call(3, WorldFlagSystem.SetFlagFn, w => w.Name("yahaha_Coupon_007").Bool(true)) > 0 && Has("Coupon_007") == 1, "coupon");
@@ -595,6 +619,12 @@ public sealed partial class WorldServer
             AbilitySystem.Cooldown Cool(int id) => new(id, 1, 5, ["A"], 6, 1, 1, 1, 0);
             int older = twice.Start(2, Cool).Id, newer = twice.Start(2, Cool).Id;
             Expect(twice.End(2, older) is null && twice.End(2, newer) is not null && twice.End(2, newer) is null, "cooldown replaced");
+            // The second skill of Hathor (0.3 s) does not take away the rest of the first one, and Nitsa's rests with its own tag (E-66).
+            string hathor = data.AbilityAssets.First(a => a.Value.Prefix == "GA_Hathor").Key;
+            session.FormationPawns = [new(5, 6, hathor, 1, 1)];
+            var both = session.Abilities[1202] = new AbilitySystem.State(hathor, 6, 100, [new("GA_Hathor_Skill", 2, 1301), new("GA_Hathor_Skill2", 2, 1303), new("GA_Hathor_Melee", 0, 1305)]);
+            await Use(100, 4); await Use(101, 5); await Use(102, 6);
+            Expect(both.Resting.Count == 2 && both.Resting.Contains(AbilitySystem.SkillInput), $"rests of Hathor: {string.Join(",", both.Resting)}");
             session.FormationPawns = [];
 
             int teleports = Player().Teleports!.Count;
@@ -603,6 +633,12 @@ public sealed partial class WorldServer
                 Player().Teleports!.Count == teleports + 1 && Player().RoleExp == 60, "teleport");
             Expect(await Call(3, ExplorationSystem.ActivateTeleportFn, w => w.Name("MapTransfer_00302")) == 0 && Player().RoleExp == 60, "teleport twice");
             Expect(await Call(3, ExplorationSystem.ActivateTeleportFn, w => w.Name("Nowhere")) == 0, "unknown teleport");
+            session.FormationPawns = [new(5, 6, "1051", 1, 1)];
+            string place = Player().Transform ?? "";
+            Expect(await Call(4, TutorialSystem.MapTravelFn, w => w.Text("MapTransfer_00302").Bool(false)) == 1 && Player().Transform is { } arrived && arrived != place && arrived.StartsWith("-10", StringComparison.Ordinal),
+                $"travel from the map: {place} -> {Player().Transform}");
+            Expect(await Call(4, TutorialSystem.MapTravelFn, w => w.Text("MapTransfer_00901").Bool(false)) == 0, "travel to a point that is not active");
+            session.FormationPawns = [];
 
             Expect(await Call(4, ExplorationSystem.AddDropItemFn, w => w.Name("drop_mon_025_BP_World").Name("OrdinaryMonMaterial_03_lv1")) == 2 &&
                 Has("OrdinaryMonMaterial_03_lv1") > 0, "enemy loot");
@@ -648,7 +684,7 @@ public sealed partial class WorldServer
                 t.RewardId == "drop_MapTransfer" && Player().Teleports!.All(o => o.PointId != t.Id)).Id));
             Expect(sent >= 2 && Player().RoleLevel == 2, $"account level: {sent} messages, level {Player().RoleLevel}");
             fons = Has("Fons");
-            Expect(EventSystem.ReadyLevels(data, Player()).SequenceEqual([2]) && await Call(4, EventSystem.LevelFn, w => w.Int32(3).EmptyArray()) >= 2 && Has("Fons") > fons, "account level reward");
+            Expect(EventSystem.ReadyLevels(data, Player()).SequenceEqual([1, 2]) && await Call(4, EventSystem.LevelFn, w => w.Int32(3).EmptyArray()) >= 2 && Has("Fons") > fons, "account level reward");
             fons = Has("Fons");
             Expect(await Call(4, EventSystem.LevelFn, w => w.Int32(3).EmptyArray()) == 0 && Has("Fons") == fons, "account level reward twice");
             options.Database.Update("check", p => QuestSystem.StartPending(data, p with { RoleLevel = 9 }, []));

@@ -120,7 +120,12 @@ public sealed partial class WorldServer
                     await Call(3, CombatSystem.HitFn, Hit(group, 600, 500, false, number, helper));
                     await Call(3, CombatSystem.HitFn, Hit(group, 1, 1, true, number, helper));
                 }
-                async Task<int> Notices() { await Task.Delay(ChestNoticeMs + 60); return await Drain(); }
+                async Task<int> Notices(bool due = false)
+                {
+                    await Task.Delay(ChestNoticeMs + 60);
+                    for (int i = 0; due && sink.Available == 0 && i < 100; i++) await Task.Delay(20); // a busy PC sends it later
+                    return await Drain();
+                }
                 // The chest of the report (four guards), one of a single guard whose flag says no automatic unlock, and one that hides.
                 foreach (string id in new[] { "Lv2_TreasureBox_003_011", "Lv2_TreasureBox_002_023", "Lv3_TreasureBox_004_007" })
                 {
@@ -135,7 +140,7 @@ public sealed partial class WorldServer
                     Expect(!ExplorationSystem.IsUnlocked(Player(), chest) && await Notices() == 0, $"{id} stays locked with a guard alive");
                     await KillOne(chest, chest.GuardCount - 1);
                     Expect(ExplorationSystem.IsUnlocked(Player(), chest) && Bit(chest, 2) && !Bit(chest, 1), $"{id} unlocked and not open");
-                    Expect(await Notices() == 1, $"{id}: one notice");
+                    Expect(await Notices(due: true) == 1, $"{id}: one notice");
                     string read = ReadControllerCall(last);
                     Expect(read == $"106 {chest.Cell}/XL_map_bigworld_test/PersistentLevel/{chest.Actor}", $"{id}: the game reads the notice as '{read}'");
                     session.Battle.Respawned(chest.Guards);

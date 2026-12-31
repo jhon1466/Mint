@@ -108,6 +108,54 @@ fn a_bad_package_changes_nothing() {
     fs::remove_dir_all(home.root.parent().unwrap()).unwrap();
 }
 
+/// Replaces a program while it is running, as GM Tools does with itself.
+#[tokio::test]
+async fn gm_tools_replaces_itself_while_running() {
+    let system = std::path::PathBuf::from(std::env::var_os("SystemRoot").unwrap()).join("System32");
+    let (before, after) = (fs::read(system.join("ping.exe")).unwrap(), fs::read(system.join("whoami.exe")).unwrap());
+    let home = temp_home("self");
+    let folder = home.root.parent().unwrap().join("con espacios");
+    fs::create_dir_all(&folder).unwrap();
+    let exe = folder.join("Mint-GM-Tools (1).exe");
+    fs::write(&exe, &before).unwrap();
+    let mut running = Command::new(&exe).args(["-n", "60", "127.0.0.1"]).stdout(std::process::Stdio::null()).spawn().unwrap();
+
+    let files = Arc::new(Lock::new(vec![]));
+    let port = fake_github(files.clone());
+    let api = format!("http://127.0.0.1:{port}/latest");
+    let publish = |sha: &str| {
+        let url = |n: &str| json!({ "name": n, "browser_download_url": format!("http://127.0.0.1:{port}/{n}") });
+        *files.lock().unwrap() = vec![
+            ("/latest".into(), json!({ "assets": [url("manifest.json"), url(install::APP_EXE)] }).to_string().into_bytes()),
+            ("/manifest.json".into(), json!({ "version": "0.2.10", "gmTools": "0.2.10", "assets": { install::APP_EXE: { "sha256": sha } } }).to_string().into_bytes()),
+            (format!("/{}", install::APP_EXE), after.clone()),
+        ];
+    };
+    publish(&"0".repeat(64));
+    let bad = install::latest(&api).await.unwrap().unwrap();
+    assert!(install::update_app(&home, &bad, "0.2.9", &exe, true, &*quiet()).await.unwrap_err().contains("SHA-256"));
+    assert_eq!(fs::read(&exe).unwrap(), before, "a bad download changes nothing");
+
+    publish(&format!("{:x}", Sha256::digest(&after)));
+    let release = install::latest(&api).await.unwrap().unwrap();
+    for same in ["0.2.10", "0.3.0", "dev"] {
+        assert!(!install::update_app(&home, &release, same, &exe, true, &*quiet()).await.unwrap(), "{same}");
+    }
+    assert!(install::update_app(&home, &release, "0.2.9", &exe, true, &*quiet()).await.unwrap());
+    assert!(running.try_wait().unwrap().is_none(), "the old one keeps running until it closes");
+    assert_eq!(fs::read(&exe).unwrap(), after);
+    assert!(Command::new(&exe).output().unwrap().status.success(), "the new one opens");
+    assert!(!install::update_app(&home, &release, "0.2.9", &exe, true, &*quiet()).await.unwrap(), "it must not restart forever");
+
+    let cleaning = { let exe = exe.clone(); std::thread::spawn(move || install::clean_app_update(&exe)) };
+    std::thread::sleep(Duration::from_millis(700));
+    running.kill().unwrap();
+    running.wait().unwrap();
+    cleaning.join().unwrap();
+    assert_eq!(fs::read_dir(&folder).unwrap().count(), 1, "nothing left next to the program");
+    fs::remove_dir_all(home.root.parent().unwrap()).unwrap();
+}
+
 #[tokio::test]
 async fn install_update_and_run_the_real_server() {
     let Ok(package) = std::env::var("MINT_TEST_ZIP") else { return eprintln!("MINT_TEST_ZIP not set: skipped") };
@@ -132,7 +180,7 @@ async fn install_update_and_run_the_real_server() {
     assert!(install::latest(&api).await.unwrap().is_none(), "nothing published yet");
     publish("0.0.1", &"0".repeat(64));
     let release = install::latest(&api).await.unwrap().unwrap();
-    assert!(release.newer_app().is_none(), "a local build must not replace itself");
+    assert!(release.newer_app("dev").is_none(), "a local build must not replace itself");
     assert!(install::install_release(&home, &release, &*quiet()).await.unwrap_err().contains("SHA-256"));
     assert!(!home.installed());
     publish("0.0.1", &sha);

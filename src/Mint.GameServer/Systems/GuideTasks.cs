@@ -12,6 +12,9 @@ internal static class GuideTasks
     public static IEnumerable<(GuideTask Task, int Done)> Progress(PlayerProfile player, GameDataManager data) =>
         data.World.GuideTasks.Select(task => (task, Math.Clamp(Count(player, task, data), 0, task.Amount)));
 
+    static bool IsStarter(GameDataManager data, PlayerFork fork, string owner) =>
+        fork.Serial == 1 && fork.ForkId.Equals(RewardSystem.DefaultStarter.ForkId, StringComparison.OrdinalIgnoreCase) && data.Protagonists.Contains(owner);
+
     internal static int Count(PlayerProfile player, GuideTask task, GameDataManager data)
     {
         var characters = player.Characters ?? [];
@@ -38,7 +41,9 @@ internal static class GuideTasks
                 "NOTIFY_CHARACTER_BREAKTHROUGH_LEVEL" => characters.Count(c => c.BreakthroughLevel >= task.Level),
                 "NOTIFY_FORK_STRENGTHENLEVEL" => forks.Count(f => f.Level >= task.Level),
                 "NOTIFY_EQUIPMENT_STRENGTHEN_LEVEL" => (player.Modules ?? []).Count(m => m.Level >= task.Level && data.Equipment.Modules.GetValueOrDefault(m.ItemId)?.Core == task.Core),
-                "NOTIFY_CHARACTER_FORK" => forks.Count(f => f.CharacterId is not null && f.ForkId != RewardSystem.DefaultStarter.ForkId),
+                // Only the Fork that came with the protagonist does not count: the same one on somebody else was equipped by the player (E-65).
+                "NOTIFY_CHARACTER_FORK" => forks.Count(f => f.CharacterId is { } owner && !IsStarter(data, f, owner)),
+                "NOTIFY_CHARACTER_EQUIPMENTSLOT_CHANGE" => (player.Modules ?? []).Count(m => m.CharacterId is not null),
                 _ => 0,
             },
             _ => 0,

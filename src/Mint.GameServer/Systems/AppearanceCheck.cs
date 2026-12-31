@@ -208,6 +208,7 @@ internal static class AppearanceCheck
             expect(key is { KeyType.Length: > 0, Cooldown: 5 } && QuickBarSystem.Bring(key).Function == wanted, $"{key.ItemId}: {key.KeyType}, {key.Cooldown} s");
         }
         Bought(data, player, expect);
+        Photo(data, expect);
         // The wear of its parts comes back equal.
         var wear = Row("wear");
         var worn = Ask(player, 8, Hex(wear.Raw), wear.Bits, QuickBarSystem.VehicleChannel);
@@ -227,6 +228,45 @@ internal static class AppearanceCheck
         var told = AppearanceSystem.AfterChange(data, before, new Outcome(pendant, "", []));
         expect(told.Messages.OfType<StateRpc>().Any(m => m.Function == AppearanceSystem.PropertiesFn), "the client is not told about a new decoration");
         expect(AppearanceSystem.Decorations(data, pendant).SequenceEqual(["Pendant_1"]), "decorations of the account");
+
+        // Equip and unequip a decoration on the default outfit: notifies Decoration (3) and replicates FashionDyeData.DecorationIDs (handle 98) to the pawn.
+        Outcome? EquipDec(PlayerProfile p, string ch, string outfit, string dec, bool on)
+        {
+            var bw = new BitWriter();
+            bw.WriteBit(true);
+            bw.WriteBits(6, 4); // DecorationRequest
+            new RpcWriter(bw).Wrappers(Wrapper.Name(ch), Wrapper.Name(outfit), Wrapper.Name(dec), Wrapper.Bool(on));
+            return AppearanceSystem.Handle(data, p, 4, AppearanceSystem.RequestFn, new RpcReader(new BitReader(bw.ToRawBytes()), bw.Position));
+        }
+        var withChar = pendant with { Characters = [new PlayerCharacter("1036", 1)] };
+        var decOn = EquipDec(withChar, "1036", "Fashion_1036_0", "Pendant_1", true);
+        expect(decOn?.Player is not null && decOn.Messages.OfType<PawnDecorations>().SingleOrDefault()?.Decorations.SequenceEqual(["Pendant_1"]) == true, $"decoration not replicated to pawn on equip ({decOn?.Description})");
+        var decorationNotices = decOn?.Messages.OfType<ItemNotice>().ToList() ?? [];
+        expect(decorationNotices.Count == 2 && decorationNotices[0].Type == 72 && decorationNotices[1].Type == 64,
+            "decoration notice must send 72 (DecorationEquipData) then 64 (Decoration UI refresh)");
+        expect(decorationNotices.Count == 2 && decorationNotices[0].Parameters is [var outfit0, var dec0, var on0] &&
+            outfit0.Word == "Fashion_1036_0" && dec0.Word == "Pendant_1" && on0.Number != 0 &&
+            decorationNotices[1].Parameters is [var outfit1, var dye1] && outfit1.Word == "Fashion_1036_0" && dye1.Number == -1,
+            "decoration 72 parameters [outfit, decoration, on] and 64 refresh [outfit, -1]");
+        expect(decorationNotices.All(n => n.Type is not (7 or 42)), "decoration must not use sync (7) nor appearance equip (42)");
+        if (decOn?.Player is { } withDec)
+        {
+            Outcome? EmojiDec(PlayerProfile p, string ch, string outfit, string dec, string emoji)
+            {
+                var bw = new BitWriter();
+                bw.WriteBit(true);
+                bw.WriteBits(7, 4); // EmojiRequest
+                new RpcWriter(bw).Wrappers(Wrapper.Name(ch), Wrapper.Name(outfit), Wrapper.Name(dec), Wrapper.Name(emoji));
+                return AppearanceSystem.Handle(data, p, 4, AppearanceSystem.RequestFn, new RpcReader(new BitReader(bw.ToRawBytes()), bw.Position));
+            }
+            var emoji = EmojiDec(withDec, "1036", "Fashion_1036_0", "Pendant_1", "Emoji_Star");
+            expect(emoji?.Player is not null && emoji.Messages.OfType<ItemNotice>().Select(n => n.Type).SequenceEqual([76, 64]), "decoration emoji must send 76 (emoji data) then 64 (UI refresh)");
+            var decOff = EquipDec(withDec, "1036", "Fashion_1036_0", "Pendant_1", false);
+            expect(decOff?.Player is not null && decOff.Messages.OfType<PawnDecorations>().SingleOrDefault()?.Decorations.Count == 0, $"decoration not cleared from pawn on unequip ({decOff?.Description})");
+            var offNotices = decOff?.Messages.OfType<ItemNotice>().ToList() ?? [];
+            expect(offNotices.Count == 2 && offNotices[0].Type == 72 && offNotices[0].Parameters is [_, _, var off] && off.Number == 0 && offNotices[1].Type == 64,
+                "decoration unequip must send 72 off then 64 refresh");
+        }
 
         var dice = With(before, "LotteryDiceSkin03", 1);
         expect(GachaSystem.OwnedSkins(data, dice).SequenceEqual(["LotteryDiceSkin", "LotteryDiceSkin03"]), "dice of the account");
@@ -248,6 +288,69 @@ internal static class AppearanceCheck
         expect(fitted.Messages is [StateRpc { Function: VehicleSystem.ListFn }, PlayerComponentRpc { Function: 6 }], "answer of the workshop");
         expect(Shop(before, 0, name, Wrapper.Name(part.Id), Wrapper.Bool(true))!.Player is null, "a vehicle of nobody was modified");
         expect(System.Text.Json.JsonSerializer.Deserialize<PlayerEvents>(System.Text.Json.JsonSerializer.Serialize(fitted.Player.Events))!.Vehicles![0].Fitted!.Contains(part.Id), "the workshop is not kept");
+    }
+
+    /// <summary>Selfie state properties and photo quests (F-292): the client receives the five handles and SELFIE_CAPTURED advances.</summary>
+    static void Photo(GameDataManager data, Action<bool, string> expect)
+    {
+        var p = new PlayerProfile(1, 1, "0,0,0|0,0,0|1,1,1", "/Game/X.X_C")
+        {
+            Quests = [new PlayerQuest("W100101", new Dictionary<string, int>())],
+        };
+        var state = PhotoSystem.State.Empty;
+        Outcome Ask(int function, Action<RpcWriter> write)
+        {
+            var bw = new BitWriter();
+            write(new RpcWriter(bw));
+            var step = PhotoSystem.Handle(data, p, 4, function, new RpcReader(new BitReader(bw.ToRawBytes()), bw.Position), state)!.Value;
+            state = step.State;
+            if (step.Outcome.Player is not null) p = step.Outcome.Player;
+            return step.Outcome;
+        }
+        T Field<T>(Outcome outcome, uint handle, Func<BitReader, T> read)
+        {
+            var field = outcome.Messages.OfType<StateField>().Single();
+            expect(field.Handle == handle, $"selfie property handle {field.Handle} != {handle}");
+            var bw = new BitWriter();
+            field.Write(bw);
+            return read(new BitReader(bw.ToRawBytes()));
+        }
+        expect(data.World.Quests.ContainsKey("W100101"), "photo quest W100101 is not loaded");
+        expect(Field(Ask(PhotoSystem.HoldFn, w => w.Bool(true)), PhotoSystem.HoldHandle, r => r.ReadBit()), "selfie stick property (100)");
+        expect(Field(Ask(PhotoSystem.AnimFn, w => w.Int32(3)), PhotoSystem.AnimHandle, r => r.ReadInt32()) == 3, "selfie animation property (101)");
+        expect(Field(Ask(PhotoSystem.FaceFn, w => w.Int32(2)), PhotoSystem.FaceHandle, r => r.ReadInt32()) == 2, "selfie face property (102)");
+        expect(Math.Abs(Field(Ask(PhotoSystem.PitchFn, w => { w.Raw.WriteBit(true); w.Raw.WriteUInt32(BitConverter.SingleToUInt32Bits(12.5f)); }),
+            PhotoSystem.PitchHandle, r => BitConverter.UInt32BitsToSingle(r.ReadUInt32())) - 12.5f) < 0.001f, "selfie pitch property (98)");
+        expect(Math.Abs(Field(Ask(PhotoSystem.YawFn, w => { w.Raw.WriteBit(true); w.Raw.WriteUInt32(BitConverter.SingleToUInt32Bits(-30.25f)); }),
+            PhotoSystem.YawHandle, r => BitConverter.UInt32BitsToSingle(r.ReadUInt32())) + 30.25f) < 0.001f, "selfie yaw property (99)");
+        Ask(PhotoSystem.CaptureFn, w => w.Name("W100101"));
+        expect(QuestSystem.IsDone(p, "W100101") || p.Quests?.FirstOrDefault(q => q.QuestId == "W100101")?.Progress.Values.Any(v => v > 0) == true,
+            "photo capture did not advance SELFIE_CAPTURED quest W100101");
+        Ask(PhotoSystem.SimpleQuestPhotoFn, _ => { });
+        expect(state.QuestPhotos == 1, "simple-quest photo was not recorded");
+        expect(PhotoSystem.Handle(data, p, 4, 9999, new RpcReader(new BitReader([]), 0), state) is null, "unknown photo request");
+
+        // A photo at a sightseeing spot (ServerFinishViewPoint, 668) adds 16 exploration points and sends the tip.
+        int before = ExplorationProgress.Areas(p, data).First(a => a.Area == "003").Value;
+        var view = ExplorationSystem.FinishViewPoint(data, p, "WP_00306");
+        expect(view.Player is not null && view.Player.Collected!.Contains(ExplorationSystem.ViewMark + "WP_00306"), "viewpoint was not recorded");
+        var tip = view.Messages.OfType<StateRpc>().SingleOrDefault(m => m.Function == 376);
+        var tw = new BitWriter();
+        tip?.Args(new RpcWriter(tw));
+        var tr = new RpcReader(new BitReader(tw.ToRawBytes()), tw.Position);
+        expect(tip is not null && tr.Name() == "003" && tr.Name() == "WP_00306", "viewpoint explore tip (376)");
+        int after = ExplorationProgress.Areas(view.Player!, data).First(a => a.Area == "003").Value;
+        expect(after == before + 16, $"viewpoint did not add 16 exploration points ({before} -> {after})");
+        expect(ExplorationProgress.Counts(view.Player!, data).Any(c => c.Key == "003WP_00306" && c.Count == 1), "viewpoint count");
+        expect(ExplorationSystem.FinishViewPoint(data, view.Player!, "WP_00306").Player is null, "same viewpoint counted twice");
+        expect(ExplorationSystem.FinishViewPoint(data, p, "WP_NOPE").Player is null, "unknown viewpoint accepted");
+
+        // Official FAwakenEffectData wrapper (capture N1 5.37): int32 count, then bool + int32 length + text per effect.
+        var awaken = Wrapper.AwakenEffects(InventorySystem.AwakenEffectData(6));
+        expect(awaken.Type == 36 && awaken.TypeName == "FAwakenEffectData" && awaken.Data.Length == 82 &&
+            Convert.ToHexString(awaken.Data) == "06000000010800000045666665637431000108000000456666656374320001080000004566666563743300010800000045666665637434000108000000456666656374350001080000004566666563743600",
+            "official FAwakenEffectData wrapper");
+        expect(InventorySystem.AwakenEffectData(0).Count == 6 && InventorySystem.AwakenEffectData(0).All(e => !e.Unlocked), "six locked awakening effect slots at level 0");
     }
 
     static byte[] Shift(byte[] raw, int from, int bits)

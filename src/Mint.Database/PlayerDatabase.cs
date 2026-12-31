@@ -46,7 +46,8 @@ public sealed record PlayerProfile(
     List<PlayerModule>? Modules = null);
 
 /// <summary>What the account already took of the rewards that are claimed by hand (F-231).</summary>
-/// <param name="Levels">Account levels whose reward was taken. Null: every level so far, paid when it was reached.</param>
+/// <param name="Levels">Account levels whose reward was taken. Null: every level so far, paid when it was reached. Level 1 only counts with <paramref name="FirstLevel"/>.</param>
+/// <param name="FirstLevel">The reward of level 1 was really taken: older versions noted it as taken without paying it (E-62).</param>
 /// <param name="Path">Bit of each slot of the hunter's path.</param>
 /// <param name="SignDays">Days of the sign-in event, the last one started at <paramref name="SignDay"/>.</param>
 /// <param name="Signed">Bit of each sign-in day taken.</param>
@@ -62,10 +63,13 @@ public sealed record PlayerEvents(IReadOnlyList<int>? Levels = null, int Path = 
     IReadOnlyList<VehicleTuning>? Vehicles = null, PlayerTycoon? Tycoon = null, IReadOnlyList<PlayerStamina>? Staminas = null, PlayerTaxi? Taxi = null, PlayerOrders? Orders = null, PlayerFishing? Fishing = null,
     PlayerModuleLottery? Modules = null, PlayerHome? Home = null, PlayerMapView? MapView = null, PlayerNetFishing? NetFishing = null, PlayerStore? Store = null, PlayerRacing? Racing = null, PlayerClones? Clones = null, PlayerAbyss? Abyss = null,
     IReadOnlyList<int>? Seen = null, PlayerTeach? Teach = null, IReadOnlyList<string>? Guides = null, IReadOnlyList<string>? Songs = null, IReadOnlyList<string>? LikedSongs = null,
-    PlayerVisions? Visions = null)
+    PlayerVisions? Visions = null, bool FirstLevel = false, IReadOnlyList<PlayerDoll>? Claw = null)
 {
     public static readonly PlayerEvents Empty = new();
 }
+
+/// <summary>A doll won in a claw machine (ClawMachineHistoryRecord).</summary>
+public sealed record PlayerDoll(string ItemId, long Ticks);
 
 /// <summary>A row of VisionDataRec: 1 locked, 2 waits for its day, 3 active, 4 completed.</summary>
 public sealed record PlayerVision(string Id, int State, long Ticks);
@@ -360,8 +364,25 @@ public sealed record PlayerCharacter(
     List<int>? BreakthroughRewards = null,
     string? Outfit = null,
     string? Glide = null,
-    float Energy = 0)
+    float Energy = 0,
+    List<int>? AwakenEffects = null)
 {
+    public const int EffectCount = 6;
+
+    /// <summary>
+    /// The six awakening effects by slot (F-298): the one chosen for each awakening level first, then those left, in order.
+    /// Accounts without a saved choice have Effect1 at level 1, Effect2 at level 2...
+    /// </summary>
+    public IReadOnlyList<int> EffectSlots()
+    {
+        var chosen = (AwakenEffects ?? []).Where(e => e is >= 1 and <= EffectCount).Distinct().Take(Math.Max(AwakenLevel, 0)).ToList();
+        return [.. chosen, .. Enumerable.Range(1, EffectCount).Except(chosen)];
+    }
+
+    /// <summary>Same character with another awakening level; the effects already chosen stay in their slots.</summary>
+    public PlayerCharacter WithAwakening(int level, IEnumerable<int>? slots = null) =>
+        this with { AwakenLevel = level, AwakenEffects = (slots ?? EffectSlots()).Take(level).ToList() is { Count: > 0 } kept ? kept : null };
+
     /// <summary>City and passive abilities are learned: they start at 0 (F-251).</summary>
     public static bool IsCityAbility(string abilityId) => abilityId.StartsWith("City_Ability", StringComparison.OrdinalIgnoreCase);
     public static bool IsPassiveAbility(string abilityId) => abilityId.Contains("_Passive_", StringComparison.OrdinalIgnoreCase);

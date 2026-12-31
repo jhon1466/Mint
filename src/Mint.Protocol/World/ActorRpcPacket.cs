@@ -133,7 +133,8 @@ public static class ActorRpcPacket
     }
 
     /// <summary>Content block of an actor call whose arguments write every presence bit, to be sent with <see cref="CreatePart"/>.</summary>
-    public static BitWriter Block(int functionIndex, int functionCount, Action<BitWriter> writeArgs)
+    /// <param name="subobjectGuid">Component that gets the call, already known by the client; 0: the actor.</param>
+    public static BitWriter Block(int functionIndex, int functionCount, Action<BitWriter> writeArgs, ulong subobjectGuid = 0)
     {
         if (functionCount < 2 || functionIndex < 0 || functionIndex >= functionCount) throw new ArgumentOutOfRangeException(nameof(functionIndex));
         var arguments = new BitWriter();
@@ -144,7 +145,8 @@ public static class ActorRpcPacket
         rpc.WriteBitsFrom(arguments.ToRawBytes(), arguments.Position);
         var block = new BitWriter();
         block.WriteBit(false); // no RepLayout property block
-        block.WriteBit(true);  // actor content block
+        block.WriteBit(subobjectGuid == 0); // actor or subobject content block
+        if (subobjectGuid != 0) { block.WritePackedUInt64(subobjectGuid); block.WriteBit(true); } // bStablyNamed
         block.WritePackedUInt32((uint)rpc.Position);
         block.WriteBitsFrom(rpc.ToRawBytes(), rpc.Position);
         return block;

@@ -96,7 +96,7 @@ public sealed partial class WorldServer
 
     async Task ClearCooldownsAsync(WorldSession session, ulong component, AbilitySystem.State state)
     {
-        foreach (int input in new[] { AbilitySystem.SkillInput, AbilitySystem.UltraInput })
+        foreach (int input in state.Resting.Where(i => i > 0))
             if (state.End(input) is { } write) await SendAbilityFieldsAsync(session, component, state, w => AbilitySystem.WriteEffectsField(w, write));
         if (state.Uses is not { } uses) return;
         uses.Fill(FightClock(session));

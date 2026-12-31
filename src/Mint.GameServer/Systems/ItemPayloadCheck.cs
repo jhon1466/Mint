@@ -18,6 +18,15 @@ internal static class ItemPayloadCheck
         bool ok = InventorySystem.MemCrc32("123456789"u8, 0) == 0xCBF43926u; // standard CRC-32 check value
         log($"{(ok ? "PASS" : "FAIL")} item payload CRC-32 reference value");
 
+        // Slots of 1019 with one awakening in the official capture of 27/12: Effect1 and five locked ones.
+        const string official = "0110000000000000100001000000000000000000000000000010100010011001100110011010100110110001100010111010001100000000000000000000000000000000000000000001000000000100000000010000000001000000000100000000";
+        var slots = new BitWriter();
+        InventorySystem.WriteAwakenSlots(slots, InventorySystem.CharacterProgress.Default with { Awaken = 1 });
+        var written = new BitReader(slots.ToRawBytes());
+        bool same = slots.Position == official.Length && official.All(bit => written.ReadBit() == (bit == '1'));
+        log($"{(same ? "PASS" : "FAIL")} awakening slots like the official server");
+        ok &= same;
+
         var characters = gameData.PlayableCharacters;
         int largest = 0, boards = 0;
         for (int start = 0; start < characters.Count; start += 2)
@@ -124,7 +133,12 @@ internal static class ItemPayloadCheck
         }
         if (r.ReadUInt16() != 1) throw new InvalidDataException("cartridge");
         Slot(r);
-        for (int i = 0; i < 3; i++) Empty(r);              // FileRead, AwakenEffects, Passive
+        Empty(r);                                          // FileRead
+        // The awakening screen only repaints the slots it receives, so the six are always there (E-64).
+        if (r.ReadUInt16() != 6) throw new InvalidDataException("the six awakening slots");
+        for (int i = 0; i < 6; i++)
+            if (r.ReadBit() || !r.ReadBit() || r.ReadBits(8) != 0) throw new InvalidDataException("expected a locked awakening slot");
+        Empty(r);                                          // Passive
         Text(r); Text(r); r.ReadUInt32();                  // FStolenAbilityNetInfo
         for (int i = 0; i < 6; i++) Empty(r);              // CityAbility, Appearance, FashionDye, Decoration, Emoji, BreakReward
         r.ReadBits(64); r.ReadBits(64);                    // Chiichan x2, HanielUIStack, ChaosSinsCore

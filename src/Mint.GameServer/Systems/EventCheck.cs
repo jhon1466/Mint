@@ -110,15 +110,23 @@ internal static class EventCheck
             // --- account levels
             Expect(Marks() is [var only] && only.EndsWith(NoticeSystem.MailId, StringComparison.Ordinal), $"new account with marks: {string.Join(" ", Marks())}");
             Do(p => new Outcome(p with { RoleLevel = 4 }, "test", []));
-            Expect(Has("Annulith") == 0 && EventSystem.ReadyLevels(data, Me()).SequenceEqual([2, 3, 4]), $"levels wait to be claimed: {string.Join(",", EventSystem.ReadyLevels(data, Me()))}");
+            Expect(Has("Annulith") == 0 && EventSystem.ReadyLevels(data, Me()).SequenceEqual([1, 2, 3, 4]), $"levels wait to be claimed: {string.Join(",", EventSystem.ReadyLevels(data, Me()))}");
             Expect(Marks().All(m => !m.Contains("RoleLevelReward")), "no mark while the page is locked");
             Finish("q110026", "q110027", "q110057");
             Expect(Marks().Count(m => m.StartsWith("Redpoint.Menu.RoleLevelReward.")) == 3, $"marks of levels: {string.Join(" ", Marks())}");
-            Expect(Accepted(EventSystem.LevelFn, w => w.Int32(2).Wrappers(Wrapper.Int32(3))) && EventSystem.ClaimedLevels(Me()).SequenceEqual([1, 3]), "one level");
-            Expect(Accepted(EventSystem.LevelFn, w => w.Int32(3).EmptyArray()) && EventSystem.ReadyLevels(data, Me()).Count == 0, "all the levels");
+            Expect(Accepted(EventSystem.LevelFn, w => w.Int32(2).Wrappers(Wrapper.Int32(3))) && EventSystem.ClaimedLevels(Me()).SequenceEqual([3]), "one level");
+            Expect(Accepted(EventSystem.LevelFn, w => w.Int32(3).EmptyArray()) && EventSystem.ClaimedLevels(Me()).SequenceEqual([1, 2, 3, 4]) && EventSystem.ReadyLevels(data, Me()).Count == 0, "all the levels");
             Expect(!Accepted(EventSystem.LevelFn, w => w.Int32(3).EmptyArray()) && !Marks().Any(m => m.Contains("RoleLevelReward")), "levels twice");
             var paid = fresh with { RoleLevel = 6 };
-            Expect(EventSystem.ReadyLevels(data, paid).Count == 0, "levels paid by older versions are not paid again");
+            Expect(EventSystem.ReadyLevels(data, paid).SequenceEqual([1]), "levels paid by older versions are not paid again, except the first, that was never paid (E-62)");
+            // E-62: a new account takes the reward of level 1 by hand, once; the accounts that had it as taken too.
+            foreach (var start in new[] { fresh, fresh with { RoleLevel = 3, Events = (fresh.Events ?? PlayerEvents.Empty) with { Levels = [1, 2] } } })
+            {
+                Expect(!EventSystem.ClaimedLevels(start).Contains(1) && EventSystem.ReadyLevels(data, start).Contains(1), $"level 1 waits to be claimed at level {start.RoleLevel}");
+                var first1 = Call(start, EventSystem.LevelFn, w => w.Int32(2).Wrappers(Wrapper.Int32(1)));
+                Expect(first1?.Player is { } got && (got.Items ?? []).Sum(i => (long)i.Amount) > (start.Items ?? []).Sum(i => (long)i.Amount) && EventSystem.ClaimedLevels(got).Contains(1), "level 1 is paid");
+                Expect(first1?.Player is { } again && Call(again, EventSystem.LevelFn, w => w.Int32(2).Wrappers(Wrapper.Int32(1)))?.Player is null, "level 1 twice");
+            }
 
             // --- achievements
             Do(p => new Outcome(RewardSystem.Apply(data, p, [new RewardSystem.Reward("Gold", 100000)]), "test", []));
@@ -247,7 +255,7 @@ internal static class EventCheck
                     List<Outgoing> candidates = function switch
                     {
                         210 => [.. from open2 in new[] { true, false } from mask in Enumerable.Range(0, 32) select EventSystem.Path(data, open2 ? State(new PlayerEvents(Path: mask)) : fresh with { RoleLevel = 1 , Events = new PlayerEvents(Path: mask) })],
-                        483 => [.. Enumerable.Range(1, 12).Select(n => EventSystem.Levels(State(new PlayerEvents([.. Enumerable.Range(1, n)]))))],
+                        483 => [.. Enumerable.Range(1, 12).Select(n => EventSystem.Levels(State(new PlayerEvents([.. Enumerable.Range(1, n)], FirstLevel: true))))],
                         244 => [.. ShopSystem.Handle(data, State(new()), 600, Read(w => w.Int32(0)), Now, random)!.Messages],
                         348 => [PassSystem.Received(season, new PlayerPass(season.Id, Taken: [1]), new PlayerPass(season.Id)), PassSystem.Received(season, new PlayerPass(season.Id), null)],
                         347 => [PassSystem.Exp(new PlayerPass(season.Id, 1, 50, 1050), new PlayerPass(season.Id, 0, 600, 600)), PassSystem.Exp(new PlayerPass(season.Id), null)],

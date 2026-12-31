@@ -16,7 +16,8 @@ internal static class AppearanceSystem
     public const int UnlockFn = 222, RequestFn = 570, PropertiesFn = 501, MessageFn = 211; // ClientAppearanceRpc, ServerAppearanceRpc, ...
     public const string DefaultOutfit = "DefaultFashion", DefaultGlide = "Fashion_Glide_1075";
     const int EquipRequest = 1, DecorationRequest = 6, EmojiRequest = 7, UnlockReason = 32;
-    const int NoticeAppearance = 42, OutfitKind = 1, GlideKind = 2; // ENotifyItemType and its first parameter
+    const int NoticeAppearance = 42, NoticeAppearanceDye = 64, NoticeDecorationEquip = 72, NoticeDecorationEmoji = 76,
+        OutfitKind = 1, GlideKind = 2; // ENotifyItemType and EAppearanceType
 
     static bool Same(string a, string b) => a.Equals(b, StringComparison.OrdinalIgnoreCase);
     static bool IsGlide(string appearance) => appearance.StartsWith("Fashion_Glide_", StringComparison.OrdinalIgnoreCase);
@@ -89,12 +90,14 @@ internal static class AppearanceSystem
 
         var changed = glide ? character with { Glide = chosen } : character with { Outfit = chosen };
         var after = player with { Characters = player.Characters!.Select(c => c.CharacterId == characterId ? changed : c).ToList() };
-        return new Outcome(after, $"{characterId} wears {wanted}",
-        [
+        var messages = new List<Outgoing>
+        {
             Success,
             new ItemNotice(NoticeAppearance, changed, Wrapper.Enum(glide ? GlideKind : OutfitKind), Wrapper.Name(chosen ?? "None")),
             new PawnLook(characterId, glide ? GlideHandle : OutfitHandle, chosen ?? (glide ? DefaultGlide : DefaultOutfit)),
-        ]);
+        };
+        if (!glide) messages.Add(new PawnDecorations(characterId, ActiveDecorations(characterId, chosen, player.Events?.Decorations)));
+        return new Outcome(after, $"{characterId} wears {wanted}", messages);
     }
 
     /// <summary>
@@ -114,11 +117,13 @@ internal static class AppearanceSystem
         var events = player.Events ?? PlayerEvents.Empty;
         var worn = (events.Decorations ?? []).ToList();
         bool Here(WornDecoration d) => d.CharacterId == characterId && Same(d.Outfit, outfit);
+        string emoji = "";
         if (type == EmojiRequest)
         {
             int at = worn.FindIndex(d => Here(d) && d.Decoration == decoration);
             if (at < 0) return Outcome.Refuse($"{characterId} does not wear {decoration}");
-            worn[at] = worn[at] with { Emoji = Text(values[3]) is "None" ? null : Text(values[3]) };
+            emoji = Text(values[3]);
+            worn[at] = worn[at] with { Emoji = emoji is "None" ? null : emoji };
         }
         else
         {
@@ -127,8 +132,40 @@ internal static class AppearanceSystem
             worn.RemoveAll(d => Here(d) && (d.Decoration == decoration || on && data.Progression.Decorations.GetValueOrDefault(d.Decoration) == part));
             if (on) worn.Add(new WornDecoration(characterId, outfit, decoration));
         }
-        return new Outcome(player with { Events = events with { Decorations = worn } }, $"{characterId} decorations: {string.Join(", ", worn.Where(Here).Select(d => d.Decoration))}",
-            [Success, new ItemNotice(NoticeAppearance, character, Wrapper.Enum(OutfitKind), Wrapper.Name(outfit))]);
+        var messages = new List<Outgoing>
+        {
+            Success,
+            type == EmojiRequest
+                ? new ItemNotice(NoticeDecorationEmoji, character, Wrapper.Name(outfit), Wrapper.Name(decoration), Wrapper.Name(emoji))
+                : new ItemNotice(NoticeDecorationEquip, character, Wrapper.Name(outfit), Wrapper.Name(decoration), Wrapper.Bool(On(values))),
+            // NOTIFY_APPEARANCE_DYE (64) does not change the item: its handler is empty (0x8A65D50). The decoration UI
+            // refreshes on 42 or 64 only (0x947DDE0); 64 repaints it after 72 has changed DecorationEquipData.
+            new ItemNotice(NoticeAppearanceDye, character, Wrapper.Name(outfit), Wrapper.Int32(-1)),
+        };
+        if (MatchesOutfit(characterId, character.Outfit, outfit))
+            messages.Add(new PawnDecorations(characterId, ActiveDecorations(characterId, character.Outfit, worn)));
+        return new Outcome(player with { Events = events with { Decorations = worn } }, $"{characterId} decorations: {string.Join(", ", worn.Where(Here).Select(d => d.Decoration))}", messages);
+    }
+
+    static bool On(IReadOnlyList<(byte Type, byte[] Data)> values) => values.Count > 3 && values[3].Data.Any(b => b != 0);
+
+    static bool MatchesOutfit(string characterId, string? equippedOutfit, string outfit) =>
+        equippedOutfit is null ? Same(outfit, DefaultOutfit) || Same(outfit, $"Fashion_{characterId}_0") : Same(outfit, equippedOutfit);
+
+    /// <summary>Decorations worn on the character's currently equipped outfit, for the pawn's FashionDyeData.DecorationIDs.</summary>
+    public static IReadOnlyList<string> ActiveDecorations(string characterId, string? equippedOutfit, IReadOnlyList<WornDecoration>? worn) =>
+        [.. (worn ?? []).Where(d => d.CharacterId == characterId && MatchesOutfit(characterId, equippedOutfit, d.Outfit)).Select(d => d.Decoration).Distinct(StringComparer.OrdinalIgnoreCase)];
+
+    /// <summary>UE5 RepLayout TArray&lt;FName&gt; for AHTPlayerCharacter.FashionDyeData.DecorationIDs (handle 98).</summary>
+    public static void WritePawnDecorations(BitWriter w, IReadOnlyList<string> decorations)
+    {
+        w.WriteUInt16((ushort)decorations.Count);
+        for (uint i = 0; i < decorations.Count; i++)
+        {
+            w.WritePackedUInt32(i + 1);
+            RpcWriter.RawName(w, decorations[(int)i]);
+        }
+        w.WritePackedUInt32(0);
     }
 
     /// <summary>DecorationEquipData [outfit, decorations] and DecorationEmojiEquipData [outfit, decoration, emoji] of a character item.</summary>
@@ -147,7 +184,7 @@ internal static class AppearanceSystem
         foreach (var d in emojis) { RpcWriter.RawName(w, d.Outfit); RpcWriter.RawName(w, d.Decoration); RpcWriter.RawName(w, d.Emoji!); }
     }
 
-    public const uint OutfitHandle = 95, GlideHandle = 102; // pawn: FashionDyeData.FashionID, GlideFashionID
+    public const uint OutfitHandle = 95, DecorationHandle = 98, GlideHandle = 102; // pawn: FashionDyeData.FashionID, FashionDyeData.DecorationIDs, GlideFashionID
 
     internal static StateRpc Success => new(MessageFn, w => w.Text("ui_appearance_equip_success").Default().Name("Common"));
 
@@ -199,3 +236,6 @@ internal static class AppearanceSystem
 
 /// <summary>One appearance property of a pawn; only sent if the character is in the world.</summary>
 internal sealed record PawnLook(string CharacterId, uint Handle, string Appearance) : Outgoing;
+
+/// <summary>Decorations worn on the character's active outfit (FashionDyeData.DecorationIDs, handle 98).</summary>
+internal sealed record PawnDecorations(string CharacterId, IReadOnlyList<string> Decorations) : Outgoing;

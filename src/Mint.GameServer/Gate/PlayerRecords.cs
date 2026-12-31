@@ -44,7 +44,7 @@ public static class PlayerRecords
 
     /// <summary>Tables that change while playing. The official server updates them at once (F-161).</summary>
     public static readonly IReadOnlyList<string> LiveTables = RecordSchemas.Main.Select(t => t.Name)
-        .Where(n => n is "BigWorld" or "quest" or "YahahaNeedResetRecord" or "RandomItemDynamicRecord" or "RandomItemPickUpRecord" or "TeleportRecord" or "MiniMapFogRecord" or "MapExploreRec" or "MapExploreNumRec" or "SimpleQuestRecord" or "AchievementRecord" or "MailRecord" or "RedPointServerRec1" || HomeSystem.Tables.Contains(n) || StoreSystem.Tables.Contains(n) || RacingSystem.Tables.Contains(n) || MapMarkSystem.Tables.Contains(n) ||
+        .Where(n => n is "BigWorld" or "quest" or "YahahaNeedResetRecord" or "RandomItemDynamicRecord" or "RandomItemPickUpRecord" or "TeleportRecord" or "MiniMapFogRecord" or "MapExploreRec" or "MapExploreNumRec" or "SimpleQuestRecord" or "AchievementRecord" or "MailRecord" or "RedPointServerRec1" or "ClawMachineHistoryRecord" || HomeSystem.Tables.Contains(n) || StoreSystem.Tables.Contains(n) || RacingSystem.Tables.Contains(n) || MapMarkSystem.Tables.Contains(n) ||
             n is "VisionDataRec" or "VisionCategoryDataRec" or "VisionDifficultyAwardRec" or "AdvVisionDataRec" or "AdvVisionWaitUnlockRec" ||
             n.StartsWith("StaticOracleStoneDataRec_", StringComparison.Ordinal) || n.StartsWith("StaticTreasureBoxDataRec_", StringComparison.Ordinal)).ToList();
 
@@ -90,6 +90,7 @@ public static class PlayerRecords
                 .Select(t => new RecordValue[] { RecordValue.Wide(t.Id), (int)t.Done, (int)t.Amount, t.State, t.Type, t.Refresh })).ToList(),
         MapMarkSystem.MarksTable or MapMarkSystem.FiltersTable or MapMarkSystem.SearchTable => MapMarkSystem.Rows(table, player),
         "RedPointServerRec1" when data is not null => RedPointSystem.Rows(data, player, DateTimeOffset.UtcNow),
+        "ClawMachineHistoryRecord" => (EventSystem.Of(player).Claw ?? []).Select(d => new RecordValue[] { RecordValue.Wide(d.ItemId), new RecordValue(RecordType.Int64, d.Ticks) }).ToList(),
         "AchievementRecord" => AchievementSystem.Rows(player),
         "MailRecord" when data is not null => MailSystem.Rows(player, data),
         // Collected stones and opened chests, one table per area: the bit is the Index of the game table. Chests have a

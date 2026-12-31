@@ -38,6 +38,12 @@ public sealed partial class WorldServer
             stock.AddRange(stages[$"{pack}_1"].Cost.Where(c => !c.ItemId.Equals("gold", StringComparison.OrdinalIgnoreCase)).Select(c => new RewardSystem.Reward(c.ItemId, c.Amount)));
             options.Database.Update("check", p => RewardSystem.Apply(data, p, stock));
 
+            static RpcReader Args(Action<RpcWriter> write)
+            {
+                var bits = new BitWriter();
+                write(new RpcWriter(bits));
+                return new RpcReader(new BitReader(bits.ToRawBytes()), bits.Position);
+            }
             PlayerProfile Player() => options.GetPlayerProfile()!;
             PlayerCharacter Hero() => Player().Characters!.Single(c => c.CharacterId == hero);
             long Has(string id) => Player().Items!.FirstOrDefault(i => i.ItemId.Equals(id, StringComparison.OrdinalIgnoreCase))?.Amount ?? 0;
@@ -104,11 +110,37 @@ public sealed partial class WorldServer
             }
             Expect(Hero().Abilities!.Keys.Count(PlayerCharacter.IsPassiveAbility) == 2 && Hero().Abilities!.Keys.Any(PlayerCharacter.IsCityAbility), "city and passive abilities");
 
-            // Awakening unlocks the effects in order.
+            // The effect of each awakening is chosen freely and can be changed later (E-63).
             Expect(await Call(ProgressionSystem.CharacterAwakenFn, w => w.ItemId(1, 1).Name("Effect1")) == 0, "awakening without items");
             options.Database.Update("check", p => RewardSystem.Apply(data, p, data.Progression.Characters[hero].AwakenCost.Select(c => new RewardSystem.Reward(c.ItemId, c.Amount)).ToList()));
-            Expect(await Call(ProgressionSystem.CharacterAwakenFn, w => w.ItemId(1, 1).Name("Effect6")) == 0, "awakening out of order");
-            Expect(await Call(ProgressionSystem.CharacterAwakenFn, w => w.ItemId(1, 1).Name("Effect1")) >= 4 && Hero().AwakenLevel == 1, "awakening");
+            Expect(await Call(ProgressionSystem.CharacterAwakenFn, w => w.ItemId(1, 1).Name("Effect7")) == 0, "awakening with an unknown effect");
+            void PayAwakening() => options.Database.Update("check", p => RewardSystem.Apply(data, p, data.Progression.Characters[hero].AwakenCost.Select(c => new RewardSystem.Reward(c.ItemId, c.Amount)).ToList()));
+            string Slots() => string.Join(",", InventorySystem.CharacterProgress.From(Hero(), 0, 0).Effects.Select(e => (e.Unlocked ? "+" : "-") + e.Id[6..]));
+            Action<RpcWriter> Change(int level, string effect) => w => w.ItemId(1, 1).Int32(level).Name(effect);
+            Expect(await Call(ProgressionSystem.CharacterAwakenFn, w => w.ItemId(1, 1).Name("Effect5")) >= 4 && Hero().AwakenLevel == 1, "awakening with the fifth effect first");
+            Expect(Slots() == "+5,-1,-2,-3,-4,-6", $"slots after choosing the fifth effect: {Slots()}");
+            PayAwakening();
+            Expect(await Call(ProgressionSystem.CharacterAwakenFn, w => w.ItemId(1, 1).Name("Effect5")) == 0 && Hero().AwakenLevel == 1, "awakening with an effect in use");
+            Expect(await Call(ProgressionSystem.CharacterAwakenFn, w => w.ItemId(1, 1).Name("Effect2")) >= 4 && Slots() == "+5,+2,-1,-3,-4,-6", $"second awakening: {Slots()}");
+            Expect(await Call(ProgressionSystem.ChangeEffectFn, Change(1, "Effect6")) >= 2 && Slots() == "+6,+2,-1,-3,-4,-5", $"effect changed: {Slots()}");
+            Expect(await Call(ProgressionSystem.ChangeEffectFn, Change(1, "Effect6")) == 0, "same effect again");
+            Expect(await Call(ProgressionSystem.ChangeEffectFn, Change(1, "Effect2")) == 0 && Slots() == "+6,+2,-1,-3,-4,-5", "effect of another level");
+            Expect(await Call(ProgressionSystem.ChangeEffectFn, Change(3, "Effect1")) == 0 && await Call(ProgressionSystem.ChangeEffectFn, Change(0, "Effect1")) == 0, "level without awakening");
+            Expect(await Call(ProgressionSystem.ChangeEffectFn, Change(1, "Effect0")) == 0 && await Call(ProgressionSystem.ChangeEffectFn, w => w.ItemId(1, 99).Int32(1).Name("Effect1")) == 0, "unknown effect or character");
+            Expect(server.GaugeSelf(session, hero, 6) is var fight && fight.Has(6) && fight.Has(2) && !fight.Has(1) && !fight.Has(5), "effects in the fight");
+            Expect(Open().FindPlayer("check")!.Characters!.Single(c => c.CharacterId == hero).AwakenEffects is [6, 2], "chosen effects after reopening the database");
+            var reply = ProgressionSystem.Handle(data, Player(), ProgressionSystem.ChangeEffectFn, Args(Change(2, "Effect3")), (_, _) => hero, _ => 1, Random.Shared)!;
+            Expect(reply.Messages is [StateRpc { Function: 239 } told, ItemNotice { Type: 31 } slots] && Args(told.Args) is var said && said.ItemId() == (1u, 1u) && said.Int32() == 2 && said.Name() == "Effect3" &&
+                slots.Parameters[0].Data.AsSpan().SequenceEqual(Wrapper.AwakenEffects([(true, "Effect6"), (true, "Effect3"), (false, "Effect1"), (false, "Effect2"), (false, "Effect4"), (false, "Effect5")]).Data), "answer to an effect change");
+            Expect(reply.ChangedCharacter == hero, "the change does not reach the fight");
+            // GM Tools keep what the player chose, and a level raised there is told like in the game.
+            var raised = ProgressionSystem.SetAwaken(data, Player(), hero, 4);
+            Expect(raised.Player!.Characters!.Single(c => c.CharacterId == hero).EffectSlots().SequenceEqual([6, 2, 1, 3, 4, 5]) && raised.Messages[0] is CharacterAwakenNotice { Level: 4, Effect: "Effect3" }, "GM awakening forgets the chosen effects");
+            Expect(ProgressionSystem.SetAwaken(data, raised.Player, hero, 1).Player!.Characters!.Single(c => c.CharacterId == hero).EffectSlots().SequenceEqual([6, 1, 2, 3, 4, 5]), "GM awakening lowered");
+            Expect(new PlayerCharacter(hero, AwakenLevel: 3).EffectSlots().SequenceEqual([1, 2, 3, 4, 5, 6]), "older accounts keep the effects in order");
+            // The game asks for this one only when the character is at the limit of its stage.
+            Expect(await Call(ProgressionSystem.FullExpUpgradeFn, w => w.ItemId(1, 1)) == 0, "full experience upgrade at the limit");
+            Expect(lines.Any(l => l.Contains("fn=599") && l.Contains("refused")), "full experience upgrade not understood");
 
             // Shop: 300 Fons buy a pack that opens into 1000 gold; the second request exceeds the balance.
             gold = Has("Gold");

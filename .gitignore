@@ -1,5 +1,3 @@
-# Solo se sube lo que el servidor necesita para funcionar en otro PC. Todo lo demás se queda en local.
-# Regla: se ignora todo y se permite por nombre. Un archivo nuevo no se sube hasta añadirlo aquí.
 /*
 !/.gitignore
 !/.github/
@@ -94,10 +92,14 @@ aes*.txt
 !/src/Mint.GameServer/Data/Configs/Mail/DT_NewGameSystemMailOverSea.json
 !/src/Mint.GameServer/Data/Configs/MapExplore/DT_MapExploreConfig.json
 !/src/Mint.GameServer/Data/Configs/MapExplore/DT_MapExploreValueConfig.json
+!/src/Mint.GameServer/Data/Configs/MapExplore/DT_MapExploreViewPointConfig.json
 !/src/Mint.GameServer/Data/Configs/MiniMap/DT_MiniMapFogBlock.json
 !/src/Mint.GameServer/Data/Configs/MiniMap/DT_MiniMapCustomIcon.json
 !/src/Mint.GameServer/Data/Configs/MiniMap/DT_MiniMapIcon.json
 !/src/Mint.GameServer/Data/Configs/MiniMap/DT_MapIconSearchType.json
+!/src/Mint.GameServer/Data/Configs/ClawMachine/DT_ClawMachineData.json
+!/src/Mint.GameServer/Data/Configs/ClawMachine/DT_DollData.json
+!/src/Mint.GameServer/Data/Configs/Mint/AbilityCooldowns.json
 !/src/Mint.GameServer/Data/Configs/Mint/CharacterAbilityAssets.json
 !/src/Mint.GameServer/Data/Configs/Mint/CharacterWeapons.json
 !/src/Mint.GameServer/Data/Configs/Mint/DataLayerNames.json
@@ -269,3 +271,4 @@ aes*.txt
 !/src/Mint.GameServer/Data/Configs/Vision/DT_Vision.json
 !/src/Mint.GameServer/Data/Configs/Vision/DT_VisionCategory.json
 !/src/Mint.GameServer/Data/Configs/Vision/DT_VisionReceiveAward.json
+# Por si se me olvida subir algo xd

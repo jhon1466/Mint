@@ -14,7 +14,8 @@ public sealed record TeleportPointConfig(
     double CameraYaw,
     bool DefaultActive,
     string UnlockFogId = "",
-    string RewardId = "")
+    string RewardId = "",
+    TransferPoint? Arrival = null)
 {
     public string ToSpawnTransform()
     {
@@ -107,6 +108,7 @@ public sealed class GameDataManager
     public TaxiTables Taxi { get; private init; } = new();
     public OrderTables Orders { get; private init; } = new();
     public FishTables Fishing { get; private init; } = new();
+    public ClawTables Claw { get; private init; } = new();
     public NetFishingTables NetFishing { get; private init; } = new();
     public StoreTables Store { get; private init; } = new();
     public RacingTables Racing { get; private init; } = new();
@@ -240,6 +242,7 @@ public sealed class GameDataManager
             Taxi = TaxiTables.Load(configDir),
             Orders = OrderTables.Load(configDir),
             Fishing = FishTables.Load(configDir),
+            Claw = ClawTables.Load(configDir),
             NetFishing = NetFishingTables.Load(configDir),
             Store = StoreTables.Load(configDir),
             Racing = RacingTables.Load(configDir),
@@ -328,11 +331,21 @@ public sealed class GameDataManager
                     result[prop.Name] = new TeleportPointConfig(
                         prop.Name, level, area,
                         GetDouble(loc, "X"), GetDouble(loc, "Y"), GetDouble(loc, "Z"),
-                        yaw, defaultActive, NoneToEmpty(GetString(v, "UnlockFogID")), NoneToEmpty(GetString(v, "RewardId")));
+                        yaw, defaultActive, NoneToEmpty(GetString(v, "UnlockFogID")), NoneToEmpty(GetString(v, "RewardId")), Arrival(v, level));
                 }
             }
         }
         return result;
+    }
+
+    /// <summary>Where the travel from the map ends: the place of its own if it has one, or the point itself. Null if nobody can travel there.</summary>
+    static TransferPoint? Arrival(JsonElement v, string level)
+    {
+        if (!GetBool(v, "bCanTeleport") || !v.TryGetProperty(GetBool(v, "bOverrideTeleportTransform") ? "TeleportTransformOverride" : "Transform", out var at) ||
+            !at.TryGetProperty("Translation", out var p) || !at.TryGetProperty("Rotation", out var q)) return null;
+        var camera = v.TryGetProperty("CameraRotation", out var c) ? (GetDouble(c, "Pitch"), GetDouble(c, "Yaw"), GetDouble(c, "Roll")) : (0d, 0d, 0d);
+        return new TransferPoint(level, FormattableString.Invariant(
+            $"{GetDouble(p, "X"):F6},{GetDouble(p, "Y"):F6},{GetDouble(p, "Z"):F6}|{WorldTables.Rotator(GetDouble(q, "X"), GetDouble(q, "Y"), GetDouble(q, "Z"), GetDouble(q, "W"))}|1.000000,1.000000,1.000000"), camera);
     }
 
     static Dictionary<string, CharacterConfig> LoadCharacters(string path)

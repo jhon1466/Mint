@@ -15,6 +15,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use tokio::sync::Mutex;
 
 const GAME_EXE: &str = "NTEGlobalLauncher.exe";
+const REPO_URL: &str = "https://github.com/jhon1466/Mint";
 
 struct App {
     home: Home,
@@ -100,9 +101,13 @@ async fn stop(app: &App) {
 }
 
 #[tauri::command]
-async fn manager_stop(app: State<'_, App>) -> Result<(), String> {
+async fn manager_stop(handle: AppHandle, app: State<'_, App>) -> Result<(), String> {
     let _work = app.work.try_lock().map_err(|_| "Espera a que termine lo que está en marcha.")?;
     stop(&app).await;
+    // An update that was waiting for Mint to stop.
+    if app.available.lock().unwrap().is_some() {
+        tauri::async_runtime::spawn(async move { automatic_update(&handle).await });
+    }
     Ok(())
 }
 
@@ -138,11 +143,15 @@ async fn manager_settings(app: State<'_, App>, auto_update: bool, account: Strin
 /// `automatic`: never interrupts a session; it only says that there is an update.
 async fn update(handle: &AppHandle, automatic: bool) -> Result<String, String> {
     let app = handle.state::<App>();
-    let release = install::latest(RELEASES).await?;
+    let release = match install::latest(RELEASES).await {
+        // Without internet the automatic check is silent.
+        Err(_) if automatic => return Ok(String::new()),
+        answer => answer?,
+    };
     let Some(release) = release else {
         return Ok("Todavía no hay ninguna versión publicada en GitHub.".into());
     };
-    let pending = !app.home.installed() || app.home.settings().server_version.as_deref() != Some(release.version()) || release.newer_app().is_some();
+    let pending = !app.home.installed() || app.home.settings().server_version.as_deref() != Some(release.version()) || release.newer_app(APP_VERSION).is_some();
     *app.available.lock().unwrap() = pending.then(|| release.version().to_string());
     if !pending {
         return Ok(format!("Ya tienes la última versión ({}).", release.version()));
@@ -152,15 +161,26 @@ async fn update(handle: &AppHandle, automatic: bool) -> Result<String, String> {
         return if automatic { Ok(String::new()) } else { Err("Detén Mint antes de actualizar.".into()) };
     }
     let progress = reporter(handle);
-    install::install_release(&app.home, &release, &*progress).await?;
-    if release.newer_app().is_some() {
-        let exe = install::replace_app(&app.home, &release, &*progress).await?;
+    // GM Tools goes first: the new one installs the server when it opens, and a server that fails never holds it back.
+    let exe = std::env::current_exe().map_err(e)?;
+    let replaced = install::update_app(&app.home, &release, APP_VERSION, &exe, automatic, &*progress).await;
+    if let Ok(true) = replaced {
         progress("done", 100.0, "GM Tools actualizado; reiniciando…".into());
-        Command::new(exe).spawn().map_err(e)?;
+        Command::new(exe).spawn().map_err(|x| format!("GM Tools ya está actualizado, pero no se pudo reabrir ({x}). Ciérralo y ábrelo."))?;
         handle.exit(0);
+        return Ok(String::new());
     }
+    install::install_release(&app.home, &release, &*progress).await?;
+    replaced?;
     *app.available.lock().unwrap() = None;
     Ok(format!("Instalada la versión {}.", release.version()))
+}
+
+async fn automatic_update(handle: &AppHandle) {
+    if handle.state::<App>().home.settings().auto_update {
+        let result = update(handle, true).await;
+        report(handle, &result);
+    }
 }
 
 fn report(handle: &AppHandle, result: &Result<String, String>) {
@@ -190,6 +210,11 @@ fn manager_log(app: State<'_, App>, name: String) -> Result<String, String> {
 fn manager_open_folder(app: State<'_, App>) -> Result<(), String> {
     std::fs::create_dir_all(&app.home.root).map_err(e)?;
     Command::new("explorer").arg(&app.home.root).spawn().map(|_| ()).map_err(e)
+}
+
+#[tauri::command]
+fn manager_open_github() -> Result<(), String> {
+    Command::new("explorer").arg(REPO_URL).spawn().map(|_| ()).map_err(e)
 }
 
 const OPERATIONS: [&str; 15] =
@@ -241,7 +266,7 @@ fn main() {
         .manage(app)
         .setup(|setup| {
             if let Ok(exe) = std::env::current_exe() {
-                let _ = std::fs::remove_file(exe.with_extension("old"));
+                std::thread::spawn(move || install::clean_app_update(&exe));
             }
             let handle = setup.handle().clone();
             tauri::async_runtime::spawn(async move {
@@ -252,13 +277,7 @@ fn main() {
                     let _ = tokio::task::spawn_blocking(move || server::clean_hosts(&home)).await;
                 }
                 loop {
-                    if app.home.settings().auto_update {
-                        let result = update(&handle, true).await;
-                        // Without internet the automatic check is silent.
-                        if result.is_ok() {
-                            report(&handle, &result);
-                        }
-                    }
+                    automatic_update(&handle).await;
                     tokio::time::sleep(Duration::from_secs(30 * 60)).await;
                 }
             });
@@ -266,7 +285,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             manager_status, manager_start, manager_stop, manager_play, manager_settings, manager_update,
-            manager_log, manager_open_folder, gm_request
+            manager_log, manager_open_folder, manager_open_github, gm_request
         ])
         .build(tauri::generate_context!())
         .expect("error starting Mint GM Tools")

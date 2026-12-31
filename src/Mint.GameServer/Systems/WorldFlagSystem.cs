@@ -33,7 +33,7 @@ internal static class WorldFlagSystem
         return null;
     }
 
-    static bool Active(PlayerProfile player, string key, long now) =>
+    public static bool Active(PlayerProfile player, string key, long now) =>
         player.WorldFlags?.GetValueOrDefault(key) is { } flag && (flag.ResetUnixSeconds == 0 || flag.ResetUnixSeconds > now);
 
     static PlayerProfile With(PlayerProfile player, Action<Dictionary<string, WorldFlag>> change)

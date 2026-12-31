@@ -10,7 +10,11 @@ namespace Mint.GameServer.Systems;
 internal abstract class Gauge(GaugeTables.Row row)
 {
     /// <summary>What the character is at this moment.</summary>
-    internal readonly record struct Self(int Level, int Awaken, bool Playing);
+    /// <param name="Effects">Active awakening effects, one bit each: the player chooses which ones (E-63).</param>
+    internal readonly record struct Self(int Level, int Effects, bool Playing)
+    {
+        public bool Has(int effect) => (Effects >> (effect - 1) & 1) != 0;
+    }
     /// <summary>An effect that the gauge puts on its character, or takes away.</summary>
     internal readonly record struct Want(string Effect, bool Remove = false);
     protected readonly record struct Field(uint Handle, ulong Value, int Bits);
@@ -179,8 +183,8 @@ internal abstract class Gauge(GaugeTables.Row row)
         }
         public override void Hit(string attack) => Set(_value + (int)Row.Of("Gains", attack));
         public override void Began(string ability) { if (Same(ability, "GA_Akane_Skill_instead")) Set(0); }
-        public override void Ended(string ability) { if (Is.Awaken >= 6 && Same(ability, "GA_Akane_UltraSkill_End")) Set(_value + 10); }
-        protected override void Fight(bool on) { if (on && Is.Awaken >= 3) Set(Most); }
+        public override void Ended(string ability) { if (Is.Has(6) && Same(ability, "GA_Akane_UltraSkill_End")) Set(_value + 10); }
+        protected override void Fight(bool on) { if (on && Is.Has(3)) Set(Most); }
         public override void Reset() => Set(0);
         protected override IEnumerable<Field> Fields() => [Whole(1, _value)];
     }
@@ -204,7 +208,7 @@ internal abstract class Gauge(GaugeTables.Row row)
         public override void Began(string ability)
         {
             if (Same(ability, "GA_BlackBird_Skill")) { _help = 0; _marked.Clear(); }
-            else if (Same(ability, "GA_BlackBird_UltraSkill") && Is.Awaken >= 3) Add(20, force: true);
+            else if (Same(ability, "GA_BlackBird_UltraSkill") && Is.Has(3)) Add(20, force: true);
         }
         public override void TeamHit(string attack, string author, string enemy)
         {
@@ -281,7 +285,7 @@ internal abstract class Gauge(GaugeTables.Row row)
         internal int Rank => Array.FindLastIndex(Ranks, r => _score >= r);
         float Step(string list) => Row.Steps.TryGetValue(list, out var steps) ? steps[Math.Min(Rank, steps.Count - 1)] : 1;
         void AddFrames(float value) => _frames = Math.Clamp(_frames + value, 0, Most);
-        void AddScore(float value) => _score = Math.Clamp(_score + (value > 0 && Is.Awaken >= 6 ? value * 1.5f : value), 0, Ranks[^1]);
+        void AddScore(float value) => _score = Math.Clamp(_score + (value > 0 && Is.Has(6) ? value * 1.5f : value), 0, Ranks[^1]);
         public override void Hit(string attack)
         {
             // Each clone pays when it appears; the server only knows it by its attack.
@@ -349,7 +353,7 @@ internal abstract class Gauge(GaugeTables.Row row)
         }
         public override void Killed(int count)
         {
-            if (Is.Awaken < 4) return;
+            if (!Is.Has(4)) return;
             _killed += count;
             for (; _killed >= Kills; _killed -= Kills) _time = Math.Min(Most, _time + KillReturns);
         }
@@ -443,17 +447,17 @@ internal abstract class Gauge(GaugeTables.Row row)
         const double Every = 0.5;
         float _coins, _loan; double _paid;
         bool Loans => false; // the interest of the loan is 0 and her costs are 0 in the tables: she never borrows
-        float Most => Row.At("CoinMax", Is.Level) * (Is.Awaken >= 1 ? 1.1f : 1);
+        float Most => Row.At("CoinMax", Is.Level) * (Is.Has(1) ? 1.1f : 1);
         void Add(float value, bool better = true)
         {
-            if (better) value *= 1 + (Is.Awaken >= 4 ? 0.2f : 0) + (Loans && Is.Awaken >= 3 ? 0.5f : 0);
+            if (better) value *= 1 + (Is.Has(4) ? 0.2f : 0) + (Loans && Is.Has(3) ? 0.5f : 0);
             float back = Math.Min(_loan, value);
             _loan -= back;
             _coins = Math.Clamp(_coins + value - back, 0, Most);
         }
         public override void Hit(string attack) { if (Row.At(attack, Is.Level) is > 0 and var coins) Add(coins); }
         public override void Killed(int count) { if (Row.At("Kill", Is.Level) is > 0 and var coins) Add(coins * count); }
-        protected override void Fight(bool on) { _coins = on && Is.Awaken >= 5 ? Most : 0; _loan = 0; }
+        protected override void Fight(bool on) { _coins = on && Is.Has(5) ? Most : 0; _loan = 0; }
         protected override void Pass(double seconds)
         {
             if (!_trading || (_paid += seconds) < Every) return;

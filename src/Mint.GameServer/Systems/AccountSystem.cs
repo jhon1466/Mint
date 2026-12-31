@@ -46,7 +46,7 @@ internal static class AccountSystem
 
     public static Outcome AfterChange(GameDataManager data, PlayerProfile before, Outcome outcome, Random random)
     {
-        outcome = FollowLevels(data, before, outcome, random);
+        outcome = FollowLevels(data, before, QuestSystem.FollowItems(data, before, outcome, random), random);
         if (outcome.Player is not { Sandbox: false }) return AppearanceSystem.AfterChange(data, before, outcome);
         outcome = LikeabilitySystem.AfterChange(data, before, outcome, DateTimeOffset.Now);
         var after = outcome.Player!;

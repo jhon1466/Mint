@@ -27,10 +27,13 @@ public sealed record QuestObjective(string Id, int Amount, bool Optional, string
 {
     /// <summary>What has to be bought, opened or won. Empty: anything.</summary>
     public IReadOnlyList<string> Targets { get; init; } = [];
+    /// <summary>ITEM_BAG: counts what is won from now on, or what is <paramref name="Used"/>, instead of what the player has.</summary>
+    public (bool Added, bool Used) OnlyNew { get; init; }
     public bool Accepts(IReadOnlyList<string> what) => Targets.Count == 0 || what.Any(w => Targets.Contains(w, StringComparer.OrdinalIgnoreCase));
 }
 /// <summary>Destination of DT_TransferDataTable.</summary>
-public sealed record TransferPoint(string Level, string Transform);
+/// <param name="Camera">Where the camera looks on arrival (pitch, yaw, roll), only in the travels from the map.</param>
+public sealed record TransferPoint(string Level, string Transform, (double Pitch, double Yaw, double Roll)? Camera = null);
 /// <summary>Package of a map. Partitioned worlds have a WorldDataLayers actor.</summary>
 public sealed record LevelInfo(string Package, bool Partitioned)
 {
@@ -127,6 +130,8 @@ public sealed class WorldTables
 
     /// <summary>Exploration points by kind and the areas that have them (MapExplore/).</summary>
     public Dictionary<string, int> ExploreValues { get; } = new(StringComparer.Ordinal);
+    /// <summary>Sightseeing spots: WP id -> area. They are completed by a photo at the spot (ServerFinishViewPoint).</summary>
+    public Dictionary<string, string> ViewAreas { get; } = new(StringComparer.Ordinal);
     public List<string> ExploreAreas { get; } = [];
     public List<GuideTask> GuideTasks { get; } = [];
     public Dictionary<string, AchievementInfo> Achievements { get; } = new(Ids);
@@ -138,6 +143,10 @@ public sealed class WorldTables
     {
         var t = new WorldTables();
         Rows(Path.Combine(directory, "MapExplore", "DT_MapExploreValueConfig.json"), (id, v) => t.ExploreValues[id] = Number(v, "ExploreValue"));
+        Rows(Path.Combine(directory, "MapExplore", "DT_MapExploreViewPointConfig.json"), (id, v) =>
+        {
+            if (Text(v, "BelongsAreaID") is var area && Named(area)) t.ViewAreas[id] = area;
+        });
         Rows(Path.Combine(directory, "MapExplore", "DT_MapExploreConfig.json"), (id, _) => t.ExploreAreas.Add(id));
         Rows(Path.Combine(directory, "SimpleQuest", "DT_AdventureManualSimpleQuest.json"), (id, v) =>
         {
@@ -224,7 +233,7 @@ public sealed class WorldTables
                 t.Quests.TryAdd(id, new QuestInfo(id, Bool(v, "bEnabled"), Text(v, "ObjectiveType").EndsWith("_CHOICE", StringComparison.Ordinal),
                     Items(v, "ObjectivesInfo").Select(o => new QuestObjective(Text(o, "ObjectiveID"), Math.Max(1, Number(o, "Amount")), Bool(o, "Optional"),
                         Text(o, "ObjectiveType").Split("EOT_")[^1], Real(o, "ConvoyProtectTime"), Named(Text(o, "NeedArriveMapName")) ? Text(o, "NeedArriveMapName") : "",
-                        Named(Text(o, "CompleteTeleportID")) ? Text(o, "CompleteTeleportID") : "") { Targets = Targets(o) }).ToList(),
+                        Named(Text(o, "CompleteTeleportID")) ? Text(o, "CompleteTeleportID") : "") { Targets = Targets(o), OnlyNew = (Bool(o, "bNeedNewAdd"), Bool(o, "bUseItem")) }).ToList(),
                     Items(v, "PreQuests").Select(p => Text(p, "PreQuestName")).Where(Named).ToList(),
                     Text(v, "PreQuestConditionType").EndsWith("::Or", StringComparison.Ordinal), Number(v, "NeedLevel"),
                     Items(v, "NextQuests").Select(n => n.GetString() ?? "").Where(Named).ToList(), Bool(v, "bAutoNext"), Bool(v, "NeedSubmit"),
@@ -332,6 +341,8 @@ public sealed class WorldTables
             "STORE_OPEN" => Names("StoreBrandArray"),
             "CLONE_COMPLETED" => Names("CloneIDArray"),
             "ABYSS_COMPLETED" => [$"{Text(o, "AbyssID")}/{Number(o, "AbyssLevel")}"],
+            "SELFIE_CAPTURED" => Names("SelfieCapturedIDArray"),
+            "ITEM_BAG" => Names("ItemIDArray"),
             _ => [],
         };
     }

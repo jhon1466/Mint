@@ -14,7 +14,7 @@
 ![C#](https://img.shields.io/badge/C%23-server-239120?style=for-the-badge)
 ![SQLite](https://img.shields.io/badge/SQLite-local-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
 ![Rust](https://img.shields.io/badge/Rust-Tauri-B7410E?style=for-the-badge&logo=rust&logoColor=white)
-![NTE](https://img.shields.io/badge/NTE-1.6.0-14b8a6?style=for-the-badge)
+![NTE](https://img.shields.io/badge/NTE-1.6.4-14b8a6?style=for-the-badge)
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge)
 
 <a href="https://github.com/jhon1466/Mint/releases/latest"><img src="https://img.shields.io/badge/Download%20Mint%20GM%20Tools-14b8a6?style=for-the-badge&logo=github&logoColor=white" alt="Download Mint GM Tools" /></a>
@@ -43,7 +43,7 @@ Questions, bugs or ideas? Join the **Discord server** for news, bug reports and 
 
 ---
 
-Private server for **NTE: Neverness To Everness** to play solo on your own PC (global Windows client **1.6.0**), written in C# (.NET 8) with SQLite. Your saves stay on your computer.
+Private server for **NTE: Neverness To Everness** to play solo on your own PC (global Windows client **1.6.4**), written in C# (.NET 8) with SQLite. Your saves stay on your computer.
 
 > Non-profit project made for education and preservation. Not affiliated with Hotta Studio, Perfect World or any publisher of the game. **The game is not included**: you need your own installed client. The repository does contain data tables and icons extracted from the client; they belong to their owners and are not covered by Mint's license. Use it at your own risk.
 
@@ -96,7 +96,7 @@ Mint **does not modify game files**. While it runs, it adds a few lines marked `
 | Requirement | Details |
 |---|---|
 | System | 64-bit Windows 10 or 11, with administrator rights |
-| Game | NTE global for PC **1.6.0**, **HD** edition (`hd` folder). **UHD is not supported**, and other versions may fail to enter |
+| Game | NTE global for PC **1.6.4**, **HD** edition (`hd` folder). **UHD is not supported**, and other versions may fail to enter |
 | Account | A real NTE account. Login is the official one, so you need an internet connection |
 | Free ports | TCP 443, 18080, 30031 and 30040; UDP 30130 |
 
@@ -167,7 +167,7 @@ Building GM Tools also needs [Node.js](https://nodejs.org/) and [Rust](https://r
 ## Common problems
 
 - **I have the UHD edition**: it is not supported. Install HD from the official launcher and start it from there.
-- **Reaches 100% and returns to the start**: check that the game is version 1.6.0 and that Mint is up to date. If it continues, report it with the logs.
+- **Reaches 100% and returns to the start**: check that the game is version 1.6.4 and that Mint is up to date. If it continues, report it with the logs.
 - **"Puertos en uso" (ports in use)**: close `start-mint.ps1` or any other program using port 443.
 - **"Ahí no está NTEGlobalLauncher.exe"**: choose the folder that contains that file.
 - **The official game does not connect after a crash**: open GM Tools again; it removes the `# Mint` lines from the `hosts` file.

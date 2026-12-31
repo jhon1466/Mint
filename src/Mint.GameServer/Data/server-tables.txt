@@ -2,6 +2,8 @@
 # Add a line here when GameDataManager, ProgressionTables or WorldTables start reading another one.
 *uest*.json
 ActivityLocalDataLayerDataTable.json
+ClawMachine\DT_ClawMachineData.json
+ClawMachine\DT_DollData.json
 DT_AchievementConfigInfo.json
 DT_RoleLevel.json
 DT_RoleSex.json
@@ -10,6 +12,7 @@ DT_TeleportPoint.json
 DT_TransferDataTable.json
 FunctionUnlockDataTable.json
 LocalPlayerDataLayerTable.json
+Mint\AbilityCooldowns.json
 Treasurebox_LevelActors.json
 Music\DT_PlayerMusic.json
 Vehicle\DT_VehicleData.json
@@ -41,6 +44,7 @@ Mail\DT_MailConditionConfig.json
 Mail\DT_NewGameSystemMailOverSea.json
 MapExplore\DT_MapExploreConfig.json
 MapExplore\DT_MapExploreValueConfig.json
+MapExplore\DT_MapExploreViewPointConfig.json
 MiniMap\DT_MiniMapFogBlock.json
 MiniMap\DT_MiniMapCustomIcon.json
 MiniMap\DT_MiniMapIcon.json

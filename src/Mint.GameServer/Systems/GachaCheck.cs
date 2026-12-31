@@ -46,6 +46,29 @@ internal static class GachaCheck
         Outcome RollOn(PlayerProfile p, string module, int count, GachaSystem.Lot lot) => Board(p, 1, lot, Wrapper.Int32(count), Wrapper.Name(module), Wrapper.Bool(false));
         Outcome Fork(PlayerProfile p, int type, GachaSystem.Lot lot, params Wrapper[] values) => ForkLotterySystem.Handle(data, p, Request(type, 3, values), now, lot);
         static int ReplyType(Outgoing message) { var (raw, bits) = Write(((StateRpc)message).Args); return new RpcReader(new BitReader(raw), bits).Enum(((StateRpc)message).Function == 340 ? 4 : 3); }
+        // E-70: what the client does with a chase round (0x84f0210). It takes the first dice of the list and only accepts the catch
+        // if that one names the cell; with any other the piece stops there for ever. The number of arrivals it waits for is the list's.
+        int aligned = 0; // all the replies have the same alignment: the first one found is tried first
+        List<string> ChaseRounds(Outgoing message)
+        {
+            var (raw, bits) = Write(((StateRpc)message).Args);
+            var found = new List<string>();
+            foreach (int shift in Enumerable.Range(0, 8).Select(i => (i + aligned) % 8))
+            {
+                var bytes = new byte[bits / 8];
+                for (int i = 0; i + shift < bits && i / 8 < bytes.Length; i++) if ((raw[(i + shift) / 8] >> ((i + shift) % 8) & 1) != 0) bytes[i / 8] |= (byte)(1 << (i % 8));
+                if (bytes.AsSpan().IndexOf("EMonopolyChaseResultType::EMCRT_"u8) < 0) continue;
+                aligned = shift;
+                string text = System.Text.Encoding.Latin1.GetString(bytes);
+                foreach (string round in text.Split("EMonopolyChaseResultType::EMCRT_").Skip(1))
+                {
+                    var dice = round.Split("ChaseCellId\0").Skip(1).Select(d => System.Text.RegularExpressions.Regex.Match(d, "NameProperty\0.*?([A-Za-z0-9_]+)\0StartCellId|NameProperty\0[^A-Za-z0-9]*([A-Za-z0-9_]+)\0", System.Text.RegularExpressions.RegexOptions.Singleline)).Select(m => m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value).ToList();
+                    if (dice.Count >= 3) found.Add($"{round.Split('\0')[0]}|{string.Join(",", dice)}");
+                }
+                break;
+            }
+            return found;
+        }
         static long Amount(PlayerProfile p, string id) => p.Items?.FirstOrDefault(i => i.ItemId.Equals(id, StringComparison.OrdinalIgnoreCase))?.Amount ?? 0;
         PlayerProfile Account(long amount, params string[] items) => new(1, 1, "", "", Characters: [new("1051")],
             Items: [.. items.Select((id, i) => new PlayerItem(id, amount, (uint)i + 1))], NextItemSerial: 100);
@@ -107,6 +130,7 @@ internal static class GachaCheck
         {
             var info = data.Lottery.Module(module)!;
             var p = rich;
+            int catches = 0, blocked = 0;
             int rolls = 0, s = 0, longest = 0, since = 0, won = 0, lost = 0;
             var cells = new Dictionary<int, int>();
             for (int i = 0; i < 1500; i++)
@@ -114,6 +138,12 @@ internal static class GachaCheck
                 var r = RollOn(p with { Forks = [.. (p.Forks ?? []).TakeLast(1)], Items = [.. p.Items!.Select(x => x.ItemId is "DiceNormal" or "Dicelimite" ? x with { Amount = 100_000 } : x)] }, module, 10, lot);
                 if (r.Player is null || r.Messages.Count < 2) { failures.Add($"{module}: {r.Description}"); break; }
                 var before = p.Gacha?.Boards?[0].Chase;
+                foreach (string sent in ChaseRounds(r.Messages[0]).Where(x => x.StartsWith("Chase_Success|")))
+                {
+                    string[] dice = sent.Split('|')[1].Split(',');
+                    catches++;
+                    if (dice[2] == "None" || dice[2] != dice[0]) blocked++;
+                }
                 p = r.Player;
                 foreach (var pull in p.Gacha!.History!.TakeLast(10))
                 {
@@ -125,6 +155,8 @@ internal static class GachaCheck
                 }
                 if (before is not null && p.Gacha.Boards![0].Chase != before) lost++;
             }
+            Expect(catches > 0 && blocked == 0, $"{module}: {blocked} of {catches} catches would stop the board");
+            log($"{module}: {catches} catches sent, {blocked} would stop the board");
             var board = p.Gacha!.Boards!.Single();
             Expect(longest <= 90 && longest > 70, $"{module}: {longest} rolls without an S");
             Expect(board.Total == rolls && board.Tens == rolls / 10, $"{module}: {board.Total} rolls counted");
@@ -144,6 +176,15 @@ internal static class GachaCheck
         Expect(chase1.Gacha!.Boards![0].Chase is { ChaseId: "49", Rolled: 0 }, "chase started");
         var caught = Step(Step(chase1, 6), 6);
         Expect(caught.Gacha!.Boards![0] is { Chase: null, Cell: "7" } && Amount(caught, "Dice_ticket_01") >= 30, $"chase won: {caught.Gacha.Boards[0]}");
+        foreach (var (name, from, die, expected) in new[] { ("caught", chase1, 6, "Chasing"), ("caught", Step(chase1, 6), 6, "Chase_Success"), ("escaped", Step(Step(chase1, 1), 1), 1, "Chase_Failed") })
+        {
+            var sent = ChaseRounds(RollOn(from, "Lottery_Permanent", 1, new Script(new Random(5), [die], [])).Messages[0]);
+            log($"chase round: {string.Join(" / ", sent)}");
+            Expect(sent.Count == 1 && sent[0].StartsWith(expected + "|"), $"{name}: {expected} expected");
+            if (sent.Count != 1) continue;
+            string[] dice = sent[0].Split('|')[1].Split(',');
+            Expect(expected == "Chase_Success" ? dice.Length == 3 && dice[0] != "None" && dice[2] == dice[0] : dice.Length == 4 && dice.All(d => d == "None"), $"{expected}: dice the client reads {string.Join(",", dice)}");
+        }
         var escaped = Step(Step(Step(chase1, 1), 1), 1);
         Expect(escaped.Gacha!.Boards![0].Chase is null && Amount(escaped, "Dice_ticket_01") < 30, "chase lost");
         // The 70th roll without an S opens the special board, the 90th gives it without moving.

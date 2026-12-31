@@ -12,14 +12,19 @@ internal static class ExplorationSystem
 {
     const int PlayerControllerChannel = 3, PlayerStateChannel = 4;
     public const int ActivateTeleportFn = 161, SetCurrentTeleportFn = 172, UnlockChestFn = 183, InteractFn = 203, AddDropItemFn = 562, ChestOpenedFn = 105, ChestUnlockedFn = 106;
+    public const int FinishViewPointFn = 668;
     internal const int ConfirmInteractFn = 128, InteractFinishedFn = 135, CommonToClientFn = 257, RemoveStoneIconFn = 400;
-    const int RoleExpFn = 352, ExploreTipFn = 376, StoneTakenType = 83;
+    const int RoleExpFn = 352, ExploreTipFn = 376, UnlockFogFn = 476, StoneTakenType = 83;
     const int MonsterDropReason = 13, ChestReason = 16, OracleStoneReason = 54;
     /// <summary>drop_MapTransfer is not in the client tables: the official server gave 50 account experience and no items.</summary>
     const int MapTransferExp = 50;
+    /// <summary>drop_WertheimerTower is not in the client tables either: 100 in the official server (F-303).</summary>
+    const int TowerExp = 100;
 
     /// <summary>Mark in <see cref="PlayerProfile.Collected"/> of a chest whose guards were beaten and that is still closed.</summary>
     internal const string UnlockedMark = "unlocked/";
+    /// <summary>Mark in <see cref="PlayerProfile.Collected"/> of a sightseeing spot already photographed.</summary>
+    internal const string ViewMark = "viewpoint/";
 
     public static bool IsUnlocked(PlayerProfile player, Collectible chest) =>
         (player.Collected ?? []).Contains(UnlockedMark + chest.Id, StringComparer.OrdinalIgnoreCase);
@@ -71,12 +76,34 @@ internal static class ExplorationSystem
                     var taken = WorldFlagSystem.Set(data, player, coupon, true, DateTimeOffset.UtcNow, random);
                     return new Outcome(taken.Player ?? player, taken.Description, [.. finished, confirm, .. taken.Messages]);
                 }
+                // Sightseeing photo points (BP_WorldPhotoView_Base_C_...): their BPInteractFinished opens the selfie
+                // camera with OpenNewSelfieUI(InteractFly, ExploreID, ...). The interaction is not client-side only, so
+                // without ClientInteractFinished the client only gets the confirmation and the photo point never opens.
+                if (args.Target is not null && actor.StartsWith("BP_WorldPhotoView_", StringComparison.OrdinalIgnoreCase))
+                    return new Outcome(player, $"photo view {actor} (option {option})", [.. finished, confirm]);
                 return new Outcome(player, $"interaction without a system: {actor} (option {option})", [confirm]);
             }
             case (PlayerStateChannel, AddDropItemFn):
                 return PickUp(data, player, args.Name(), args.Name(), random);
+            case (PlayerStateChannel, FinishViewPointFn):
+                return FinishViewPoint(data, player, args.Name());
             default: return null;
         }
+    }
+
+    /// <summary>
+    /// A photo at a sightseeing spot: ServerFinishViewPoint(WP_...). The official server adds the spot to map
+    /// exploration and answers with ClientPopUpMapExploreTip(area, "ViewPoint") (capture 27/12, 472.06 -> 472.21).
+    /// </summary>
+    public static Outcome FinishViewPoint(GameDataManager data, PlayerProfile player, string id)
+    {
+        if (!data.World.ViewAreas.TryGetValue(id, out string? area) || !data.World.ExploreValues.ContainsKey(id))
+            return Outcome.Refuse($"unknown viewpoint {id}");
+        string mark = ViewMark + id;
+        if ((player.Collected ?? []).Contains(mark, StringComparer.OrdinalIgnoreCase))
+            return Outcome.Refuse($"viewpoint {id} already photographed");
+        var after = player with { Collected = [.. player.Collected ?? [], mark] };
+        return new Outcome(after, $"viewpoint {id}", [new StateRpc(ExploreTipFn, w => w.Name(area).Name(id))]);
     }
 
     /// <summary>
@@ -127,6 +154,13 @@ internal static class ExplorationSystem
         {
             after = RewardSystem.AddRoleExp(data, after, MapTransferExp);
             messages.Add(new StateRpc(ExploreTipFn, w => w.Name(point.AreaId).Name("MapTransfer")));
+            AddRoleExp(data, messages, player, after);
+        }
+        else if (point.RewardId == "drop_WertheimerTower")
+        {
+            after = RewardSystem.AddRoleExp(data, after, TowerExp);
+            messages.Add(new StateRpc(ExploreTipFn, w => w.Name(point.AreaId).Name("WertheimerTower")));
+            if (point.UnlockFogId.Length > 0) messages.Add(new StateRpc(UnlockFogFn, w => w.Text(point.UnlockFogId).Bool(true))); // opens the map with its animation
             AddRoleExp(data, messages, player, after);
         }
         return new Outcome(after, $"teleport {point.Id} activated", messages);

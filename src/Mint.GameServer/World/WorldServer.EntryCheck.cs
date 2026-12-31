@@ -65,11 +65,15 @@ public sealed partial class WorldServer
 
             var bunches = new Dictionary<(int Channel, int Sequence), string>();
             var sent = new List<(int Channel, string Payload)>();
+            var raw = new List<string>(); // packets that open or close a channel
             async Task<List<(int Channel, string Payload)>> TakeAsync()
             {
                 sent.Clear();
+                raw.Clear();
                 while (sink.Available > 0)
-                    if (ReadBunch((await sink.ReceiveAsync()).Buffer) is { } bunch)
+                {
+                    byte[] packet = (await sink.ReceiveAsync()).Buffer;
+                    if (ReadBunch(packet) is { } bunch)
                     {
                         if (bunches.TryGetValue((bunch.Channel, bunch.Sequence), out string? other))
                         {
@@ -79,6 +83,12 @@ public sealed partial class WorldServer
                         bunches[(bunch.Channel, bunch.Sequence)] = bunch.Payload;
                         sent.Add((bunch.Channel, bunch.Payload));
                     }
+                    else
+                    {
+                        var all = new BitReader(packet);
+                        raw.Add(string.Concat(Enumerable.Range(0, packet.Length * 8).Select(_ => all.ReadBit() ? '1' : '0')));
+                    }
+                }
                 return sent;
             }
             static string Bits(BitWriter w) { var r = new BitReader(w.ToRawBytes()); return string.Concat(Enumerable.Range(0, w.Position).Select(_ => r.ReadBit() ? '1' : '0')); }
@@ -143,7 +153,7 @@ public sealed partial class WorldServer
             var pawn = session.FormationPawns[0];
             var mine = session.Abilities.Values.First(a => a.Pawn == pawn.ActorGuid);
             const string Shell = "Buff_CarWeapon_Tank_RPG";
-            var router = new WorldRpcRouter(_ => { }, clock: server.FightClock, onVehicleCombat: server.HandleVehicleCombatAsync);
+            var router = new WorldRpcRouter(_ => { }, clock: server.FightClock, onVehicleCombat: server.HandleVehicleCombatAsync, onSelfieDrone: server.HandleSelfieDroneAsync);
             async Task StateAsync(int function, int id)
             {
                 var body = new BitWriter();
@@ -177,6 +187,49 @@ public sealed partial class WorldServer
             await BoardAsync("vehicle010");
             await StateAsync(TutorialSystem.EnterStateToServerFn, TutorialSystem.VehicleCombatState);
             Expect(!Armed(), "a car without weapon shoots");
+
+            // Selfie drone (E-57, F-293): the official requests of 27/12, from the selfie and twice in a row.
+            session.ActivePawnGuid = pawn.ActorGuid;
+            static string Fields(params (uint Handle, ulong Guid)[] fields)
+            {
+                var body = new BitWriter();
+                body.WriteBit(false);
+                foreach (var (handle, guid) in fields) { body.WritePackedUInt32(handle); body.WritePackedUInt64(guid); }
+                body.WritePackedUInt32(0);
+                var w = new BitWriter();
+                w.WriteBits(3, 2); w.WritePackedUInt32((uint)body.Position); w.WriteBitsFrom(body.ToRawBytes(), body.Position);
+                return Bits(w);
+            }
+            string Restart(ulong actor) => Bits(ActorRpcPacket.Block(CharacterSystem.ClientRestartFn, CharacterSystem.PlayerControllerFunctionCount, w => { w.WriteBit(true); w.WritePackedUInt64(actor); }));
+            const ulong Player = CharacterSystem.PlayerStateGuid, Controller = CharacterSystem.PlayerControllerGuid;
+            await TakeAsync();
+            await StateAsync(TutorialSystem.EnterStateToServerFn, TutorialSystem.SelfieWalkState);
+            Expect(session.Drone is null && (await TakeAsync()).Count == 0, "the selfie alone opens a drone");
+            foreach (var (hex, x, y, z, yaw) in OfficialDrones)
+            {
+                await server.HandleRequestAsync(session, 3, ChangeToDroneFn, new RpcReader(new BitReader(Convert.FromHexString(hex)), 213));
+                var opened = await TakeAsync();
+                Expect(session.Drone is not null, "no drone");
+                if (session.Drone is not { } drone) break;
+                var place = new BitWriter();
+                place.WriteBit(true); place.WriteBit(false); place.WriteDouble(x); place.WriteDouble(y); place.WriteDouble(z);
+                place.WriteBit(true); place.WriteBit(false); place.WriteBit(true); place.WriteUInt16(yaw); place.WriteBit(false);
+                Expect(raw.Count(b => b.Contains(Bits(place))) == 1, "the drone is not where the client asks");
+                Expect(opened.Count == 3, $"{opened.Count} messages with the drone, not 3");
+                Expect(opened.Contains((3, Restart(drone.ActorGuid))), "the drone is not possessed");
+                Expect(opened.Contains((pawn.ChannelIndex, Fields((19, 0), (20, 0)))), "the character is not let go");
+                Expect(opened.Contains((3, Fields((18, drone.ActorGuid), (30, drone.ActorGuid)))), "the controller does not take the drone");
+                await server.HandleRequestAsync(session, 3, ChangeToDroneFn, new RpcReader(new BitReader(Convert.FromHexString(hex)), 213));
+                Expect((await TakeAsync()).Count == 0 && session.Drone == drone, "a second drone");
+                await server.HandleRequestAsync(session, 3, RestoreFromDroneFn, new RpcReader(new BitReader([]), 0));
+                var closed = await TakeAsync();
+                Expect(session.Drone is null && closed.Count == 3 && raw.Count == 1, "the drone is not closed at once");
+                Expect(closed.Contains((3, Restart(pawn.ActorGuid))), "the character is not possessed again");
+                Expect(closed.Contains((pawn.ChannelIndex, Fields((19, Player), (20, Controller)))), "the character is not given back");
+                Expect(closed.Contains((3, Fields((18, pawn.ActorGuid), (30, 0)))), "the controller keeps the drone");
+            }
+            await StateAsync(TutorialSystem.BreakStateToServerFn, TutorialSystem.SelfieWalkState);
+            Expect((await TakeAsync()).Count == 0, "leaving the selfie sends something");
             // Official requests of 27/12: the car and the way of getting on.
             foreach (var (hex, bits) in OfficialBoarding)
             {
@@ -192,6 +245,8 @@ public sealed partial class WorldServer
     }
 
     const string OfficialSongs = "420000003C340000002400000020BDD5CD95C1C0C4000410000000000000003C30000000200000000885CDCDC1C0C4000410000000000000003C380000002800000020A5C121BDC1C1C0C4000410000000000000003C480000003800000034A5CDCDA5BDB915B195D995B9010410000000000000003C340000002400000038A59DA1D149D5B9010410000000000000003C300000002000000014B1E5CDA5D5B5010410000000000000003C380000002800000090C99585B5B185B991010410000000000000003C4000000030000000D0A591959DC985D9A5D1E50104100000000000000000";
+    // Server_ChangeToDrone and the place where the official server put the drone.
+    static readonly (string Hex, double X, double Y, double Z, ushort Yaw)[] OfficialDrones = [("D9F4EDFFBC4F058263658DB99D060182FA14DCF880C27681EA4508", -152827.8124827923, 135273.85780086138, 7009.251898648797, 33886), ("CD02E157F711EC81DF4A1A206F5D058262AB4D00AE156281FA6200", -90255.72947741076, 153046.94533757443, 4362.83984606473, 1583)];
     static readonly (string Hex, int Bits)[] OfficialBoarding = [("6B010000C0AE0C2D6D8CAD0C2606060000000000", 157), ("5A000000B02B434B1B632B838981010000000000", 155)];
 
     /// <summary>Channel, number and content of a reliable message of the server. Null for those that open or close a channel.</summary>

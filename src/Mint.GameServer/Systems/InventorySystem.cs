@@ -302,9 +302,7 @@ internal static class InventorySystem
         }
         ModuleSystem.WriteGrid(w, progress.Grid); // [15..18] EquipmentSlots, EquipCoreSlots
         w.WriteUInt16(0);          // [19..20] FileRead
-        var effects = AwakenEffects(progress.Awaken); // [21..22] AwakenEffectDataLists
-        w.WriteUInt16((ushort)effects.Count);
-        foreach (var (unlocked, id) in effects) { w.WriteBit(unlocked); WriteFName(w, id); }
+        WriteAwakenSlots(w, progress); // [21..22] AwakenEffectDataLists
         var passives = (progress.Abilities ?? NoAbilities).Where(a => a.Value > 0 && PlayerCharacter.IsPassiveAbility(a.Key)).Select(a => a.Key).ToList();
         w.WriteUInt16((ushort)passives.Count); // [23..24] PassiveSkillData
         foreach (string id in passives) WriteFName(w, id);
@@ -412,21 +410,42 @@ internal static class InventorySystem
     static void WriteFName(BitWriter w, string name) => RpcWriter.RawName(w, name);
     static readonly IReadOnlyDictionary<string, int> NoAbilities = new Dictionary<string, int>();
 
-    /// <summary>The six effects of a character; they are unlocked in order, one per awakening level.</summary>
-    internal static IReadOnlyList<(bool Unlocked, string Id)> AwakenEffects(int awaken) =>
-        awaken <= 0 ? [] : Enumerable.Range(1, 6).Select(i => (i <= awaken, $"Effect{i}")).ToList();
+    /// <summary>
+    /// The official server always sends the six slots, the locked ones without a name (E-64). With an empty list the
+    /// awakening screen has nothing to repaint and keeps the icons of the last character seen.
+    /// </summary>
+    internal static void WriteAwakenSlots(BitWriter w, CharacterProgress progress)
+    {
+        var effects = progress.Effects;
+        w.WriteUInt16((ushort)effects.Count);
+        foreach (var (unlocked, id) in effects)
+        {
+            w.WriteBit(unlocked);
+            if (unlocked) WriteFName(w, id);
+            else { w.WriteBit(true); w.WriteBits(0ul, 8); } // hard-coded None
+        }
+    }
+
+    /// <summary>FAwakenEffectData of a notification: the official server always sends all six slots.</summary>
+    /// <remarks>Slot N holds the effect chosen for awakening N; the client stops at the first locked one (F-298).</remarks>
+    internal static IReadOnlyList<(bool Unlocked, string Id)> AwakenEffectData(int awaken, IReadOnlyList<int>? slots = null) =>
+        (slots ?? Enumerable.Range(1, PlayerCharacter.EffectCount)).Select((effect, i) => (i < awaken, $"Effect{effect}")).ToList();
 
     /// <summary>Per-character progression written into FCharacterItemNetInfo.</summary>
     /// <param name="ForkSerial">Equipped Fork; 0 = none, null = the default Fork that shares the character's serial.</param>
     internal readonly record struct CharacterProgress(int Level, int Breakthrough, int Awaken, int Exp,
         uint? ForkSerial = null, float HpMax = 10000f, int SkillLevel = 10,
         IReadOnlyDictionary<string, int>? Abilities = null, IReadOnlyList<int>? BreakRewards = null,
-        string? Outfit = null, string? Glide = null, IReadOnlyList<WornDecoration>? Decorations = null, ModuleGrid? Grid = null)
+        string? Outfit = null, string? Glide = null, IReadOnlyList<WornDecoration>? Decorations = null, ModuleGrid? Grid = null,
+        IReadOnlyList<int>? EffectSlots = null)
     {
+        public IReadOnlyList<(bool Unlocked, string Id)> Effects => AwakenEffectData(Awaken, EffectSlots);
+
         // Level 60, breakthrough 6 for players without a database row.
         public static readonly CharacterProgress Default = new(60, 6, 0, 0);
 
         public static CharacterProgress From(PlayerCharacter c, uint forkSerial, float hpMax) =>
-            new(c.Level, c.BreakthroughLevel, c.AwakenLevel, (int)Math.Clamp(c.Exp, 0, int.MaxValue), forkSerial, hpMax, c.SkillLevel, c.Abilities, c.BreakthroughRewards, c.Outfit, c.Glide);
+            new(c.Level, c.BreakthroughLevel, c.AwakenLevel, (int)Math.Clamp(c.Exp, 0, int.MaxValue), forkSerial, hpMax, c.SkillLevel, c.Abilities, c.BreakthroughRewards, c.Outfit, c.Glide,
+                EffectSlots: c.EffectSlots());
     }
 }

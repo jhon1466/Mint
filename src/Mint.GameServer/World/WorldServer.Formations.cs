@@ -22,13 +22,13 @@ public sealed partial class WorldServer
         if (next is null || !_replicationOptions.SaveFormations(next))
         {
             log($"[{session.Endpoint}] formation request rejected ({description})");
-            await SendFormationsAsync(session, exportComponent: false, CancellationToken.None);
+            await SendFormationsAsync(session, CancellationToken.None);
             return;
         }
 
         session.Formations = next;
         log($"[{session.Endpoint}] formation saved: {description}; active team {next.Active} [{string.Join(", ", next.Formations[next.Active].Characters)}]");
-        await SendFormationsAsync(session, exportComponent: false, CancellationToken.None);
+        await SendFormationsAsync(session, CancellationToken.None);
         if (next.Active != previous.Active)
             await SendFormationIndexAsync(session, previous.Active, CancellationToken.None);
         if (!next.Formations[next.Active].Characters.SequenceEqual(previous.Formations[previous.Active].Characters))
@@ -96,6 +96,7 @@ public sealed partial class WorldServer
         {
             session.PartyGate.Release();
         }
+        await SendHeldTransfersAsync(session, ct);
     }
 
     async Task<FormationPawnEntry> SpawnPartyPawnAsync(WorldSession session, uint serial, CancellationToken ct)
@@ -145,27 +146,61 @@ public sealed partial class WorldServer
         await SendReliableAsync(session.Endpoint, session.Control, o.Sequence, packet, ct);
     }
 
-    /// <summary>UHTInventoryComponent::Client_SetCharacterFormations (field 5): every team.</summary>
-    Task SendFormationsAsync(WorldSession session, bool exportComponent, CancellationToken ct) =>
-        SendInventoryRpcAsync(session, 5, w =>
+    /// <summary>
+    /// UHTInventoryComponent::Client_SetCharacterFormations (field 5): every team. Full teams do not fit in one packet.
+    /// The client has to know the component already (<see cref="SendPartyItemsAsync"/>).
+    /// </summary>
+    async Task SendFormationsAsync(WorldSession session, CancellationToken ct)
+    {
+        var block = ActorRpcPacket.Block(5, InventoryFunctionCount, w =>
         {
-            var formations = session.Formations.Formations;
-            w.WriteUInt16((ushort)formations.Count);
-            foreach (var formation in formations)
+            w.WriteBit(true);
+            WriteFormations(w, session.Formations.Formations, session.SerialOf);
+        }, CharacterSystem.InventoryComponentGuid);
+        int parts = ActorRpcPacket.Parts(block), sequence = session.NextReliableSequence(PlayerStateChannel, parts);
+        for (int part = 0; part < parts; part++)
+        {
+            var o = session.Control.ReserveActorPacket();
+            var packet = ActorRpcPacket.CreatePart(session.Control.BasisPacket, o.Sequence, o.ClientAck, o.ClientHistory,
+                PlayerStateChannel, (sequence + part) & 0x3FF, block, part, JitterClock(), o.FrameTime);
+            await SendReliableAsync(session.Endpoint, session.Control, o.Sequence, packet, ct);
+        }
+    }
+
+    /// <summary>The official server always sends this many teams, each with all its places (F-294).</summary>
+    const int TeamsShown = 15;
+
+    /// <summary>A team or a place that is missing is one the client cannot use, or draws with its sample text (F-294).</summary>
+    internal static void WriteFormations(BitWriter w, IReadOnlyList<Mint.Database.PlayerFormation> formations, Func<string, uint> serialOf)
+    {
+        int count = Math.Max(TeamsShown, formations.Count);
+        w.WriteUInt16((ushort)count);
+        for (int i = 0; i < count; i++)
+        {
+            var formation = i < formations.Count ? formations[i] : null;
+            WriteFString(w, formation?.Name ?? "");
+            w.WriteInt32(0);                               // UgcId = ""
+            w.WriteBit(formation?.Persistent ?? false);    // new in 1.6.0
+            w.WriteUInt64(0);                              // PersistentOrder (int64), new in 1.6.0
+            var characters = formation?.Characters ?? [];
+            w.WriteUInt16(Mint.Database.PlayerDatabase.MaxFormationSize);
+            foreach (string id in characters) WriteFormationItem(w, id, serialOf);
+            for (int empty = characters.Count; empty < Mint.Database.PlayerDatabase.MaxFormationSize; empty++)
             {
-                WriteFString(w, formation.Name);
-                w.WriteInt32(0);                      // UgcId = ""
-                w.WriteBit(formation.Persistent);     // new in 1.6.0
-                w.WriteUInt64(0);                     // PersistentOrder (int64), new in 1.6.0
-                WriteFormationItems(w, session, formation.Characters);
+                w.WriteBit(true);          // hardcoded name
+                w.WritePackedUInt32(0);    // None
+                w.WriteUInt32(0);
+                w.WriteUInt32(0);
             }
-        }, exportComponent, ct);
+        }
+    }
 
     /// <summary>Client_SetCharacterItems (field 6) and Client_SyncCharacterItems (PS 189): the active party.</summary>
-    async Task SendPartyItemsAsync(WorldSession session, CancellationToken ct)
+    /// <param name="exportComponent">First call of the connection to the component: the client learns which one it is.</param>
+    async Task SendPartyItemsAsync(WorldSession session, CancellationToken ct, bool exportComponent = false)
     {
         var party = session.Party;
-        await SendInventoryRpcAsync(session, 6, w => WriteFormationItems(w, session, party), false, ct);
+        await SendInventoryRpcAsync(session, 6, w => WriteFormationItems(w, session, party), exportComponent, ct);
         await SendPlayerStateRpcAsync(session, 189, w => WriteFormationItems(w, session, party), ct);
     }
 
@@ -201,12 +236,14 @@ public sealed partial class WorldServer
     static void WriteFormationItems(BitWriter w, WorldSession session, IReadOnlyList<string> characters)
     {
         w.WriteUInt16((ushort)characters.Count);
-        foreach (string id in characters)
-        {
-            WriteFName(w, id);
-            w.WriteUInt32(1); // UniqueId.solt
-            w.WriteUInt32(session.SerialOf(id));
-        }
+        foreach (string id in characters) WriteFormationItem(w, id, session.SerialOf);
+    }
+
+    static void WriteFormationItem(BitWriter w, string id, Func<string, uint> serialOf)
+    {
+        WriteFName(w, id);
+        w.WriteUInt32(1); // UniqueId.solt
+        w.WriteUInt32(serialOf(id));
     }
 
     static void WriteFString(BitWriter w, string text)

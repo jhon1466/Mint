@@ -14,7 +14,7 @@
 ![C#](https://img.shields.io/badge/C%23-server-239120?style=for-the-badge)
 ![SQLite](https://img.shields.io/badge/SQLite-local-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
 ![Rust](https://img.shields.io/badge/Rust-Tauri-B7410E?style=for-the-badge&logo=rust&logoColor=white)
-![NTE](https://img.shields.io/badge/NTE-1.6.0-14b8a6?style=for-the-badge)
+![NTE](https://img.shields.io/badge/NTE-1.6.4-14b8a6?style=for-the-badge)
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge)
 
 <a href="https://github.com/jhon1466/Mint/releases/latest"><img src="https://img.shields.io/badge/Mint%20GM%20Tools%20%E3%82%92%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89-14b8a6?style=for-the-badge&logo=github&logoColor=white" alt="Mint GM Tools をダウンロード" /></a>
@@ -43,7 +43,7 @@
 
 ---
 
-**NTE: Neverness To Everness** を自分の PC で一人で遊ぶためのプライベートサーバーです（Windows グローバル版クライアント **1.6.0**）。C# (.NET 8) と SQLite で書かれています。セーブデータは自分の PC に保存されます。
+**NTE: Neverness To Everness** を自分の PC で一人で遊ぶためのプライベートサーバーです（Windows グローバル版クライアント **1.6.4**）。C# (.NET 8) と SQLite で書かれています。セーブデータは自分の PC に保存されます。
 
 > 教育と保存を目的とした非営利プロジェクトです。Hotta Studio、Perfect World、その他のパブリッシャーとは関係ありません。**ゲーム本体は含まれません**。自分でインストールしたクライアントが必要です。クライアントから抽出したデータテーブルとアイコンは含まれており、権利は各所有者に帰属し、Mint のライセンスの対象外です。自己責任で使用してください。
 
@@ -96,7 +96,7 @@ Mint は**ゲームのファイルを変更しません**。起動中は Windows
 | 項目 | 詳細 |
 |---|---|
 | システム | 64 ビット版 Windows 10 / 11、管理者権限 |
-| ゲーム | PC 用 NTE グローバル版 **1.6.0** の **HD** 版（`hd` フォルダー）。**UHD 版は非対応**で、他のバージョンでは入れない場合があります |
+| ゲーム | PC 用 NTE グローバル版 **1.6.4** の **HD** 版（`hd` フォルダー）。**UHD 版は非対応**で、他のバージョンでは入れない場合があります |
 | アカウント | 実際の NTE アカウント。ログインは公式サービスを使うため、インターネット接続が必要です |
 | 空きポート | TCP 443、18080、30031、30040；UDP 30130 |
 
@@ -167,7 +167,7 @@ GM Tools のビルドには [Node.js](https://nodejs.org/) と [Rust](https://ru
 ## よくある問題
 
 - **UHD 版を持っています**：非対応です。公式ランチャーで HD 版をインストールし、そこから起動してください。
-- **100% まで進んで最初に戻る**：ゲームが 1.6.0 で、Mint が最新版か確認してください。続く場合はログを添えて報告してください。
+- **100% まで進んで最初に戻る**：ゲームが 1.6.4 で、Mint が最新版か確認してください。続く場合はログを添えて報告してください。
 - **「Puertos en uso」（ポート使用中）**：`start-mint.ps1` や 443 を使う他のプログラムを閉じてください。
 - **「Ahí no está NTEGlobalLauncher.exe」**：そのファイルがあるフォルダーを選んでください。
 - **異常終了後に公式のゲームが接続できない**：GM Tools をもう一度開くと、`hosts` ファイルの `# Mint` の行が削除されます。

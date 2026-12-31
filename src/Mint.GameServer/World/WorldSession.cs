@@ -49,6 +49,8 @@ internal sealed class WorldSession
     public string? LastRefusal { get; set; }
     /// <summary>Ravens taken in this session.</summary>
     public HashSet<string> TakenStones { get; } = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Actor channel and NetGUID of the selfie drone, from Server_ChangeToDrone to Server_RestoreFromDrone.</summary>
+    public (int Channel, ulong ActorGuid)? Drone { get; set; }
 
     /// <summary>Lesson that this connection is following.</summary>
     public TeachSystem.Run? Watched { get; set; }
@@ -69,6 +71,7 @@ internal sealed class WorldSession
     public OrderSystem.Job Delivery { get; set; } = new();
     public FishingSystem.Line Fishing { get; set; } = new();
     public NetFishingSystem.Round? NetFishing { get; set; }
+    public ClawSystem.Try? Claw { get; set; }
     /// <summary>Vehicle that the player drives.</summary>
     public string? Vehicle { get; set; }
     /// <summary>Round of the store run by hand.</summary>
@@ -170,6 +173,8 @@ internal sealed class WorldSession
     public AbyssSystem.Run? Abyss { get; set; }
     /// <summary>Gameplay opened with 634 of the anomalies and its activation id (F-273).</summary>
     public VisionSystem.GameplayState? VisionGameplay { get; set; }
+    /// <summary>Selfie stick state and the last photo capture of this session (F-292).</summary>
+    public PhotoSystem.State Photo { get; set; } = PhotoSystem.State.Empty;
     /// <summary>The abyss changed the team; true: it also starts again with full health. Done after the answer is sent.</summary>
     public bool? AbyssTeamChange { get; set; }
     public CombatSystem.Battle Battle { get; } = new();
@@ -192,6 +197,8 @@ internal sealed class WorldSession
     public FormationSystem.State Formations { get; set; } = new([], 0);
     /// <summary>Serialises party changes: each one waits for the client to load the new pawns.</summary>
     public SemaphoreSlim PartyGate { get; } = new(1, 1);
+    /// <summary>Transfers that wait for the characters of a team change (E-61).</summary>
+    internal List<TransferOrder> HeldTransfers { get; } = [];
 
     public string? CharacterOf(uint solt, uint serial) =>
         solt == 1 && serial >= 1 && serial <= Roster.Count ? Roster[(int)serial - 1].CharacterId : null;

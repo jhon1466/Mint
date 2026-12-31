@@ -58,6 +58,7 @@ internal static class AchievementSystem
             "FurnitureUpgrade" when condition == "" => HomeSystem.Of(p).Special.Sum(s => Math.Max(0, s.Level - 1)),
             "CommonStaminaConsumed" when condition == CityStaminaSystem.City => TycoonSystem.Count(p, "CommonStaminaUsed"),
             "CityEventEvil" when condition == "" => TycoonSystem.Count(p, "CityEvent"),
+            "ClawGet" when condition == "" => TycoonSystem.Count(p, ClawSystem.Won),
             "TaxiFinished" when condition == "" => TycoonSystem.Count(p, "TaxiGameplayFinishedCnt"),
             "OrderFinished" when condition == "" => TycoonSystem.Count(p, "TakeOrders"),
             "Fish" when condition == "" => TycoonSystem.Count(p, FishingSystem.Caught),

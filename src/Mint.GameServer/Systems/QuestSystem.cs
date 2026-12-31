@@ -10,8 +10,8 @@ namespace Mint.GameServer.Systems;
 /// </summary>
 internal static class QuestSystem
 {
-    public const int AcceptFn = 553, UpdateProgressFn = 740, SetTrackFn = 843, CancelTrackFn = 580, SubmitFn = 869, SaveTimeFn = 531;
-    const int ClientAcceptFn = 204, ClientCompletedFn = 261, ObjectCompletedFn = 381, ObjectUpdateFn = 383, ClientSetTrackFn = 432, ClientSubmitFn = 455;
+    public const int AcceptFn = 553, UpdateProgressFn = 740, SetTrackFn = 843, CancelTrackFn = 580, SubmitFn = 869, SaveTimeFn = 531, TakeItemFn = 623;
+    const int ClientAcceptFn = 204, ClientCompletedFn = 261, ObjectCompletedFn = 381, ObjectLostFn = 382, ObjectUpdateFn = 383, ClientSetTrackFn = 432, ClientSubmitFn = 455;
     const int OtherReason = 86;
     /// <summary>Quests that a chain can start in one go; a guard against loops in the tables.</summary>
     const int MaxChain = 32;
@@ -126,6 +126,47 @@ internal static class QuestSystem
         return notes.Count == 0 ? null : new Outcome(player, string.Join("; ", notes), messages);
     }
 
+    /// <summary>
+    /// Objectives of having an item (F-301): the game counts all that the bag has, also what was there when the quest began. With OnlyNew
+    /// it adds up what comes in, or what is spent. Only the server does it, so the client never reports them.
+    /// </summary>
+    public static Outcome FollowItems(GameDataManager data, PlayerProfile before, Outcome outcome, Random random)
+    {
+        if (outcome.Player is not { } player || !Pending(data, player, "ITEM_BAG").Any()) return outcome;
+        static long Has(PlayerProfile p, QuestObjective o) => (p.Items ?? []).Where(i => o.Targets.Contains(i.ItemId, StringComparer.OrdinalIgnoreCase)).Sum(i => i.Amount);
+        var messages = outcome.Messages.ToList();
+        var notes = new List<string>();
+        var seen = new HashSet<(string, string)>();
+        for (bool more = true; more;)
+        {
+            more = false;
+            foreach (var (quest, objective) in Pending(data, player, "ITEM_BAG").ToList())
+            {
+                if (objective.Targets.Count == 0 || !seen.Add((quest.Id, objective.Id))) continue;
+                bool add = objective.OnlyNew.Added;
+                long change = Has(player, objective) - Has(before, objective);
+                long amount = !add ? Has(player, objective) : objective.OnlyNew.Used ? -change : change;
+                if (amount <= 0) continue;
+                if (Progress(data, player, quest.Id, objective.Id, (int)Math.Min(amount, int.MaxValue), add, random) is not { Player: { } after } step) continue;
+                player = after;
+                messages.AddRange(step.Messages);
+                notes.Add(step.Description);
+                more = true; // the next objective, or the quest that follows
+            }
+        }
+        return notes.Count == 0 ? outcome : outcome with { Player = player, Messages = messages, Description = string.Join("; ", notes.Prepend(outcome.Description).Where(n => n.Length > 0)) };
+    }
+
+    /// <summary>A talk of the story hands over a quest item (HTGame.exe 0xA181BE0 only asks for those, and only if the bag has them).</summary>
+    static Outcome TakeItem(GameDataManager data, PlayerProfile player, string id, int amount)
+    {
+        if (!data.Progression.Items.TryGetValue(id, out var item) || item.Type != "QUEST") return Outcome.Refuse($"{id} is not a quest item");
+        if (amount < 1 || RewardSystem.Spend(player, [new(id, amount)]) is not { } after) return Outcome.Refuse($"not enough {id}");
+        var messages = new List<Outgoing>();
+        ProgressionSystem.AddStacks(messages, player, after, OtherReason);
+        return new Outcome(after, $"{amount} x {id} handed over", messages);
+    }
+
     const int DataLayerFn = 271;
     public const int LayerActive = 39, LayerInactive = 40, LayerLoaded = 41, LayerUnloaded = 42;
     public static StateRpc Layer(string name, int action) => new LayerRpc(DataLayerFn, name, action, w => w.HottaName(name, action));
@@ -186,6 +227,8 @@ internal static class QuestSystem
                 if (Active(player, id) is not { } quest) return Outcome.Refuse($"quest {id} is not in progress");
                 return new Outcome(player with { TrackedQuest = quest.QuestId }, $"tracking {quest.QuestId}", [Track(quest.QuestId)]);
             }
+            case TakeItemFn:
+                return TakeItem(data, player, args.Name(), args.Int32());
             case CancelTrackFn:
                 return new Outcome(player with { TrackedQuest = null }, "tracking nothing", [Track(null)]);
             case UpdateProgressFn:
@@ -209,12 +252,15 @@ internal static class QuestSystem
             return Outcome.Refuse($"quest {quest.Id} has no objective {objectiveId}");
         int before = active.Progress.GetValueOrDefault(objective.Id);
         int now = (int)Math.Clamp(add ? (long)before + amount : amount, 0, objective.Amount);
-        if (now <= before) return Outcome.Refuse($"quest {quest.Id}: nothing new for objective {objective.Id}");
+        // A value that is not added replaces the one before even if it is lower, as in the official server: the ring of a chase starts again
+        // from zero each time its target appears, and it would stand still until it reached the old value (F-307).
+        if (now == before) return Outcome.Refuse($"quest {quest.Id}: nothing new for objective {objective.Id}");
 
         var updated = active with { Progress = new Dictionary<string, int>(active.Progress) { [objective.Id] = now } };
         var after = player with { Quests = player.Quests!.Select(q => ReferenceEquals(q, active) ? updated : q).ToList() };
         var messages = new List<Outgoing> { new StateRpc(ObjectUpdateFn, w => w.Name(quest.Id).Name(objective.Id).Int32(now)) };
         if (now == objective.Amount) messages.Add(new StateRpc(ObjectCompletedFn, w => w.Name(quest.Id).Name(objective.Id)));
+        else if (before == objective.Amount) messages.Add(new StateRpc(ObjectLostFn, w => w.Name(quest.Id).Name(objective.Id)));
         if (!IsFinished(quest, updated)) return new Outcome(after, $"quest {quest.Id} objective {objective.Id}: {now}/{objective.Amount}", messages);
 
         messages.Add(new StateRpc(ClientCompletedFn, w => w.Name(quest.Id)));

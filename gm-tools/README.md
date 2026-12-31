@@ -1,6 +1,6 @@
 # Mint GM Tools
 
-Programa de Windows (Tauri 2, Astro, SolidJS y Tailwind, como griffin tools) que instala, enciende y administra Mint en este PC.
+Programa de Windows (Tauri 2, Astro, SolidJS y Tailwind) que instala, enciende y administra Mint en este PC.
 
 - **Servidor:** instala el servidor en `%LOCALAPPDATA%\MintServer`, lo enciende y lo apaga, abre el juego y muestra los registros.
 - **Cuentas:** muestra personajes, armas, objetos y misiones; cambia niveles, quita objetos, completa misiones atascadas y borra cuentas (con copia).

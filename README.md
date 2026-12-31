@@ -14,7 +14,7 @@
 ![C#](https://img.shields.io/badge/C%23-server-239120?style=for-the-badge)
 ![SQLite](https://img.shields.io/badge/SQLite-local-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
 ![Rust](https://img.shields.io/badge/Rust-Tauri-B7410E?style=for-the-badge&logo=rust&logoColor=white)
-![NTE](https://img.shields.io/badge/NTE-1.6.0-14b8a6?style=for-the-badge)
+![NTE](https://img.shields.io/badge/NTE-1.6.4-14b8a6?style=for-the-badge)
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge)
 
 <a href="https://github.com/jhon1466/Mint/releases/latest"><img src="https://img.shields.io/badge/Descargar%20Mint%20GM%20Tools-14b8a6?style=for-the-badge&logo=github&logoColor=white" alt="Descargar Mint GM Tools" /></a>
@@ -43,7 +43,7 @@
 
 ---
 
-Servidor privado de **NTE: Neverness To Everness** para jugar en solitario en tu propio PC (cliente global de Windows **1.6.0**), escrito en C# (.NET 8) con SQLite. Las partidas se guardan en tu equipo.
+Servidor privado de **NTE: Neverness To Everness** para jugar en solitario en tu propio PC (cliente global de Windows **1.6.4**), escrito en C# (.NET 8) con SQLite. Las partidas se guardan en tu equipo.
 
 > Proyecto sin ánimo de lucro, hecho con fines educativos y de preservación. No está afiliado a Hotta Studio, Perfect World ni a ningún editor del juego. **No incluye el juego**: necesitas tu propio cliente instalado. Sí contiene tablas de datos e iconos extraídos del cliente, que pertenecen a sus dueños y no quedan cubiertos por la licencia de Mint. Úsalo bajo tu responsabilidad.
 
@@ -61,7 +61,7 @@ No hace falta instalar .NET, Rust ni Node, ni compilar nada.
 4. Pulsa **Abrir el juego** y se abrirá el launcher oficial. Elige la edición **HD**, inicia sesión con tu cuenta de siempre (por ejemplo, con Google) y entra.
 
 | Partida | Cómo empieza |
-|---|---|
+| --- | --- |
 | Historia | Desde el prólogo |
 | Cuenta nueva sin prólogo | Nivel 1, sin prólogo |
 | La de siempre | Todo desbloqueado |
@@ -94,9 +94,9 @@ Mint **no modifica archivos del juego**. Mientras está encendido añade unas l�
 ## Requisitos
 
 | Requisito | Detalle |
-|---|---|
+| --- | --- |
 | Sistema | Windows 10 u 11 de 64 bits, con permisos de administrador |
-| Juego | NTE global para PC **1.6.0**, edición **HD** (carpeta `hd`). La **UHD no es compatible** y otra versión puede no entrar |
+| Juego | NTE global para PC **1.6.4**, edición **HD** (carpeta `hd`). La **UHD no es compatible** y otra versión puede no entrar |
 | Cuenta | Una cuenta real de NTE. El inicio de sesión es el oficial, así que hace falta internet |
 | Puertos libres | TCP 443, 18080, 30031 y 30040; UDP 30130 |
 
@@ -105,12 +105,14 @@ Mint **no modifica archivos del juego**. Mientras está encendido añade unas l�
 ## Estado
 
 ### Visto en el juego
+
 - [x] Entrada al mundo y movimiento
 - [x] Equipo de 4 y cambio de personaje con las teclas 1-4
 - [x] Prólogo y primeras misiones de la historia
 - [x] Combate básico y recarga de habilidades
 
 ### Programado, falta confirmarlo en el juego
+
 - [ ] Mejoras de personajes, armas y módulos
 - [ ] Sorteos, tiendas, correo, logros, diarias, guía y pase gratuito
 - [ ] Vehículos, taxi, pedidos y carreras
@@ -119,6 +121,7 @@ Mint **no modifica archivos del juego**. Mientras está encendido añade unas l�
 - [ ] Lecciones de personajes y eventos por tiempo limitado
 
 ### Todavía no funciona
+
 - [ ] Torre final, dominios de anomalías, adivinación, robo del banco, voleibol y subastas
 - [ ] Muchos minijuegos de ciudad y eventos de temporada
 - [ ] Algunos enemigos salen invisibles y hay misiones que pueden atascarse
@@ -140,7 +143,7 @@ powershell -ExecutionPolicy Bypass -File scripts\start-mint.ps1
 El script pide permisos de administrador, compila, enciende el servidor y abre el launcher del juego. Se detiene con `Ctrl+C`.
 
 | Opción | Para qué sirve |
-|---|---|
+| --- | --- |
 | `-GameRoot "D:\Juegos\Neverness To Everness"` | Indicar otra carpeta del juego |
 | `-SkipPrologue` | Usar la cuenta nueva sin prólogo |
 | `-OldAccount` | Usar la cuenta con todo desbloqueado |
@@ -153,7 +156,7 @@ Para compilar GM Tools hacen falta además [Node.js](https://nodejs.org/) y [Rus
 ## Estructura
 
 | Carpeta | Contenido |
-|---|---|
+| --- | --- |
 | `src/Mint.GameServer/` | Inicio de partida, mundo, sistemas del juego y API de GM |
 | `src/Mint.SdkServer/` | Lista de servidores |
 | `src/Mint.Protocol/` | Formato de los mensajes de red |
@@ -167,7 +170,7 @@ Para compilar GM Tools hacen falta además [Node.js](https://nodejs.org/) y [Rus
 ## Problemas frecuentes
 
 - **Tengo la edición UHD**: no es compatible. Instala la HD desde el launcher oficial y ábrela desde ahí.
-- **Llega al 100 % y vuelve al inicio**: comprueba que el juego es la versión 1.6.0 y que tienes la última versión de Mint. Si sigue, repórtalo con los registros.
+- **Llega al 100 % y vuelve al inicio**: comprueba que el juego es la versión 1.6.4 y que tienes la última versión de Mint. Si sigue, repórtalo con los registros.
 - **«Puertos en uso»**: cierra `start-mint.ps1` u otro programa que use el 443.
 - **«Ahí no está NTEGlobalLauncher.exe»**: elige la carpeta donde está ese archivo.
 - **El juego oficial no conecta tras un cierre brusco**: abre GM Tools otra vez, que limpia las líneas `# Mint` del archivo `hosts`.

@@ -20,7 +20,9 @@ internal static class EventSystem
     public static bool Unlocked(GameDataManager data, PlayerProfile player, string function) => FunctionUnlockSystem.UnlockedFunctions(data, player).Contains(function);
 
     // --- account levels
-    public static IReadOnlyList<int> ClaimedLevels(PlayerProfile player) => Of(player).Levels ?? [.. Enumerable.Range(1, Math.Max(0, player.RoleLevel))];
+    /// <summary>Nobody pays level 1 on arrival, so it is only taken when it was claimed: the official new account claims 1, 2 and 3 together (E-62).</summary>
+    public static IReadOnlyList<int> ClaimedLevels(PlayerProfile player) =>
+        [.. Of(player).FirstLevel ? new[] { 1 } : [], .. (Of(player).Levels ?? Enumerable.Range(1, Math.Max(0, player.RoleLevel))).Where(l => l != 1)];
     public static List<int> ReadyLevels(GameDataManager data, PlayerProfile player) => [.. Enumerable.Range(1, Math.Max(0, player.RoleLevel)).Except(ClaimedLevels(player))
         .Where(l => data.RoleLevels.TryGetValue(l, out var row) && data.DropGroups.ContainsKey(row.AwardDropId))];
 
@@ -218,7 +220,7 @@ internal static class EventSystem
             ready = [.. ready.Where(l => l == level)];
         }
         if (ready.Count == 0) return Outcome.Refuse("no account level to claim");
-        return Pay(data, player, player with { Events = Of(player) with { Levels = [.. ClaimedLevels(player).Concat(ready).Order()] } },
+        return Pay(data, player, player with { Events = Of(player) with { Levels = [.. ClaimedLevels(player).Concat(ready).Order()], FirstLevel = Of(player).FirstLevel || ready.Contains(1) } },
             [.. ready.Select(l => data.RoleLevels[l].AwardDropId)], $"rewards of account levels {string.Join(", ", ready)}", random, after => [Levels(after)]);
     }
 

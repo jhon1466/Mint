@@ -155,11 +155,11 @@ internal static class GmCheck
             await Does("b", "items", new { id = "Gold", amount = 10 }, p => Has(p, "Gold") == 10, live: true);
             Expect(await Drain() > 0, "live item not sent");
             await Does("b", "character-level", new { id = "1051", level = 30 }, p => p.Characters![0].Level == 30, live: true);
-            Expect(await Drain() > 0, "live level not sent");
+            Expect(await Drain() > 0 && calls.Contains(243), "live level not sent with ClientCharacterUpgrade (243)");
             await Does("b", "character-breakthrough", new { id = "1051", breakthrough = 3 }, p => p.Characters![0] is { Level: 40, BreakthroughLevel: 3 }, live: true);
             Expect(await Drain() > 0, "live breakthrough not sent");
             await Does("b", "character-awaken", new { id = "1051", awaken = 4 }, p => p.Characters![0].AwakenLevel == 4, live: true);
-            Expect(await Drain() > 0, "live awakening not sent");
+            Expect(await Drain() > 0 && calls.Contains(238), "live awakening not sent with ClientCharacterAwaken (238)");
             await Does("b", "fashions", new { id = fashion }, p => Has(p, fashion) == 1, live: true);
             Expect(await Drain() > 0 && calls.Contains(AppearanceSystem.UnlockFn), "live outfit not unlocked");
             await Does("b", "vehicles", new { id = vehicle }, p => Has(p, vehicle) == 1, live: true);

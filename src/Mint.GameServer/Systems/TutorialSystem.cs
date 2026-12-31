@@ -17,13 +17,14 @@ internal static class TutorialSystem
 {
     public const int RequestTransferFn = 215;                                              // PlayerController
     public const int ExitLevelFn = 767, UnloadLayerFn = 887;                              // PlayerState
-    const int ClientSpecialLoadingFn = 186;
+    public const int MapTravelFn = 697;                                                   // PlayerState
+    const int ClientSpecialLoadingFn = 186, MapTravelLoading = 1;
     public const int AddGuideFn = 569, GuideDoneFn = 687, NamingFn = 727, SetGaitFn = 827; // PlayerState
     const int ClientAddGuideFn = 219, ClientNamingSuccessFn = 342, ClientFinishedGuideFn = 461, ClientSetGaitFn = 493;
 
     // UHTCharacterStateManagerComponent, a component of every pawn.
     public const string StateComponentName = "StateManagerComponent";
-    public const int StateFunctionCount = 8, BreakStateToServerFn = 4, EnterStateToClientFn = 5, EnterStateToServerFn = 6, LevelTransferState = 24, VehicleCombatState = 57;
+    public const int StateFunctionCount = 8, BreakStateToServerFn = 4, EnterStateToClientFn = 5, EnterStateToServerFn = 6, LevelTransferState = 24, SelfieNormalWalkState = 15, SelfieWalkState = 20, SelfieDroneState = 22, VehicleCombatState = 57;
     const int MaxNameLength = 32;
 
     /// <summary>Answers that do not depend on the stored account.</summary>
@@ -53,6 +54,7 @@ internal static class TutorialSystem
                 : Outcome.Refuse($"transfer {id} is unknown");
         }
         if (channel != 4) return null;
+        if (function == MapTravelFn) return Travel(data, player, args.Text());
         if (function == ExitLevelFn)
         {
             // "Leave this map": the official server answers with the loading screen and the change of map, without an order (F-205).
@@ -90,6 +92,18 @@ internal static class TutorialSystem
         return null;
     }
 
+    /// <summary>
+    /// Travel from the map to a phone booth, a tower or another point: the official server answers with the same order as in the story,
+    /// with the camera of the point (two official travels, F-305). Only to points that the account has.
+    /// </summary>
+    static Outcome Travel(GameDataManager data, PlayerProfile player, string id)
+    {
+        if (!data.TeleportPoints.TryGetValue(id, out var point)) return Outcome.Refuse($"unknown teleport {id}");
+        if (!point.DefaultActive && (player.Teleports ?? []).All(t => t.PointId != point.Id || t.Unlocked == 0)) return Outcome.Refuse($"{point.Id} is not active yet");
+        if (point.Arrival is not { } place || !data.World.Levels.ContainsKey(place.Level)) return Outcome.Refuse($"nobody can travel to {point.Id}");
+        return new Outcome(player, $"travel to {point.Id}", [new TransferOrder(point.Id, MapTravelLoading, place)]);
+    }
+
     /// <summary>The loading screen whose name is that of the map: "DLC_filmorbit_map_Exit" for DLC_FilmOrbit_map_WP.</summary>
     static string? ExitLoading(GameDataManager data, string map)
     {
@@ -107,12 +121,12 @@ internal static class TutorialSystem
         data.World.Transfers.TryGetValue(id, out var point) && data.World.Levels.ContainsKey(point.Level) ? new TransferOrder(id, loadingType, point) : null;
 
     /// <summary>
-    /// SendEnterStateRequestToClient(FHTEnterStateRequest, true). Arguments: [level][transform][loading type][transfer id].
-    /// Ten official orders have exactly this layout.
+    /// SendEnterStateRequestToClient(FHTEnterStateRequest, true). Arguments: [level][transform][loading type][transfer id], and the
+    /// rotation of the camera in the travels from the map. Twelve official orders have exactly this layout.
     /// </summary>
     public static void WriteOrder(BitWriter w, TransferOrder order, float time)
     {
-        const byte int32 = 4, text = 12;
+        const byte int32 = 4, text = 12, rotator = 17;
         void Text(string value)
         {
             byte[] bytes = System.Text.Encoding.UTF8.GetBytes(value + "\0");
@@ -122,12 +136,17 @@ internal static class TutorialSystem
         }
         w.WriteBit(true);
         w.WriteBits(LevelTransferState, 7);
-        w.WriteInt32(4);
+        w.WriteInt32(order.Point.Camera is null ? 4 : 5);
         Text(order.Point.Level);
         Text(order.Point.Transform);
         w.WriteByte(int32);
         w.WriteInt32(order.LoadingType);
         Text(order.Id);
+        if (order.Point.Camera is { } camera)
+        {
+            w.WriteByte(rotator);
+            foreach (double angle in new[] { camera.Pitch, camera.Yaw, camera.Roll }) w.WriteUInt64(BitConverter.DoubleToUInt64Bits(angle));
+        }
         w.WriteInt32(0);  // no wrapped parameters
         w.WriteUInt32(BitConverter.SingleToUInt32Bits(time));
         w.WriteBits(1, 2); // decided by the server

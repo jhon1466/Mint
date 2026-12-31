@@ -20,6 +20,10 @@ internal sealed record ActorReply(int Channel, int Function, ActorRef Target, Ac
 internal sealed record ComponentRpc(int Function, Action<RpcWriter> Args) : Outgoing;
 /// <param name="Item">PlayerCharacter, BoardedCharacter, PlayerFork, PlayerModule, PlayerItem or null (notification without items).</param>
 internal sealed record ItemNotice(int Type, object? Item, params Wrapper[] Parameters) : Outgoing;
+/// <summary>ClientCharacterAwaken (238) for a live increase; the session fills the character UniqueId.</summary>
+internal sealed record CharacterAwakenNotice(string CharacterId, int Level, string Effect, int Function) : Outgoing;
+/// <summary>ClientCharacterUpgrade (243) for a level raised outside the upgrade screen; the session fills the character UniqueId.</summary>
+internal sealed record CharacterLevelNotice(string CharacterId, int From, int To, int FromExp) : Outgoing;
 
 /// <summary>Result of a request. <paramref name="Player"/> is null when it was refused and nothing changes.</summary>
 internal sealed record Outcome(PlayerProfile? Player, string Description, IReadOnlyList<Outgoing> Messages, string? ChangedCharacter = null)
@@ -36,13 +40,15 @@ internal static class ProgressionSystem
 {
     public const int CharacterAwakenFn = 584, CharacterBreakthroughFn = 586, BreakthroughRewardFn = 587, ForkChangeFn = 593,
         CharacterUpgradeFn = 598, ForkBreakthroughFn = 669, ForkStrengthenFn = 674, ForkStarFn = 675, ForkLockFn = 671, ForksLockFn = 672,
-        AbilityUpgradeFn = 890, AbilityUpgradeToFn = 891, DiscardFn = 627;
+        AbilityUpgradeFn = 890, AbilityUpgradeToFn = 891, DiscardFn = 627,
+        ChangeEffectFn = 588, FullExpUpgradeFn = 599;
     const int CityAbilityFn = 248, PassiveLearnedFn = 357;
     const int CharacterSolt = 1;
     const int MaxCount = 100_000;
 
     // ENotifyItemType
-    const int Add = 1, Remove = 2, Amount = 8, CharacterExp = 9, CharacterLevel = 10, CharacterStage = 11, CharacterFork = 12,
+    internal const int Remove = 2;
+    const int Add = 1, Amount = 8, CharacterExp = 9, CharacterLevel = 10, CharacterStage = 11, CharacterFork = 12,
         ForkCharacter = 13, ForkLock = 14, ForkLevel = 16, ForkExp = 17, ForkStage = 18, ForkStar = 19, AwakenLevel = 22, Ability = 23,
         AwakenEffect = 31, ItemToast = 34, PassiveAbility = 35, CityAbility = 38, StageReward = 53, StrengthenFinished = 70, ForkStageFinished = 71;
     // Reasons seen in the official notifications.
@@ -67,6 +73,12 @@ internal static class ProgressionSystem
                 var id = args.ItemId();
                 return Character(id) is { } c ? UpgradeCharacter(data.Progression, player, c, id, args.Materials(wide: true)) : unknown;
             }
+            case FullExpUpgradeFn:
+            {
+                // The client asks for it when the experience already stored reaches the limit of the stage (RVA 0x96C2980).
+                // Mint raises the level as soon as there is enough, so nothing is left to raise.
+                return Character(args.ItemId()) is { } c ? Outcome.Refuse($"{c.CharacterId} is already at the level its experience gives ({c.Level})") : unknown;
+            }
             case CharacterBreakthroughFn:
             {
                 var id = args.ItemId();
@@ -81,6 +93,11 @@ internal static class ProgressionSystem
             {
                 var id = args.ItemId();
                 return Character(id) is { } c ? Awaken(data, player, c, id, args.Name(), random) : unknown;
+            }
+            case ChangeEffectFn:
+            {
+                var id = args.ItemId();
+                return Character(id) is { } c ? ChangeEffect(player, c, id, args.Int32(), args.Name()) : unknown;
             }
             case AbilityUpgradeFn or AbilityUpgradeToFn:
             {
@@ -195,12 +212,14 @@ internal static class ProgressionSystem
         if (level < 1 || !t.Breakthroughs.ContainsKey($"{info.BreakthroughPack}_{stage}")) return Outcome.Refuse($"el nivel {level} no existe");
         if (c.Level == level) return Outcome.Refuse($"ya está en el nivel {level}");
         var updated = c with { Level = level, Exp = 0, BreakthroughLevel = stage };
-        var messages = new List<Outgoing>
+        var messages = new List<Outgoing>();
+        if (level > c.Level) messages.Add(new CharacterLevelNotice(characterId, c.Level, level, (int)c.Exp));
+        messages.AddRange(new Outgoing[]
         {
             new ItemNotice(CharacterStage, updated, Wrapper.Int32(stage)),
             new ItemNotice(CharacterLevel, updated, Wrapper.Int32(level)),
             new ItemNotice(CharacterExp, updated, Wrapper.Int32(0)),
-        };
+        });
         return new Outcome(With(player, updated), $"{characterId}: nivel {c.Level} -> {level}", messages, characterId);
     }
 
@@ -232,19 +251,22 @@ internal static class ProgressionSystem
         return new Outcome(With(player, updated), $"{characterId}: ruptura {c.BreakthroughLevel} -> {stage}", messages, characterId);
     }
 
-    /// <summary>GM: sets the awakening level (its effects are derived from it).</summary>
+    /// <summary>GM: sets the awakening level. The effects chosen by the player stay; new levels take the first unused one.</summary>
     public static Outcome SetAwaken(GameDataManager data, PlayerProfile player, string characterId, int awaken)
     {
         if (player.Characters?.FirstOrDefault(x => x.CharacterId == characterId) is not { } c) return Outcome.Refuse("la cuenta no tiene ese personaje");
         if (!data.Progression.Characters.TryGetValue(characterId, out var info)) return Outcome.Refuse("ese personaje no tiene datos de mejora");
         if (awaken < 0 || awaken > info.MaxAwaken) return Outcome.Refuse($"el despertar {awaken} no existe");
         if (c.AwakenLevel == awaken) return Outcome.Refuse($"ya está en despertar {awaken}");
-        var updated = c with { AwakenLevel = awaken };
-        var messages = new List<Outgoing>
+        var updated = c.WithAwakening(awaken);
+        var messages = new List<Outgoing>();
+        if (awaken > c.AwakenLevel)
+            messages.Add(new CharacterAwakenNotice(characterId, awaken, $"Effect{updated.EffectSlots()[awaken - 1]}", 238));
+        messages.AddRange(new Outgoing[]
         {
-            new ItemNotice(AwakenEffect, updated, Wrapper.AwakenEffects(InventorySystem.AwakenEffects(awaken))),
+            new ItemNotice(AwakenEffect, updated, Wrapper.AwakenEffects(InventorySystem.AwakenEffectData(awaken, updated.EffectSlots()))),
             new ItemNotice(AwakenLevel, updated, Wrapper.Int32(awaken)),
-        };
+        });
         return new Outcome(With(player, updated), $"{characterId}: despertar {c.AwakenLevel} -> {awaken}", messages, characterId);
     }
 
@@ -262,15 +284,38 @@ internal static class ProgressionSystem
         return new Outcome(after, $"{c.CharacterId} breakthrough reward {stage}", messages);
     }
 
+    static int? EffectNumber(string effect) =>
+        Enumerable.Range(1, PlayerCharacter.EffectCount).Where(i => effect.Equals($"Effect{i}", StringComparison.OrdinalIgnoreCase)).Select(i => (int?)i).FirstOrDefault();
+
+    /// <summary>
+    /// Another effect for a level already awakened. It is free, and the screen never offers one that another level uses
+    /// (RVA 0x9659860). The answer is ClientCharacterAwakenChange, whose handler shows the success message (RVA 0xA011530).
+    /// </summary>
+    static Outcome ChangeEffect(PlayerProfile player, PlayerCharacter c, (uint, uint) id, int level, string effect)
+    {
+        var slots = c.EffectSlots().Take(c.AwakenLevel).ToList();
+        if (level < 1 || level > slots.Count) return Outcome.Refuse($"awakening {level} not reached");
+        if (EffectNumber(effect) is not { } chosen || slots.Contains(chosen)) return Outcome.Refuse($"{effect} does not exist or is in use");
+        slots[level - 1] = chosen;
+        var updated = c.WithAwakening(c.AwakenLevel, slots);
+        return new Outcome(With(player, updated), $"{c.CharacterId} awakening {level} uses {effect}",
+        [
+            new StateRpc(239, w => w.ItemId(id.Item1, id.Item2).Int32(level).Name($"Effect{chosen}")),
+            new ItemNotice(AwakenEffect, updated, Wrapper.AwakenEffects(InventorySystem.AwakenEffectData(c.AwakenLevel, updated.EffectSlots()))),
+        ], c.CharacterId);
+    }
+
     static Outcome Awaken(GameDataManager data, PlayerProfile player, PlayerCharacter c, (uint, uint) id, string effect, Random random)
     {
         int next = c.AwakenLevel + 1;
         if (!data.Progression.Characters.TryGetValue(c.CharacterId, out var info) || info.AwakenCost.Count == 0 || next > info.MaxAwaken)
             return Outcome.Refuse("no further awakening");
-        if (effect != $"Effect{next}") return Outcome.Refuse($"{effect} is not the next effect");
+        // Each awakening activates the effect the player chooses among those not in use (E-63).
+        var active = c.EffectSlots().Take(c.AwakenLevel).ToList();
+        if (EffectNumber(effect) is not { } chosen || active.Contains(chosen)) return Outcome.Refuse($"{effect} does not exist or is in use");
         if (Pay(player, info.AwakenCost) is not { } paid) return Outcome.Refuse("not enough awakening items");
 
-        var updated = c with { AwakenLevel = next };
+        var updated = c.WithAwakening(next, [.. active, chosen]);
         IReadOnlyList<RewardSystem.Reward> rewards = [];
         if (info.AwakenDrops.TryGetValue(next, out var drop))
             rewards = RewardSystem.Resolve(data, drop, player.RoleLevel, data.WorldLevel(player.RoleLevel), random) ?? [];
@@ -281,7 +326,7 @@ internal static class ProgressionSystem
             new StateRpc(238, w => w.ItemId(id.Item1, id.Item2).Int32(next).Name(effect).Awards(Awards(rewards))),
         };
         AddStacks(messages, player, after, AwakenReason);
-        messages.Add(new ItemNotice(AwakenEffect, updated, Wrapper.AwakenEffects(InventorySystem.AwakenEffects(next))));
+        messages.Add(new ItemNotice(AwakenEffect, updated, Wrapper.AwakenEffects(InventorySystem.AwakenEffectData(next, updated.EffectSlots()))));
         messages.Add(new ItemNotice(AwakenLevel, updated, Wrapper.Int32(next)));
         return new Outcome(after, $"{c.CharacterId} awakening {next}", messages, c.CharacterId);
     }
@@ -449,6 +494,20 @@ internal static class ProgressionSystem
     public static StateRpc Popup(IReadOnlyList<RewardSystem.Reward> rewards) =>
         new(254, w => w.Awards(Awards(rewards)).Default().ExplicitZero());
 
+    /// <summary>First "Cost" of EHTOutputPathType. The client leaves the item in the bag when a removal has a smaller reason (HTGame.exe RVA 0x7C26780, F-295).</summary>
+    internal const int FirstCost = 2000;
+    const int CostShop = 2003, CostLottery = 2010, CostCooking = 2018, CostUsedUp = 2026, CostClaw = 2043;
+
+    /// <summary>Takes an item out of the client's bag. A reason to add items is changed to its cost.</summary>
+    internal static ItemNotice Removal(object item, int reason) => new(Remove, item, Wrapper.Int32(reason >= FirstCost ? reason : reason switch
+    {
+        17 => CostShop,         // Add_ShopBuy
+        27 or 29 => CostLottery, // Add_Lottery and Add_LotteryDecomposeItem
+        0xA2 => CostCooking,
+        75 => CostClaw,         // Add_ClawMachine
+        _ => CostUsedUp,        // Cost_SetAmountZero
+    }));
+
     /// <summary>Notifications for every stack and Fork that differs between two states of a player.</summary>
     /// <param name="toast">Also show the "item obtained" line that world rewards have.</param>
     public static void AddStacks(List<Outgoing> messages, PlayerProfile before, PlayerProfile after, int reason, bool toast = false, bool markNew = false)
@@ -456,14 +515,14 @@ internal static class ProgressionSystem
         var current = (after.Items ?? []).ToDictionary(i => i.Serial);
         foreach (var item in before.Items ?? [])
         {
-            if (!current.TryGetValue(item.Serial, out var now)) messages.Add(new ItemNotice(Remove, item, Wrapper.Int32(reason)));
+            if (!current.TryGetValue(item.Serial, out var now)) messages.Add(Removal(item, reason));
             else if (now.Amount < item.Amount) messages.Add(new ItemNotice(Amount, now, Wrapper.Int64(now.Amount)));
         }
         foreach (var fork in (before.Forks ?? []).Where(f => (after.Forks ?? []).All(x => x.Serial != f.Serial)))
-            messages.Add(new ItemNotice(Remove, fork, Wrapper.Int32(reason)));
+            messages.Add(Removal(fork, reason));
         var kept = (after.Modules ?? []).Select(m => m.Serial).ToHashSet();
         foreach (var module in (before.Modules ?? []).Where(m => !kept.Contains(m.Serial)))
-            messages.Add(new ItemNotice(Remove, module, Wrapper.Int32(reason)));
+            messages.Add(Removal(module, reason));
 
         var previous = (before.Items ?? []).ToDictionary(i => i.Serial, i => i.Amount);
         foreach (var item in after.Items ?? [])

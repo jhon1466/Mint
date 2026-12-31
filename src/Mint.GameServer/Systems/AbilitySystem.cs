@@ -10,6 +10,8 @@ namespace Mint.GameServer.Systems;
 public sealed class AbilityTables
 {
     readonly Dictionary<string, float> _seconds = new(StringComparer.OrdinalIgnoreCase);
+    readonly Dictionary<string, (IReadOnlyList<string> Tags, float Seconds)> _cooldowns = new(StringComparer.OrdinalIgnoreCase); // class of the ability -> its own data (F-300)
+    readonly List<string> _tags = [];
     readonly Dictionary<string, float> _energyCost = new(StringComparer.OrdinalIgnoreCase);
     readonly Dictionary<int, float> _attackEnergy = []; // UniqueIndex of the attack's effect
     /// <summary>Part of the energy of a hit that the rest of the team receives (0.6 for every pair of elements).</summary>
@@ -21,9 +23,22 @@ public sealed class AbilityTables
     /// <summary>Seconds of cooldown of "GA_Mint019_Skill"; 0 if the game data has none.</summary>
     public float Seconds(string ability)
     {
+        if (_cooldowns.TryGetValue(ability, out var own)) return own.Seconds;
         string key = Key(ability);
         return _seconds.TryGetValue(key, out float exact) ? exact : _seconds.GetValueOrDefault(string.Concat(key.Where(c => !char.IsDigit(c))));
     }
+    /// <summary>Tags that block the ability while it rests: the client only looks at those of its own class (E-66). Empty: it has none.</summary>
+    public IReadOnlyList<string> CooldownTags(string ability, int input) => _cooldowns.TryGetValue(ability, out var own) ? own.Tags
+        : input is AbilitySystem.SkillInput or AbilitySystem.UltraInput ? AbilitySystem.Tags(ability.Contains('_') ? ability[..ability.LastIndexOf('_')] : ability, input) : [];
+    /// <summary>Cooldowns with different tags run at the same time: the main skill and ultimate keep the place of their key, the others one of their own.</summary>
+    public int CooldownSlot(string? prefix, IReadOnlyList<string> tags)
+    {
+        foreach (var (name, input) in new[] { ("Skill", AbilitySystem.SkillInput), ("UltraSkill", AbilitySystem.UltraInput) })
+            if (CooldownTags($"{prefix}_{name}", input)[0] == tags[0]) return input;
+        return AbilitySystem.OtherCooldowns + Math.Max(0, _tags.IndexOf(tags[0]));
+    }
+    internal bool HasCooldown(IReadOnlyList<string> tags, float seconds) =>
+        _cooldowns.Values.Any(c => c.Tags.SequenceEqual(tags) && c.Seconds > 0 && Math.Abs(c.Seconds - seconds) < 0.01f);
     public float? EnergyCost(string ability) => _energyCost.TryGetValue(Key(ability), out float cost) ? cost : null;
     /// <summary>Energy of an attack (F-199): the hit carries the UniqueIndex of its effect. 0 if that attack gives none.</summary>
     public float AttackEnergy(int effectIndex) => _attackEnergy.GetValueOrDefault(effectIndex);
@@ -56,6 +71,14 @@ public sealed class AbilityTables
             foreach (var row in json.RootElement[0].GetProperty("Rows").EnumerateObject()) read(row.Name, row.Value);
         }
         Rows("CoolDwonCurveTable.json", (id, row) => tables._seconds[Key(id)] = row.GetProperty("Keys")[0].GetProperty("Value").GetSingle());
+        string own = Path.Combine(configDir, "Mint", "AbilityCooldowns.json");
+        if (File.Exists(own))
+        {
+            using var json = JsonDocument.Parse(File.ReadAllText(own));
+            foreach (var row in json.RootElement.EnumerateObject())
+                tables._cooldowns[row.Name] = ([.. row.Value.GetProperty("Tags").EnumerateArray().Select(t => t.GetString()!)], row.Value.GetProperty("Seconds").GetSingle());
+            tables._tags.AddRange(tables._cooldowns.Values.Select(c => c.Tags[0]).Distinct().Order(StringComparer.Ordinal));
+        }
         Rows("DT_GameplayAbilityCostData.json", (id, row) => tables._energyCost[Key(id)] = row.GetProperty("GACost").GetSingle());
         var charge = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
         var ring = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
@@ -92,7 +115,7 @@ internal static class AbilitySystem
     public const int FunctionCount = 86; // fields of UHTAbilitySystemComponent
     const int EffectsField = 9, KeysField = 16, ActivateSucceedFn = 18, EndFn = 40, EventFn = 45, EventPayloadFn = 46, TryActivateFn = 49, SectionFn = 74, ActorEventFn = 81, NextSectionFn = 84;
     public const int StateFunctionCount = TutorialSystem.StateFunctionCount, ApplyEffectFn = 79, RemoveEffectFn = 83; // calls of the state component and of the pawn
-    public const int SkillInput = 2, UltraInput = 3, DodgePause = -1;
+    public const int SkillInput = 2, UltraInput = 3, DodgePause = -1, OtherCooldowns = 1000;
     /// <summary>A second dodge this soon after the first one pauses them (F-199: 8 of 8 official pauses, longest gap 0.62 s; none of 0.65 s or more).</summary>
     public const int DodgeAgainMs = 640;
     public const float DodgePauseSeconds = 0.9f;
@@ -284,6 +307,8 @@ internal static class AbilitySystem
                 return w => WriteEffects(w, to, from, [buff.Id], null);
             }
         }
+
+        public IReadOnlyList<int> Resting { get { lock (_running) return [.. _running.Keys]; } }
 
         /// <summary>Null if another use of the ability already replaced it. Without <paramref name="expected"/>, whichever is running.</summary>
         public Action<BitWriter>? End(int input, int? expected = null)
@@ -677,7 +702,7 @@ internal static class AbilitySystem
         w.WritePackedUInt32(0);
     }
 
-    /// <summary>Tags of the cooldown, as the official server sends them for the ten characters of the captures.</summary>
+    /// <summary>Tags of an ability whose class is not in AbilityCooldowns.json.</summary>
     public static IReadOnlyList<string> Tags(string prefix, int input)
     {
         string kind = input == UltraInput ? "UltraSkill" : "Skill";
@@ -718,6 +743,7 @@ internal static class AbilitySystem
             if (Same(w => WriteKeys(w, version, previous, keys), official)) acksOk++;
         }
         int cools = 0, coolsOk = 0;
+        var unknown = new HashSet<string>();
         var other = new Dictionary<string, int>();
         foreach (var row in json.RootElement.GetProperty("cool").EnumerateArray())
         {
@@ -752,6 +778,7 @@ internal static class AbilitySystem
                 if (valid) key = r.ReadUInt16();
                 r.Position += 8;
                 var c = new Cooldown(id, effect, seconds, tags, pawn, ability, level, key, F());
+                if (tags.Count > 0 && seconds > 0 && !new[] { 1f, 0.5f }.Any(part => data.Abilities.HasCooldown(tags, seconds / part))) unknown.Add($"{string.Join('+', tags)} {seconds} s");
                 if (Same(w => WriteEffects(w, version, previous, ended, c), official)) coolsOk++;
                 else other[string.Join('+', tags)] = other.GetValueOrDefault(string.Join('+', tags)) + 1;
             }
@@ -784,6 +811,14 @@ internal static class AbilitySystem
             data.Abilities.TeamShare == 0.6f && data.Abilities.Seconds("GA_Eri044_Skill") == 16 && data.Abilities.Seconds("GA_Eri044_UltraSkill") == 20 &&
             data.Abilities.AttackEnergy(1757) is > 0.88f and < 0.89f && data.Abilities.AttackEnergy(1) == 0;
         if (!values) log("ability tables: unexpected values");
-        return values && tries > 0 && triesOk == tries && acks > 0 && acksOk == acks && coolsOk >= cools - 1 && dodges > 0 && dodgesOk == dodges; // one official sample carries another context
+        // Each ability rests with the tags of its own class (E-66): the client ignores any other.
+        var t = data.Abilities;
+        bool own = t.CooldownTags("GA_Nitsa_Skill", SkillInput) is ["CoolDown.Player.Skill.Nitsa"] && t.Seconds("GA_Nitsa_Skill") == 16 &&
+            t.CooldownTags("GA_Hathor_Skill2", SkillInput) is ["CoolDown.Player.Skill.Hathor.Skill2"] && t.Seconds("GA_Hathor_Skill2") == 0.3f &&
+            t.CooldownTags("GA_Kuhara_UltraSkill", UltraInput) is ["CoolDown.Player.UltraSkill.Kuhara"] && t.CooldownTags("GA_Female046_Skill", SkillInput) is ["CoolDown.Player.Skill.ShortPress"] &&
+            t.CooldownSlot("GA_Nitsa", ["CoolDown.Player.Skill.Nitsa"]) == SkillInput && t.CooldownSlot("GA_Hathor", ["CoolDown.Player.Skill.Hathor.Skill2"]) >= OtherCooldowns &&
+            t.CooldownTags("GA_Mint019_Melee", 0).Count == 0;
+        log($"ability cooldowns: tags of each class {(own ? "ok" : "WRONG")}; official cooldowns that the table does not have: {(unknown.Count == 0 ? "none" : string.Join(", ", unknown))}");
+        return own && unknown.Count == 0 && values && tries > 0 && triesOk == tries && acks > 0 && acksOk == acks && coolsOk >= cools - 1 && dodges > 0 && dodgesOk == dodges; // one official sample carries another context
     }
 }

@@ -5,7 +5,7 @@ namespace Mint.GameServer.Data;
 
 /// <summary>An anomaly of DT_Vision. The condition decides how it is completed (F-273).</summary>
 public sealed record VisionInfo(string Id, string Name, string Type, string MonsterTag, string PockmonId, string Spawner,
-    string DropId, string SoulId, string Category, string QuestId, int CompleteDays, int Difficulty, double AwardDelay);
+    string DropId, string SoulId, string Category, string QuestId, int CompleteDays, int Difficulty, double AwardDelay, string Area);
 
 /// <summary>One step of the rewards for a number of completed anomalies (DT_VisionReceiveAward).</summary>
 public sealed record VisionAwardInfo(string Id, string Area, int Amount, string DropId);
@@ -51,7 +51,8 @@ public sealed class VisionTables
             t.Visions[id] = new VisionInfo(id, Text(Obj(v, "VisionName"), "SourceString"), Tail(Text(v, "VisionType")),
                 Text(condition, "MonsterTag"), Text(condition, "PockmonID"), Text(condition, "SpawnerActorID"),
                 Text(award, "DropID"), Named(Text(v, "VisionSoulID")), Text(v, "VisionCategory"),
-                Named(Text(active, "QuestId")), (int)Number(active, "CompleteDays"), (int)Number(v, "Difficulty"), Real(v, "VisionAwardUIDelayTime"));
+                Named(Text(active, "QuestId")), (int)Number(active, "CompleteDays"), (int)Number(v, "Difficulty"), Real(v, "VisionAwardUIDelayTime"),
+                Text(v, "BelongsAreaID"));
         });
         Rows(directory, "Vision/DT_VisionCategory", (id, v) => t.Comments[id] = Items(v, "CustomComments").Count());
         Rows(directory, "Vision/DT_VisionReceiveAward", (id, v) => t.Awards.Add(new VisionAwardInfo(id, Text(v, "AreaId"),

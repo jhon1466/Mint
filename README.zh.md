@@ -14,7 +14,7 @@
 ![C#](https://img.shields.io/badge/C%23-server-239120?style=for-the-badge)
 ![SQLite](https://img.shields.io/badge/SQLite-local-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
 ![Rust](https://img.shields.io/badge/Rust-Tauri-B7410E?style=for-the-badge&logo=rust&logoColor=white)
-![NTE](https://img.shields.io/badge/NTE-1.6.0-14b8a6?style=for-the-badge)
+![NTE](https://img.shields.io/badge/NTE-1.6.4-14b8a6?style=for-the-badge)
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge)
 
 <a href="https://github.com/jhon1466/Mint/releases/latest"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD%20Mint%20GM%20Tools-14b8a6?style=for-the-badge&logo=github&logoColor=white" alt="下载 Mint GM Tools" /></a>
@@ -43,7 +43,7 @@
 
 ---
 
-**NTE: Neverness To Everness** 的私人服务器，供你在自己的电脑上单人游玩（Windows 国际服客户端 **1.6.0**），使用 C# (.NET 8) 和 SQLite 编写。存档保存在你的电脑上。
+**NTE: Neverness To Everness** 的私人服务器，供你在自己的电脑上单人游玩（Windows 国际服客户端 **1.6.4**），使用 C# (.NET 8) 和 SQLite 编写。存档保存在你的电脑上。
 
 > 本项目不以营利为目的，仅用于学习和保存。与 Hotta Studio、完美世界或任何游戏发行商无关。**不包含游戏本体**：你需要自行安装客户端。仓库包含从客户端提取的数据表和图标，其权利归原所有者，不在 Mint 许可证范围内。使用风险自负。
 
@@ -96,7 +96,7 @@ Mint **不修改游戏文件**。运行期间，它会在 Windows 的 `hosts` �
 | 要求 | 说明 |
 |---|---|
 | 系统 | 64 位 Windows 10 或 11，需要管理员权限 |
-| 游戏 | NTE 国际服 PC 版 **1.6.0**，**HD** 版本（`hd` 文件夹）。**不支持 UHD**，其他版本可能无法进入 |
+| 游戏 | NTE 国际服 PC 版 **1.6.4**，**HD** 版本（`hd` 文件夹）。**不支持 UHD**，其他版本可能无法进入 |
 | 账号 | 真实的 NTE 账号。登录使用官方服务，因此需要联网 |
 | 空闲端口 | TCP 443、18080、30031、30040；UDP 30130 |
 
@@ -167,7 +167,7 @@ powershell -ExecutionPolicy Bypass -File scripts\start-mint.ps1
 ## 常见问题
 
 - **我安装的是 UHD 版本**：不支持。请在官方启动器中安装 HD 版本并从那里启动。
-- **到 100% 后返回开始界面**：确认游戏版本为 1.6.0，且 Mint 为最新版本。若仍出现，请附上日志反馈。
+- **到 100% 后返回开始界面**：确认游戏版本为 1.6.4，且 Mint 为最新版本。若仍出现，请附上日志反馈。
 - **“Puertos en uso”（端口被占用）**：关闭 `start-mint.ps1` 或其他使用 443 端口的程序。
 - **“Ahí no está NTEGlobalLauncher.exe”**：选择包含该文件的文件夹。
 - **异常关闭后官方游戏无法连接**：重新打开 GM Tools，它会清除 `hosts` 文件中的 `# Mint` 行。
