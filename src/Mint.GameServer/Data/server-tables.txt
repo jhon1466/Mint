@@ -52,6 +52,7 @@ MiniMap\DT_MapIconSearchType.json
 Mint\CharacterAbilityAssets.json
 Mint\CharacterWeapons.json
 Mint\DataLayerNames.json
+Mint\MissionNames.es.json
 Mint\EnemyBalance.json
 Mint\LevelPaths.json
 Mint\LotteryModules.json
@@ -142,6 +143,8 @@ SimpleQuest\DT_FishHandbookSimpleQuest.json
 Equipment\CT_EquipmentBaseAttribute.json
 Equipment\DT_CharacterEquipmentSlotsData.json
 Equipment\DT_EquipmentShapeFeatureData.json
+Equipment\DT_EquipmentPlanData.json
+Character\CultivationGuide\DT_CultivationGuideData.json
 Equipment\DT_EquipmentStrengthData.json
 Equipment\DT_EquipmentSuitData.json
 Equipment\DT_LotteryBlueData.json
@@ -221,3 +224,16 @@ Vision\DT_AdvVisionSceneData.json
 Vision\DT_Vision.json
 Vision\DT_VisionCategory.json
 Vision\DT_VisionReceiveAward.json
+Pukaland\DT_PukalandGameDefinition.json
+Pukaland\DT_PukalandAtmosphereGameDefinition.json
+Pukaland\DT_PukalandPunchConfig.json
+Pukaland\DT_PukalandManualSimpleQuest.json
+Pukaland\DT_PukalandManualLarge.json
+Pukaland\DT_PukalandManualSmall.json
+Pukaland\DT_PukalandManualAtmosphere.json
+Avarta\AvatarFrameDataTable.json
+PlayerInfo\DT_BusinessCardConfig.json
+PlayerInfo\DT_MedalConfig.json
+PlayerInfo\DT_TitleSystemConfig.json
+MenuWallpaper\BP_MenuThemeData.json
+MenuWallpaper\DT_MobileShellData.json

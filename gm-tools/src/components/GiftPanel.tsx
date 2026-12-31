@@ -424,7 +424,7 @@ export default function GiftPanel(props: Props) {
 
           <section class="surface-card progress-card progress-account">
             <div class="panel-heading"><div><div class="eyebrow">{t('gift.summaryEyebrow')}</div><h3 class="panel-title">{account().summary.name || t('account.active')}</h3></div><div class="panel-icon"><Package size={17} /></div></div>
-            <div class="progress-account-grid"><div><span>{t('acc.characters')}</span><b>{account().characters.length}</b></div><div><span>{t('acc.vehicles')}</span><b>{account().vehicles.length}</b></div><div><span>{t('acc.fashions')}</span><b>{account().fashions.length}</b></div><div><span>{t('acc.items')}</span><b>{account().items.length}</b></div><div><span>{t('acc.forks')}</span><b>{account().forks.length}</b></div><div><span>{t('acc.quests')}</span><b>{account().quests.length}</b></div><div><span>{t('gift.completed')}</span><b>{account().completedQuests}</b></div><div><span>{t('acc.teleports')}</span><b>{account().teleports}</b></div></div>
+            <div class="progress-account-grid"><div><span>{t('acc.characters')}</span><b>{account().characters.length}</b></div><div><span>{t('acc.vehicles')}</span><b>{account().vehicles.length}</b></div><div><span>{t('acc.fashions')}</span><b>{account().fashions.length}</b></div><div><span>{t('acc.items')}</span><b>{account().items.length}</b></div><div><span>{t('acc.forks')}</span><b>{account().forks.length}</b></div><div><span>{t('acc.quests')}</span><b>{account().quests.length}</b></div><div><span>{t('acc.teleports')}</span><b>{account().teleports}</b></div></div>
           </section>
         </div>
       </Show>

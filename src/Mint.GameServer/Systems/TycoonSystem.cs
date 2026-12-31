@@ -119,7 +119,7 @@ internal static class TycoonSystem
         if (!Open(player)) return Outcome.Refuse("the tycoon menu is locked");
         if (Missing(data, player) is { } why) return Outcome.Refuse($"tycoon level {Level(player) + 1}: {why}");
         var next = data.Tycoon.Levels[Level(player) + 1];
-        if (RewardSystem.Resolve(data, next.DropId, player.RoleLevel, data.WorldLevel(player.RoleLevel), random) is not { Count: > 0 } rewards)
+        if (RewardSystem.Resolve(data, next.DropId, player.RoleLevel, AppraisalSystem.Current(data, player), random) is not { Count: > 0 } rewards)
             return Outcome.Refuse($"tycoon level {next.Level}: unknown content {next.DropId}");
         return EventSystem.Give(data, player, With(player, Of(player) with { Level = next.Level }), rewards, $"tycoon level {next.Level}", after =>
         [

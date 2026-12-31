@@ -324,7 +324,7 @@ internal static class HomeSystem
         var rewards = new List<ItemCost>();
         foreach (var (level, (_, drop)) in levels)
         {
-            if (RewardSystem.Resolve(data, drop, player.RoleLevel, data.WorldLevel(player.RoleLevel), random) is not { Count: > 0 } content) return Outcome.Refuse($"collection level {level}: unknown content {drop}");
+            if (RewardSystem.Resolve(data, drop, player.RoleLevel, AppraisalSystem.Current(data, player), random) is not { Count: > 0 } content) return Outcome.Refuse($"collection level {level}: unknown content {drop}");
             rewards.AddRange(content.Select(c => new ItemCost(c.ItemId, c.Amount)));
         }
         if (levels.Count == 0) return Outcome.Refuse("no collection reward to take");
@@ -586,7 +586,7 @@ internal static class HomeSystem
             drop = cook.Drop;
             home = home with { CookedBy = new Dictionary<string, int>(home.CookedBy ?? new Dictionary<string, int>()) { [character] = count + 1 } };
         }
-        if ((drop == CookDrop ? Dish(data, random) : RewardSystem.Resolve(data, drop, player.RoleLevel, data.WorldLevel(player.RoleLevel), random) ?? Own(data, drop)) is not { Count: > 0 } content) return Outcome.Refuse($"unknown content {drop}");
+        if ((drop == CookDrop ? Dish(data, random) : RewardSystem.Resolve(data, drop, player.RoleLevel, AppraisalSystem.Current(data, player), random) ?? Own(data, drop)) is not { Count: > 0 } content) return Outcome.Refuse($"unknown content {drop}");
         var gained = ProgressionSystem.Merge(content.Select(c => new ItemCost(c.ItemId, c.Amount)));
         var after = RewardSystem.Apply(data, With(player, home), gained);
         var messages = new List<Outgoing> { ProgressionSystem.Popup(gained) };
@@ -702,7 +702,7 @@ internal static class HomeSystem
         else
             for (long i = 0; i < times; i++)
             {
-                if ((Known(data, info, level, random) ?? RewardSystem.Resolve(data, level.Drop, player.RoleLevel, data.WorldLevel(player.RoleLevel), random)) is not { Count: > 0 } content) return Outcome.Refuse($"{info.Id}: unknown content {level.Drop}");
+                if ((Known(data, info, level, random) ?? RewardSystem.Resolve(data, level.Drop, player.RoleLevel, AppraisalSystem.Current(data, player), random)) is not { Count: > 0 } content) return Outcome.Refuse($"{info.Id}: unknown content {level.Drop}");
                 gained.AddRange(content.Select(c => new ItemCost(c.ItemId, c.Amount)));
             }
         var rewards = ProgressionSystem.Merge(gained);

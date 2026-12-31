@@ -1,0 +1,1319 @@
+[
+  {
+    "Type": "DataTable",
+    "Name": "DT_PukalandGameDefinition",
+    "Flags": "RF_Public | RF_Standalone | RF_Transactional | RF_WasLoaded | RF_LoadCompleted",
+    "Class": "UScriptClass'DataTable'",
+    "Package": "/Game/Blueprints/GameFeatures/Pukaland/DT_PukalandGameDefinition",
+    "Properties": {
+      "RowStruct": {
+        "ObjectName": "Class'HTPukalandMiniGameDefinition'",
+        "ObjectPath": "/Script/HTGame"
+      }
+    },
+    "Rows": {
+      "MineRollerCoaster_01": {
+        "DisplayName": {
+          "TableId": "/Game/Text/ST_WorldActor.ST_WorldActor",
+          "Key": "PukaLand_GameName_01",
+          "SourceString": "「熔岩镇淘金热」",
+          "LocalizedString": "「熔岩镇淘金热」"
+        },
+        "Description": {
+          "CultureInvariantString": null
+        },
+        "TeachGuideID": "MineRollerCoaster_01",
+        "PreviewImage": {
+          "AssetPathName": "/Game/UI/UI/Activity/PukaLand/startwidget/YH_UI_PUKALAND_Logo.YH_UI_PUKALAND_Logo",
+          "SubPathString": ""
+        },
+        "MainWidgetExtensionID": "PukalandMineRollerCoasterMain",
+        "MainFormVisibilityConfigRowName": "None",
+        "bHideMainForm": true,
+        "bShowRemainingTime": true,
+        "bShouldShowScoreWidget": true,
+        "bEnableStartCountDown": true,
+        "BGMId": "Music_MineRollerCoaster_01",
+        "QuickBarProfileTag": "None",
+        "bDisplayDefaultMainCharacterAvatarOnStart": true,
+        "BuffList": [],
+        "ClientReportedItemConfigs": [],
+        "MainWidgetClassID": "",
+        "GameType": "EHTPukalandMiniGameType::MineRollerCoaster",
+        "bEnabled": true,
+        "bTrialMode": false,
+        "bBlockOriginalInput": true,
+        "FonsCost": 500,
+        "DataLayerAssets": [
+          {
+            "AssetPathName": "/Game/Maps/Map_bigworld/DataLayer/WorldDataLayer/W_Mine_Pukaland.W_Mine_Pukaland",
+            "SubPathString": ""
+          }
+        ],
+        "EntranceLocation": {
+          "X": 66879.0,
+          "Y": 193907.45,
+          "Z": 3472.1023
+        },
+        "GameRange": 40000.0,
+        "Reward": {
+          "STickets": 900,
+          "ATickets": 600,
+          "BTickets": 300,
+          "CTickets": 10,
+          "FirstClearBonusTickets": 0,
+          "MaxTicketsPerGame": 900
+        },
+        "DailyTicketRewardLimit": 50000,
+        "ScoreThresholds": {
+          "SGradeScore": 9000,
+          "AGradeScore": 6000,
+          "BGradeScore": 3000,
+          "CGradeScore": 0,
+          "ChallengeClearScore": 0
+        },
+        "Validation": {
+          "MaxSessionSeconds": 3600.0,
+          "MinClearSeconds": 1.0,
+          "MinSettlementSeconds": 5.0,
+          "MaxValidatedScore": 100000,
+          "MaxScorePerSecond": 1000.0
+        },
+        "bEnableScoreDepletionSettlement": true,
+        "ScoreDepletionSettlementDelaySeconds": 2.0,
+        "MiniGameConfigAsset": null,
+        "ServerHandlerClass": null
+      },
+      "HauntedHouse_01": {
+        "DisplayName": {
+          "TableId": "/Game/Text/ST_WorldActor.ST_WorldActor",
+          "Key": "PukaLand_GameName_05",
+          "SourceString": "「趣奇诡乐屋」",
+          "LocalizedString": "「趣奇诡乐屋」"
+        },
+        "Description": {
+          "CultureInvariantString": null
+        },
+        "TeachGuideID": "HauntedHouse_01",
+        "PreviewImage": {
+          "AssetPathName": "/Game/UI/UI/Activity/PukaLand/startwidget/YH_UI_PUKALAND_Logo.YH_UI_PUKALAND_Logo",
+          "SubPathString": ""
+        },
+        "MainWidgetExtensionID": "PukalandHauntedHouseMain",
+        "MainFormVisibilityConfigRowName": "PukalandHauntedHouse",
+        "bHideMainForm": false,
+        "bShowRemainingTime": false,
+        "bShouldShowScoreWidget": true,
+        "bEnableStartCountDown": true,
+        "BGMId": "None",
+        "QuickBarProfileTag": "PukalandHauntedHouse",
+        "bDisplayDefaultMainCharacterAvatarOnStart": false,
+        "BuffList": [],
+        "ClientReportedItemConfigs": [
+          {
+            "ItemID": "HauntedHouse_battery",
+            "MaxAcquireAmountPerSession": 99,
+            "bClearOnSessionEnd": true
+          },
+          {
+            "ItemID": "HauntedHouse_finalKey",
+            "MaxAcquireAmountPerSession": 99,
+            "bClearOnSessionEnd": true
+          },
+          {
+            "ItemID": "HauntedHouse_GingerbreadMan",
+            "MaxAcquireAmountPerSession": 99,
+            "bClearOnSessionEnd": true
+          },
+          {
+            "ItemID": "HauntedHouse_LeftHouseKey",
+            "MaxAcquireAmountPerSession": 99,
+            "bClearOnSessionEnd": true
+          },
+          {
+            "ItemID": "HauntedHouse_RightHouseKey",
+            "MaxAcquireAmountPerSession": 99,
+            "bClearOnSessionEnd": true
+          },
+          {
+            "ItemID": "HauntedHouse_Paintings",
+            "MaxAcquireAmountPerSession": 99,
+            "bClearOnSessionEnd": true
+          },
+          {
+            "ItemID": "HauntedHouse_Poster",
+            "MaxAcquireAmountPerSession": 99,
+            "bClearOnSessionEnd": true
+          },
+          {
+            "ItemID": "HauntedHouse_PuzzleKeyLeft",
+            "MaxAcquireAmountPerSession": 99,
+            "bClearOnSessionEnd": true
+          },
+          {
+            "ItemID": "HauntedHouse_Spray",
+            "MaxAcquireAmountPerSession": 99,
+            "bClearOnSessionEnd": true
+          },
+          {
+            "ItemID": "HauntedHouse_LeftHouse_Key_Lv1",
+            "MaxAcquireAmountPerSession": 99,
+            "bClearOnSessionEnd": true
+          },
+          {
+            "ItemID": "HauntedHouse_LeftHouse_Key_Lv2",
+            "MaxAcquireAmountPerSession": 99,
+            "bClearOnSessionEnd": true
+          },
+          {
+            "ItemID": "HauntedHouse_LeftHouse_Key_Eyes_01",
+            "MaxAcquireAmountPerSession": 99,
+            "bClearOnSessionEnd": true
+          },
+          {
+            "ItemID": "HauntedHouse_RightHouse_Key_Lv1",
+            "MaxAcquireAmountPerSession": 99,
+            "bClearOnSessionEnd": true
+          },
+          {
+            "ItemID": "HauntedHouse_CakeKey",
+            "MaxAcquireAmountPerSession": 99,
+            "bClearOnSessionEnd": true
+          },
+          {
+            "ItemID": "HauntedHouse_Eyeballs",
+            "MaxAcquireAmountPerSession": 99,
+            "bClearOnSessionEnd": true
+          },
+          {
+            "ItemID": "HauntedHouse_Water",
+            "MaxAcquireAmountPerSession": 99,
+            "bClearOnSessionEnd": true
+          },
+          {
+            "ItemID": "HauntedHouse_DiamondKey",
+            "MaxAcquireAmountPerSession": 99,
+            "bClearOnSessionEnd": true
+          }
+        ],
+        "MainWidgetClassID": "",
+        "GameType": "EHTPukalandMiniGameType::HauntedHouse",
+        "bEnabled": true,
+        "bTrialMode": false,
+        "bBlockOriginalInput": false,
+        "FonsCost": 500,
+        "DataLayerAssets": [],
+        "EntranceLocation": {
+          "X": 0.0,
+          "Y": 0.0,
+          "Z": 0.0
+        },
+        "GameRange": 0.0,
+        "Reward": {
+          "STickets": 10000,
+          "ATickets": 9000,
+          "BTickets": 600,
+          "CTickets": 10,
+          "FirstClearBonusTickets": 0,
+          "MaxTicketsPerGame": 10000
+        },
+        "DailyTicketRewardLimit": 100000,
+        "ScoreThresholds": {
+          "SGradeScore": 9000,
+          "AGradeScore": 7000,
+          "BGradeScore": 2000,
+          "CGradeScore": 0,
+          "ChallengeClearScore": 0
+        },
+        "Validation": {
+          "MaxSessionSeconds": 10000000.0,
+          "MinClearSeconds": 1.0,
+          "MinSettlementSeconds": 5.0,
+          "MaxValidatedScore": 100000,
+          "MaxScorePerSecond": 1000.0
+        },
+        "bEnableScoreDepletionSettlement": true,
+        "ScoreDepletionSettlementDelaySeconds": 2.0,
+        "MiniGameConfigAsset": {
+          "ObjectName": "HTPukalandHauntedHouseDataAsset'DA_PukalandHauntedHouse'",
+          "ObjectPath": "/Game/Blueprints/GameFeatures/Pukaland/HauntedHouse/DA_PukalandHauntedHouse.0"
+        },
+        "ServerHandlerClass": {
+          "ObjectName": "Class'HTPukalandHauntedHouseServerHandler'",
+          "ObjectPath": "/Script/HTGame"
+        }
+      },
+      "BananaToss_01": {
+        "DisplayName": {
+          "TableId": "/Game/Text/ST_WorldActor.ST_WorldActor",
+          "Key": "PukaLand_GameName_09",
+          "SourceString": "「糖果转台」",
+          "LocalizedString": "「糖果转台」"
+        },
+        "Description": {
+          "CultureInvariantString": null
+        },
+        "TeachGuideID": "BananaToss_01",
+        "PreviewImage": {
+          "AssetPathName": "/Game/UI/UI/Activity/PukaLand/startwidget/YH_UI_PUKALAND_Logo.YH_UI_PUKALAND_Logo",
+          "SubPathString": ""
+        },
+        "MainWidgetExtensionID": "None",
+        "MainFormVisibilityConfigRowName": "None",
+        "bHideMainForm": true,
+        "bShowRemainingTime": true,
+        "bShouldShowScoreWidget": true,
+        "bEnableStartCountDown": true,
+        "BGMId": "Music_GingerbreadStack_01",
+        "QuickBarProfileTag": "None",
+        "bDisplayDefaultMainCharacterAvatarOnStart": true,
+        "BuffList": [],
+        "ClientReportedItemConfigs": [],
+        "MainWidgetClassID": "PukalandBananaTossMain",
+        "GameType": "EHTPukalandMiniGameType::BananaToss",
+        "bEnabled": true,
+        "bTrialMode": false,
+        "bBlockOriginalInput": true,
+        "FonsCost": 100,
+        "DataLayerAssets": [],
+        "EntranceLocation": {
+          "X": 98185.625,
+          "Y": 174678.48,
+          "Z": 3250.0
+        },
+        "GameRange": 5000.0,
+        "Reward": {
+          "STickets": 200,
+          "ATickets": 120,
+          "BTickets": 50,
+          "CTickets": 5,
+          "FirstClearBonusTickets": 0,
+          "MaxTicketsPerGame": 200
+        },
+        "DailyTicketRewardLimit": 50000,
+        "ScoreThresholds": {
+          "SGradeScore": 3500,
+          "AGradeScore": 2500,
+          "BGradeScore": 1500,
+          "CGradeScore": 0,
+          "ChallengeClearScore": 0
+        },
+        "Validation": {
+          "MaxSessionSeconds": 3600.0,
+          "MinClearSeconds": 1.0,
+          "MinSettlementSeconds": 5.0,
+          "MaxValidatedScore": 100000,
+          "MaxScorePerSecond": 1000.0
+        },
+        "bEnableScoreDepletionSettlement": true,
+        "ScoreDepletionSettlementDelaySeconds": 2.0,
+        "MiniGameConfigAsset": null,
+        "ServerHandlerClass": null
+      },
+      "OctopusSpinCup_01": {
+        "DisplayName": {
+          "TableId": "/Game/Text/ST_WorldActor.ST_WorldActor",
+          "Key": "PukaLand_GameName_04",
+          "SourceString": "「八爪转转杯」",
+          "LocalizedString": "「八爪转转杯」"
+        },
+        "Description": {
+          "CultureInvariantString": null
+        },
+        "TeachGuideID": "OctopusSpinCup_01",
+        "PreviewImage": {
+          "AssetPathName": "/Game/UI/UI/Activity/PukaLand/startwidget/YH_UI_PUKALAND_Logo.YH_UI_PUKALAND_Logo",
+          "SubPathString": ""
+        },
+        "MainWidgetExtensionID": "None",
+        "MainFormVisibilityConfigRowName": "None",
+        "bHideMainForm": true,
+        "bShowRemainingTime": true,
+        "bShouldShowScoreWidget": true,
+        "bEnableStartCountDown": true,
+        "BGMId": "Music_OctopusSpinCup_01",
+        "QuickBarProfileTag": "None",
+        "bDisplayDefaultMainCharacterAvatarOnStart": true,
+        "BuffList": [],
+        "ClientReportedItemConfigs": [],
+        "MainWidgetClassID": "PukalandOctopusSpinCupMain",
+        "GameType": "EHTPukalandMiniGameType::OctopusSpinCup",
+        "bEnabled": true,
+        "bTrialMode": false,
+        "bBlockOriginalInput": true,
+        "FonsCost": 500,
+        "DataLayerAssets": [],
+        "EntranceLocation": {
+          "X": 95471.53,
+          "Y": 169362.08,
+          "Z": 3100.854
+        },
+        "GameRange": 10000.0,
+        "Reward": {
+          "STickets": 900,
+          "ATickets": 600,
+          "BTickets": 300,
+          "CTickets": 10,
+          "FirstClearBonusTickets": 0,
+          "MaxTicketsPerGame": 900
+        },
+        "DailyTicketRewardLimit": 50000,
+        "ScoreThresholds": {
+          "SGradeScore": 9000,
+          "AGradeScore": 6000,
+          "BGradeScore": 3000,
+          "CGradeScore": 0,
+          "ChallengeClearScore": 0
+        },
+        "Validation": {
+          "MaxSessionSeconds": 3600.0,
+          "MinClearSeconds": 1.0,
+          "MinSettlementSeconds": 5.0,
+          "MaxValidatedScore": 100000,
+          "MaxScorePerSecond": 1000.0
+        },
+        "bEnableScoreDepletionSettlement": false,
+        "ScoreDepletionSettlementDelaySeconds": 2.0,
+        "MiniGameConfigAsset": null,
+        "ServerHandlerClass": null
+      },
+      "Mole_01": {
+        "DisplayName": {
+          "TableId": "/Game/Text/ST_WorldActor.ST_WorldActor",
+          "Key": "PukaLand_GameName_10",
+          "SourceString": "「捣蛋鬼集合」",
+          "LocalizedString": "「捣蛋鬼集合」"
+        },
+        "Description": {
+          "CultureInvariantString": null
+        },
+        "TeachGuideID": "Mole_01",
+        "PreviewImage": {
+          "AssetPathName": "/Game/UI/UI/Activity/PukaLand/startwidget/YH_UI_PUKALAND_Logo.YH_UI_PUKALAND_Logo",
+          "SubPathString": ""
+        },
+        "MainWidgetExtensionID": "None",
+        "MainFormVisibilityConfigRowName": "None",
+        "bHideMainForm": true,
+        "bShowRemainingTime": true,
+        "bShouldShowScoreWidget": true,
+        "bEnableStartCountDown": true,
+        "BGMId": "Music_Mole_01",
+        "QuickBarProfileTag": "None",
+        "bDisplayDefaultMainCharacterAvatarOnStart": true,
+        "BuffList": [
+          {
+            "AssetPathName": "/Game/Blueprints/Abilities/Buff/Level/WT/Buff_CantChangePlayer_WT.Buff_CantChangePlayer_WT_C",
+            "SubPathString": ""
+          },
+          {
+            "AssetPathName": "/Game/Blueprints/Abilities/Buff/Level/ZHF/Buff_ZHF_SkillLimit.Buff_ZHF_SkillLimit_C",
+            "SubPathString": ""
+          }
+        ],
+        "ClientReportedItemConfigs": [],
+        "MainWidgetClassID": "PukalandMoleMain",
+        "GameType": "EHTPukalandMiniGameType::Mole",
+        "bEnabled": true,
+        "bTrialMode": false,
+        "bBlockOriginalInput": true,
+        "FonsCost": 100,
+        "DataLayerAssets": [],
+        "EntranceLocation": {
+          "X": 79517.516,
+          "Y": 181179.8,
+          "Z": 3081.18
+        },
+        "GameRange": 5000.0,
+        "Reward": {
+          "STickets": 200,
+          "ATickets": 120,
+          "BTickets": 50,
+          "CTickets": 5,
+          "FirstClearBonusTickets": 0,
+          "MaxTicketsPerGame": 200
+        },
+        "DailyTicketRewardLimit": 50000,
+        "ScoreThresholds": {
+          "SGradeScore": 1400,
+          "AGradeScore": 1100,
+          "BGradeScore": 800,
+          "CGradeScore": 0,
+          "ChallengeClearScore": 0
+        },
+        "Validation": {
+          "MaxSessionSeconds": 3600.0,
+          "MinClearSeconds": 1.0,
+          "MinSettlementSeconds": 5.0,
+          "MaxValidatedScore": 100000,
+          "MaxScorePerSecond": 1000.0
+        },
+        "bEnableScoreDepletionSettlement": true,
+        "ScoreDepletionSettlementDelaySeconds": 2.0,
+        "MiniGameConfigAsset": null,
+        "ServerHandlerClass": null
+      },
+      "AirGun_01": {
+        "DisplayName": {
+          "TableId": "/Game/Text/ST_WorldActor.ST_WorldActor",
+          "Key": "PukaLand_GameName_07",
+          "SourceString": "「玩偶大作战」",
+          "LocalizedString": "「玩偶大作战」"
+        },
+        "Description": {
+          "CultureInvariantString": null
+        },
+        "TeachGuideID": "AirGun_01",
+        "PreviewImage": {
+          "AssetPathName": "/Game/UI/UI/Activity/PukaLand/startwidget/YH_UI_PUKALAND_Logo.YH_UI_PUKALAND_Logo",
+          "SubPathString": ""
+        },
+        "MainWidgetExtensionID": "None",
+        "MainFormVisibilityConfigRowName": "PukalandAirgun",
+        "bHideMainForm": false,
+        "bShowRemainingTime": true,
+        "bShouldShowScoreWidget": true,
+        "bEnableStartCountDown": true,
+        "BGMId": "Music_MatchingGame_01",
+        "QuickBarProfileTag": "None",
+        "bDisplayDefaultMainCharacterAvatarOnStart": true,
+        "BuffList": [],
+        "ClientReportedItemConfigs": [],
+        "MainWidgetClassID": "PukalandAirGunMain",
+        "GameType": "EHTPukalandMiniGameType::AirGun",
+        "bEnabled": true,
+        "bTrialMode": false,
+        "bBlockOriginalInput": true,
+        "FonsCost": 100,
+        "DataLayerAssets": [],
+        "EntranceLocation": {
+          "X": 68169.76,
+          "Y": 188915.03,
+          "Z": 3387.0
+        },
+        "GameRange": 5000.0,
+        "Reward": {
+          "STickets": 200,
+          "ATickets": 120,
+          "BTickets": 50,
+          "CTickets": 5,
+          "FirstClearBonusTickets": 0,
+          "MaxTicketsPerGame": 200
+        },
+        "DailyTicketRewardLimit": 50000,
+        "ScoreThresholds": {
+          "SGradeScore": 100,
+          "AGradeScore": 80,
+          "BGradeScore": 60,
+          "CGradeScore": 0,
+          "ChallengeClearScore": 0
+        },
+        "Validation": {
+          "MaxSessionSeconds": 3600.0,
+          "MinClearSeconds": 1.0,
+          "MinSettlementSeconds": 5.0,
+          "MaxValidatedScore": 100000,
+          "MaxScorePerSecond": 1000.0
+        },
+        "bEnableScoreDepletionSettlement": true,
+        "ScoreDepletionSettlementDelaySeconds": 2.0,
+        "MiniGameConfigAsset": {
+          "ObjectName": "HTPukalandAirGunConfigAsset'DA_Pukaland_AirGun'",
+          "ObjectPath": "/Game/Blueprints/GameFeatures/Pukaland/AirGun/DA_Pukaland_AirGun.0"
+        },
+        "ServerHandlerClass": {
+          "ObjectName": "Class'HTPukalandAirGunServerHandler'",
+          "ObjectPath": "/Script/HTGame"
+        }
+      },
+      "DartToss_01": {
+        "DisplayName": {
+          "TableId": "/Game/Text/ST_WorldActor.ST_WorldActor",
+          "Key": "PukaLand_GameName_08",
+          "SourceString": "「命中幸运星」",
+          "LocalizedString": "「命中幸运星」"
+        },
+        "Description": {
+          "CultureInvariantString": null
+        },
+        "TeachGuideID": "DartToss_01",
+        "PreviewImage": {
+          "AssetPathName": "/Game/UI/UI/Activity/PukaLand/startwidget/YH_UI_PUKALAND_Logo.YH_UI_PUKALAND_Logo",
+          "SubPathString": ""
+        },
+        "MainWidgetExtensionID": "None",
+        "MainFormVisibilityConfigRowName": "None",
+        "bHideMainForm": true,
+        "bShowRemainingTime": true,
+        "bShouldShowScoreWidget": true,
+        "bEnableStartCountDown": true,
+        "BGMId": "Music_Mole_01",
+        "QuickBarProfileTag": "None",
+        "bDisplayDefaultMainCharacterAvatarOnStart": true,
+        "BuffList": [
+          {
+            "AssetPathName": "/Game/Blueprints/Abilities/Buff/Share/Buff_Share_CantUseEvade.Buff_Share_CantUseEvade_C",
+            "SubPathString": ""
+          }
+        ],
+        "ClientReportedItemConfigs": [],
+        "MainWidgetClassID": "PukalandDartTossMain",
+        "GameType": "EHTPukalandMiniGameType::DartToss",
+        "bEnabled": true,
+        "bTrialMode": false,
+        "bBlockOriginalInput": true,
+        "FonsCost": 30,
+        "DataLayerAssets": [],
+        "EntranceLocation": {
+          "X": 86691.26,
+          "Y": 157298.16,
+          "Z": 3079.133
+        },
+        "GameRange": 5000.0,
+        "Reward": {
+          "STickets": 50,
+          "ATickets": 30,
+          "BTickets": 15,
+          "CTickets": 2,
+          "FirstClearBonusTickets": 0,
+          "MaxTicketsPerGame": 50
+        },
+        "DailyTicketRewardLimit": 50000,
+        "ScoreThresholds": {
+          "SGradeScore": 150,
+          "AGradeScore": 100,
+          "BGradeScore": 60,
+          "CGradeScore": 0,
+          "ChallengeClearScore": 0
+        },
+        "Validation": {
+          "MaxSessionSeconds": 3600.0,
+          "MinClearSeconds": 1.0,
+          "MinSettlementSeconds": 5.0,
+          "MaxValidatedScore": 100000,
+          "MaxScorePerSecond": 1000.0
+        },
+        "bEnableScoreDepletionSettlement": true,
+        "ScoreDepletionSettlementDelaySeconds": 2.0,
+        "MiniGameConfigAsset": null,
+        "ServerHandlerClass": null
+      },
+      "GingerbreadStack_01": {
+        "DisplayName": {
+          "TableId": "/Game/Text/ST_WorldActor.ST_WorldActor",
+          "Key": "PukaLand_GameName_11",
+          "SourceString": "「噗仔叠叠乐」",
+          "LocalizedString": "「噗仔叠叠乐」"
+        },
+        "Description": {
+          "CultureInvariantString": null
+        },
+        "TeachGuideID": "GingerbreadStack_01",
+        "PreviewImage": {
+          "AssetPathName": "/Game/UI/UI/Activity/PukaLand/startwidget/YH_UI_PUKALAND_Logo.YH_UI_PUKALAND_Logo",
+          "SubPathString": ""
+        },
+        "MainWidgetExtensionID": "None",
+        "MainFormVisibilityConfigRowName": "None",
+        "bHideMainForm": true,
+        "bShowRemainingTime": true,
+        "bShouldShowScoreWidget": true,
+        "bEnableStartCountDown": true,
+        "BGMId": "Music_GingerbreadStack_01",
+        "QuickBarProfileTag": "None",
+        "bDisplayDefaultMainCharacterAvatarOnStart": true,
+        "BuffList": [],
+        "ClientReportedItemConfigs": [],
+        "MainWidgetClassID": "PukalandGingerbreadStackMain",
+        "GameType": "EHTPukalandMiniGameType::GingerbreadStack",
+        "bEnabled": true,
+        "bTrialMode": false,
+        "bBlockOriginalInput": true,
+        "FonsCost": 100,
+        "DataLayerAssets": [],
+        "EntranceLocation": {
+          "X": 62641.89,
+          "Y": 160528.33,
+          "Z": 3240.5
+        },
+        "GameRange": 5000.0,
+        "Reward": {
+          "STickets": 200,
+          "ATickets": 120,
+          "BTickets": 50,
+          "CTickets": 5,
+          "FirstClearBonusTickets": 0,
+          "MaxTicketsPerGame": 200
+        },
+        "DailyTicketRewardLimit": 50000,
+        "ScoreThresholds": {
+          "SGradeScore": 3000,
+          "AGradeScore": 2500,
+          "BGradeScore": 1500,
+          "CGradeScore": 0,
+          "ChallengeClearScore": 0
+        },
+        "Validation": {
+          "MaxSessionSeconds": 3600.0,
+          "MinClearSeconds": 1.0,
+          "MinSettlementSeconds": 5.0,
+          "MaxValidatedScore": 100000,
+          "MaxScorePerSecond": 1000.0
+        },
+        "bEnableScoreDepletionSettlement": true,
+        "ScoreDepletionSettlementDelaySeconds": 2.0,
+        "MiniGameConfigAsset": null,
+        "ServerHandlerClass": null
+      },
+      "GiantPendulum_01": {
+        "DisplayName": {
+          "TableId": "/Game/Text/ST_WorldActor.ST_WorldActor",
+          "Key": "PukaLand_GameName_02",
+          "SourceString": "「甜蜜大摆圈」",
+          "LocalizedString": "「甜蜜大摆圈」"
+        },
+        "Description": {
+          "CultureInvariantString": null
+        },
+        "TeachGuideID": "GiantPendulum_01",
+        "PreviewImage": {
+          "AssetPathName": "/Game/UI/UI/Activity/PukaLand/startwidget/YH_UI_PUKALAND_Logo.YH_UI_PUKALAND_Logo",
+          "SubPathString": ""
+        },
+        "MainWidgetExtensionID": "PukalandGiantPendulumMain",
+        "MainFormVisibilityConfigRowName": "None",
+        "bHideMainForm": true,
+        "bShowRemainingTime": true,
+        "bShouldShowScoreWidget": true,
+        "bEnableStartCountDown": true,
+        "BGMId": "Music_GiantPendulum_01",
+        "QuickBarProfileTag": "None",
+        "bDisplayDefaultMainCharacterAvatarOnStart": true,
+        "BuffList": [],
+        "ClientReportedItemConfigs": [],
+        "MainWidgetClassID": "",
+        "GameType": "EHTPukalandMiniGameType::GiantPendulum",
+        "bEnabled": true,
+        "bTrialMode": false,
+        "bBlockOriginalInput": true,
+        "FonsCost": 500,
+        "DataLayerAssets": [],
+        "EntranceLocation": {
+          "X": 67031.54,
+          "Y": 177536.77,
+          "Z": 4575.15
+        },
+        "GameRange": 10000.0,
+        "Reward": {
+          "STickets": 900,
+          "ATickets": 600,
+          "BTickets": 300,
+          "CTickets": 10,
+          "FirstClearBonusTickets": 0,
+          "MaxTicketsPerGame": 900
+        },
+        "DailyTicketRewardLimit": 50000,
+        "ScoreThresholds": {
+          "SGradeScore": 9000,
+          "AGradeScore": 6000,
+          "BGradeScore": 3000,
+          "CGradeScore": 0,
+          "ChallengeClearScore": 0
+        },
+        "Validation": {
+          "MaxSessionSeconds": 3600.0,
+          "MinClearSeconds": 1.0,
+          "MinSettlementSeconds": 5.0,
+          "MaxValidatedScore": 100000,
+          "MaxScorePerSecond": 1000.0
+        },
+        "bEnableScoreDepletionSettlement": true,
+        "ScoreDepletionSettlementDelaySeconds": 2.0,
+        "MiniGameConfigAsset": null,
+        "ServerHandlerClass": null
+      },
+      "MatchingGame_01": {
+        "DisplayName": {
+          "TableId": "/Game/Text/ST_WorldActor.ST_WorldActor",
+          "Key": "PukaLand_GameName_12",
+          "SourceString": "「秘密对对碰」",
+          "LocalizedString": "「秘密对对碰」"
+        },
+        "Description": {
+          "CultureInvariantString": null
+        },
+        "TeachGuideID": "MatchingGame_01",
+        "PreviewImage": {
+          "AssetPathName": "/Game/UI/UI/Activity/PukaLand/startwidget/YH_UI_PUKALAND_Logo.YH_UI_PUKALAND_Logo",
+          "SubPathString": ""
+        },
+        "MainWidgetExtensionID": "None",
+        "MainFormVisibilityConfigRowName": "None",
+        "bHideMainForm": true,
+        "bShowRemainingTime": true,
+        "bShouldShowScoreWidget": true,
+        "bEnableStartCountDown": true,
+        "BGMId": "Music_MatchingGame_01",
+        "QuickBarProfileTag": "None",
+        "bDisplayDefaultMainCharacterAvatarOnStart": true,
+        "BuffList": [],
+        "ClientReportedItemConfigs": [],
+        "MainWidgetClassID": "PukalandMatchingGame",
+        "GameType": "EHTPukalandMiniGameType::MatchingGame",
+        "bEnabled": true,
+        "bTrialMode": false,
+        "bBlockOriginalInput": true,
+        "FonsCost": 100,
+        "DataLayerAssets": [],
+        "EntranceLocation": {
+          "X": 76484.08,
+          "Y": 166818.0,
+          "Z": 2807.873
+        },
+        "GameRange": 5000.0,
+        "Reward": {
+          "STickets": 200,
+          "ATickets": 120,
+          "BTickets": 50,
+          "CTickets": 5,
+          "FirstClearBonusTickets": 0,
+          "MaxTicketsPerGame": 200
+        },
+        "DailyTicketRewardLimit": 50000,
+        "ScoreThresholds": {
+          "SGradeScore": 2300,
+          "AGradeScore": 1900,
+          "BGradeScore": 1200,
+          "CGradeScore": 0,
+          "ChallengeClearScore": 0
+        },
+        "Validation": {
+          "MaxSessionSeconds": 3600.0,
+          "MinClearSeconds": 1.0,
+          "MinSettlementSeconds": 5.0,
+          "MaxValidatedScore": 100000,
+          "MaxScorePerSecond": 1000.0
+        },
+        "bEnableScoreDepletionSettlement": true,
+        "ScoreDepletionSettlementDelaySeconds": 2.0,
+        "MiniGameConfigAsset": null,
+        "ServerHandlerClass": null
+      },
+      "Maze_01": {
+        "DisplayName": {
+          "TableId": "/Game/Text/ST_WorldActor.ST_WorldActor",
+          "Key": "PukaLand_GameName_06",
+          "SourceString": "「花篱秘密园」",
+          "LocalizedString": "「花篱秘密园」"
+        },
+        "Description": {
+          "CultureInvariantString": null
+        },
+        "TeachGuideID": "Maze_01",
+        "PreviewImage": {
+          "AssetPathName": "/Game/UI/UI/Activity/PukaLand/startwidget/YH_UI_PUKALAND_Logo.YH_UI_PUKALAND_Logo",
+          "SubPathString": ""
+        },
+        "MainWidgetExtensionID": "PukalandMazeMain",
+        "MainFormVisibilityConfigRowName": "PukalandMaze",
+        "bHideMainForm": false,
+        "bShowRemainingTime": false,
+        "bShouldShowScoreWidget": false,
+        "bEnableStartCountDown": true,
+        "BGMId": "Music_Maze_01",
+        "QuickBarProfileTag": "Maze_01",
+        "bDisplayDefaultMainCharacterAvatarOnStart": true,
+        "BuffList": [],
+        "ClientReportedItemConfigs": [
+          {
+            "ItemID": "Maze_magiclook",
+            "MaxAcquireAmountPerSession": 1,
+            "bClearOnSessionEnd": true
+          },
+          {
+            "ItemID": "PukaPokerA",
+            "MaxAcquireAmountPerSession": 1,
+            "bClearOnSessionEnd": false
+          },
+          {
+            "ItemID": "PukaPoker2",
+            "MaxAcquireAmountPerSession": 1,
+            "bClearOnSessionEnd": false
+          },
+          {
+            "ItemID": "PukaPoker3",
+            "MaxAcquireAmountPerSession": 1,
+            "bClearOnSessionEnd": false
+          },
+          {
+            "ItemID": "PukaPoker4",
+            "MaxAcquireAmountPerSession": 1,
+            "bClearOnSessionEnd": false
+          },
+          {
+            "ItemID": "PukaPoker5",
+            "MaxAcquireAmountPerSession": 1,
+            "bClearOnSessionEnd": false
+          },
+          {
+            "ItemID": "PukaPoker6",
+            "MaxAcquireAmountPerSession": 1,
+            "bClearOnSessionEnd": false
+          },
+          {
+            "ItemID": "PukaPoker7",
+            "MaxAcquireAmountPerSession": 1,
+            "bClearOnSessionEnd": false
+          },
+          {
+            "ItemID": "PukaPoker8",
+            "MaxAcquireAmountPerSession": 1,
+            "bClearOnSessionEnd": false
+          },
+          {
+            "ItemID": "PukaPoker9",
+            "MaxAcquireAmountPerSession": 1,
+            "bClearOnSessionEnd": false
+          },
+          {
+            "ItemID": "PukaPoker10",
+            "MaxAcquireAmountPerSession": 1,
+            "bClearOnSessionEnd": false
+          },
+          {
+            "ItemID": "PukaPokerJ",
+            "MaxAcquireAmountPerSession": 1,
+            "bClearOnSessionEnd": false
+          },
+          {
+            "ItemID": "PukaPokerQ",
+            "MaxAcquireAmountPerSession": 1,
+            "bClearOnSessionEnd": false
+          },
+          {
+            "ItemID": "PukaPokerK",
+            "MaxAcquireAmountPerSession": 1,
+            "bClearOnSessionEnd": false
+          },
+          {
+            "ItemID": "PukaPokerJokerL",
+            "MaxAcquireAmountPerSession": 1,
+            "bClearOnSessionEnd": false
+          },
+          {
+            "ItemID": "PukaPokerJokerB",
+            "MaxAcquireAmountPerSession": 1,
+            "bClearOnSessionEnd": false
+          }
+        ],
+        "MainWidgetClassID": "",
+        "GameType": "EHTPukalandMiniGameType::Maze",
+        "bEnabled": true,
+        "bTrialMode": false,
+        "bBlockOriginalInput": false,
+        "FonsCost": 500,
+        "DataLayerAssets": [],
+        "EntranceLocation": {
+          "X": 110035.67,
+          "Y": 160185.23,
+          "Z": 3139.3743
+        },
+        "GameRange": 30000.0,
+        "Reward": {
+          "STickets": 900,
+          "ATickets": 600,
+          "BTickets": 300,
+          "CTickets": 10,
+          "FirstClearBonusTickets": 0,
+          "MaxTicketsPerGame": 900
+        },
+        "DailyTicketRewardLimit": 50000,
+        "ScoreThresholds": {
+          "SGradeScore": 280,
+          "AGradeScore": 220,
+          "BGradeScore": 160,
+          "CGradeScore": 0,
+          "ChallengeClearScore": 0
+        },
+        "Validation": {
+          "MaxSessionSeconds": 3600.0,
+          "MinClearSeconds": 1.0,
+          "MinSettlementSeconds": 5.0,
+          "MaxValidatedScore": 100000,
+          "MaxScorePerSecond": 1000.0
+        },
+        "bEnableScoreDepletionSettlement": true,
+        "ScoreDepletionSettlementDelaySeconds": 2.0,
+        "MiniGameConfigAsset": {
+          "ObjectName": "HTPukalandMazeDataAsset'DA_Pukaland_Maze'",
+          "ObjectPath": "/Game/Blueprints/GameFeatures/Pukaland/Maze/DA_Pukaland_Maze.0"
+        },
+        "ServerHandlerClass": {
+          "ObjectName": "Class'HTPukalandMazeServerHandler'",
+          "ObjectPath": "/Script/HTGame"
+        }
+      },
+      "DropTower_01": {
+        "DisplayName": {
+          "TableId": "/Game/Text/ST_WorldActor.ST_WorldActor",
+          "Key": "PukaLand_GameName_03",
+          "SourceString": "「糖仙子圆舞会」",
+          "LocalizedString": "「糖仙子圆舞会」"
+        },
+        "Description": {
+          "CultureInvariantString": null
+        },
+        "TeachGuideID": "DropTower_01",
+        "PreviewImage": {
+          "AssetPathName": "/Game/UI/UI/Activity/PukaLand/startwidget/YH_UI_PUKALAND_Logo.YH_UI_PUKALAND_Logo",
+          "SubPathString": ""
+        },
+        "MainWidgetExtensionID": "PukalandSkyDanceMain",
+        "MainFormVisibilityConfigRowName": "None",
+        "bHideMainForm": true,
+        "bShowRemainingTime": false,
+        "bShouldShowScoreWidget": true,
+        "bEnableStartCountDown": true,
+        "BGMId": "Music_DropTower_01",
+        "QuickBarProfileTag": "None",
+        "bDisplayDefaultMainCharacterAvatarOnStart": true,
+        "BuffList": [],
+        "ClientReportedItemConfigs": [],
+        "MainWidgetClassID": "",
+        "GameType": "EHTPukalandMiniGameType::DropTower",
+        "bEnabled": true,
+        "bTrialMode": false,
+        "bBlockOriginalInput": true,
+        "FonsCost": 500,
+        "DataLayerAssets": [],
+        "EntranceLocation": {
+          "X": 89543.484,
+          "Y": 160263.39,
+          "Z": 3102.0845
+        },
+        "GameRange": 10000.0,
+        "Reward": {
+          "STickets": 900,
+          "ATickets": 600,
+          "BTickets": 300,
+          "CTickets": 10,
+          "FirstClearBonusTickets": 0,
+          "MaxTicketsPerGame": 900
+        },
+        "DailyTicketRewardLimit": 50000,
+        "ScoreThresholds": {
+          "SGradeScore": 9000,
+          "AGradeScore": 6000,
+          "BGradeScore": 3000,
+          "CGradeScore": 0,
+          "ChallengeClearScore": 0
+        },
+        "Validation": {
+          "MaxSessionSeconds": 3600.0,
+          "MinClearSeconds": 1.0,
+          "MinSettlementSeconds": 5.0,
+          "MaxValidatedScore": 100000,
+          "MaxScorePerSecond": 1000.0
+        },
+        "bEnableScoreDepletionSettlement": false,
+        "ScoreDepletionSettlementDelaySeconds": 2.0,
+        "MiniGameConfigAsset": {
+          "ObjectName": "HTPukalandSkyDanceConfigAsset'DA_PukalandSkyDanceTower'",
+          "ObjectPath": "/Game/Blueprints/GameFeatures/Pukaland/SkyDance/DA_PukalandSkyDanceTower.0"
+        },
+        "ServerHandlerClass": {
+          "ObjectName": "Class'HTPukalandSkyDanceServerHandler'",
+          "ObjectPath": "/Script/HTGame"
+        }
+      },
+      "Mole_02": {
+        "DisplayName": {
+          "TableId": "/Game/Text/ST_WorldActor.ST_WorldActor",
+          "Key": "PukaLand_GameName_10",
+          "SourceString": "「捣蛋鬼集合」",
+          "LocalizedString": "「捣蛋鬼集合」"
+        },
+        "Description": {
+          "CultureInvariantString": null
+        },
+        "TeachGuideID": "None",
+        "PreviewImage": {
+          "AssetPathName": "/Game/UI/UI/Activity/PukaLand/startwidget/YH_UI_PUKALAND_Logo.YH_UI_PUKALAND_Logo",
+          "SubPathString": ""
+        },
+        "MainWidgetExtensionID": "None",
+        "MainFormVisibilityConfigRowName": "None",
+        "bHideMainForm": true,
+        "bShowRemainingTime": true,
+        "bShouldShowScoreWidget": true,
+        "bEnableStartCountDown": true,
+        "BGMId": "Music_Mole_01",
+        "QuickBarProfileTag": "None",
+        "bDisplayDefaultMainCharacterAvatarOnStart": true,
+        "BuffList": [
+          {
+            "AssetPathName": "/Game/Blueprints/Abilities/Buff/Level/WT/Buff_CantChangePlayer_WT.Buff_CantChangePlayer_WT_C",
+            "SubPathString": ""
+          },
+          {
+            "AssetPathName": "/Game/Blueprints/Abilities/Buff/Level/ZHF/Buff_ZHF_SkillLimit.Buff_ZHF_SkillLimit_C",
+            "SubPathString": ""
+          }
+        ],
+        "ClientReportedItemConfigs": [],
+        "MainWidgetClassID": "PukalandMoleMain",
+        "GameType": "EHTPukalandMiniGameType::Mole",
+        "bEnabled": true,
+        "bTrialMode": true,
+        "bBlockOriginalInput": true,
+        "FonsCost": 100,
+        "DataLayerAssets": [],
+        "EntranceLocation": {
+          "X": 0.0,
+          "Y": 0.0,
+          "Z": 0.0
+        },
+        "GameRange": 0.0,
+        "Reward": {
+          "STickets": 200,
+          "ATickets": 120,
+          "BTickets": 50,
+          "CTickets": 5,
+          "FirstClearBonusTickets": 0,
+          "MaxTicketsPerGame": 200
+        },
+        "DailyTicketRewardLimit": 50000,
+        "ScoreThresholds": {
+          "SGradeScore": 1400,
+          "AGradeScore": 1100,
+          "BGradeScore": 800,
+          "CGradeScore": 0,
+          "ChallengeClearScore": 0
+        },
+        "Validation": {
+          "MaxSessionSeconds": 3600.0,
+          "MinClearSeconds": 1.0,
+          "MinSettlementSeconds": 5.0,
+          "MaxValidatedScore": 100000,
+          "MaxScorePerSecond": 1000.0
+        },
+        "bEnableScoreDepletionSettlement": true,
+        "ScoreDepletionSettlementDelaySeconds": 2.0,
+        "MiniGameConfigAsset": null,
+        "ServerHandlerClass": null
+      },
+      "MatchingGame_02": {
+        "DisplayName": {
+          "TableId": "/Game/Text/ST_WorldActor.ST_WorldActor",
+          "Key": "PukaLand_GameName_12",
+          "SourceString": "「秘密对对碰」",
+          "LocalizedString": "「秘密对对碰」"
+        },
+        "Description": {
+          "CultureInvariantString": null
+        },
+        "TeachGuideID": "None",
+        "PreviewImage": {
+          "AssetPathName": "/Game/UI/UI/Activity/PukaLand/startwidget/YH_UI_PUKALAND_Logo.YH_UI_PUKALAND_Logo",
+          "SubPathString": ""
+        },
+        "MainWidgetExtensionID": "None",
+        "MainFormVisibilityConfigRowName": "None",
+        "bHideMainForm": true,
+        "bShowRemainingTime": true,
+        "bShouldShowScoreWidget": true,
+        "bEnableStartCountDown": true,
+        "BGMId": "Music_MatchingGame_01",
+        "QuickBarProfileTag": "None",
+        "bDisplayDefaultMainCharacterAvatarOnStart": true,
+        "BuffList": [],
+        "ClientReportedItemConfigs": [],
+        "MainWidgetClassID": "PukalandMatchingGame",
+        "GameType": "EHTPukalandMiniGameType::MatchingGame",
+        "bEnabled": true,
+        "bTrialMode": true,
+        "bBlockOriginalInput": true,
+        "FonsCost": 100,
+        "DataLayerAssets": [],
+        "EntranceLocation": {
+          "X": 0.0,
+          "Y": 0.0,
+          "Z": 0.0
+        },
+        "GameRange": 0.0,
+        "Reward": {
+          "STickets": 200,
+          "ATickets": 120,
+          "BTickets": 50,
+          "CTickets": 5,
+          "FirstClearBonusTickets": 0,
+          "MaxTicketsPerGame": 200
+        },
+        "DailyTicketRewardLimit": 50000,
+        "ScoreThresholds": {
+          "SGradeScore": 2300,
+          "AGradeScore": 1900,
+          "BGradeScore": 1200,
+          "CGradeScore": 0,
+          "ChallengeClearScore": 0
+        },
+        "Validation": {
+          "MaxSessionSeconds": 3600.0,
+          "MinClearSeconds": 1.0,
+          "MinSettlementSeconds": 5.0,
+          "MaxValidatedScore": 100000,
+          "MaxScorePerSecond": 1000.0
+        },
+        "bEnableScoreDepletionSettlement": true,
+        "ScoreDepletionSettlementDelaySeconds": 2.0,
+        "MiniGameConfigAsset": null,
+        "ServerHandlerClass": null
+      },
+      "AirGun_02": {
+        "DisplayName": {
+          "TableId": "/Game/Text/ST_WorldActor.ST_WorldActor",
+          "Key": "PukaLand_GameName_07",
+          "SourceString": "「玩偶大作战」",
+          "LocalizedString": "「玩偶大作战」"
+        },
+        "Description": {
+          "CultureInvariantString": null
+        },
+        "TeachGuideID": "None",
+        "PreviewImage": {
+          "AssetPathName": "/Game/UI/UI/Activity/PukaLand/startwidget/YH_UI_PUKALAND_Logo.YH_UI_PUKALAND_Logo",
+          "SubPathString": ""
+        },
+        "MainWidgetExtensionID": "None",
+        "MainFormVisibilityConfigRowName": "PukalandAirgun",
+        "bHideMainForm": false,
+        "bShowRemainingTime": true,
+        "bShouldShowScoreWidget": true,
+        "bEnableStartCountDown": true,
+        "BGMId": "Music_MatchingGame_01",
+        "QuickBarProfileTag": "None",
+        "bDisplayDefaultMainCharacterAvatarOnStart": true,
+        "BuffList": [],
+        "ClientReportedItemConfigs": [],
+        "MainWidgetClassID": "PukalandAirGunMain",
+        "GameType": "EHTPukalandMiniGameType::AirGun",
+        "bEnabled": true,
+        "bTrialMode": true,
+        "bBlockOriginalInput": true,
+        "FonsCost": 100,
+        "DataLayerAssets": [],
+        "EntranceLocation": {
+          "X": 0.0,
+          "Y": 0.0,
+          "Z": 0.0
+        },
+        "GameRange": 0.0,
+        "Reward": {
+          "STickets": 200,
+          "ATickets": 120,
+          "BTickets": 50,
+          "CTickets": 5,
+          "FirstClearBonusTickets": 0,
+          "MaxTicketsPerGame": 200
+        },
+        "DailyTicketRewardLimit": 50000,
+        "ScoreThresholds": {
+          "SGradeScore": 100,
+          "AGradeScore": 80,
+          "BGradeScore": 60,
+          "CGradeScore": 0,
+          "ChallengeClearScore": 0
+        },
+        "Validation": {
+          "MaxSessionSeconds": 3600.0,
+          "MinClearSeconds": 1.0,
+          "MinSettlementSeconds": 5.0,
+          "MaxValidatedScore": 100000,
+          "MaxScorePerSecond": 1000.0
+        },
+        "bEnableScoreDepletionSettlement": true,
+        "ScoreDepletionSettlementDelaySeconds": 2.0,
+        "MiniGameConfigAsset": {
+          "ObjectName": "HTPukalandAirGunConfigAsset'DA_Pukaland_AirGun'",
+          "ObjectPath": "/Game/Blueprints/GameFeatures/Pukaland/AirGun/DA_Pukaland_AirGun.0"
+        },
+        "ServerHandlerClass": {
+          "ObjectName": "Class'HTPukalandAirGunServerHandler'",
+          "ObjectPath": "/Script/HTGame"
+        }
+      },
+      "MineRollerCoaster_02": {
+        "DisplayName": {
+          "TableId": "/Game/Text/ST_WorldActor.ST_WorldActor",
+          "Key": "PukaLand_GameName_01",
+          "SourceString": "「熔岩镇淘金热」",
+          "LocalizedString": "「熔岩镇淘金热」"
+        },
+        "Description": {
+          "CultureInvariantString": null
+        },
+        "TeachGuideID": "None",
+        "PreviewImage": {
+          "AssetPathName": "",
+          "SubPathString": ""
+        },
+        "MainWidgetExtensionID": "PukalandMineRollerCoasterMain",
+        "MainFormVisibilityConfigRowName": "None",
+        "bHideMainForm": true,
+        "bShowRemainingTime": false,
+        "bShouldShowScoreWidget": false,
+        "bEnableStartCountDown": false,
+        "BGMId": "None",
+        "QuickBarProfileTag": "None",
+        "bDisplayDefaultMainCharacterAvatarOnStart": true,
+        "BuffList": [],
+        "ClientReportedItemConfigs": [],
+        "MainWidgetClassID": "",
+        "GameType": "EHTPukalandMiniGameType::MineRollerCoaster",
+        "bEnabled": true,
+        "bTrialMode": true,
+        "bBlockOriginalInput": true,
+        "FonsCost": 0,
+        "DataLayerAssets": [
+          {
+            "AssetPathName": "/Game/Maps/Map_DLC/DLC_MainQuestPUKA/PUKA_Mainland_Level.PUKA_Mainland_Level",
+            "SubPathString": ""
+          }
+        ],
+        "EntranceLocation": {
+          "X": 68375.39,
+          "Y": 193399.69,
+          "Z": 3950.3733
+        },
+        "GameRange": 40000.0,
+        "Reward": {
+          "STickets": 900,
+          "ATickets": 600,
+          "BTickets": 300,
+          "CTickets": 10,
+          "FirstClearBonusTickets": 0,
+          "MaxTicketsPerGame": 900
+        },
+        "DailyTicketRewardLimit": 50000,
+        "ScoreThresholds": {
+          "SGradeScore": 9000,
+          "AGradeScore": 6000,
+          "BGradeScore": 3000,
+          "CGradeScore": 0,
+          "ChallengeClearScore": 0
+        },
+        "Validation": {
+          "MaxSessionSeconds": 3600.0,
+          "MinClearSeconds": 1.0,
+          "MinSettlementSeconds": 5.0,
+          "MaxValidatedScore": 100000,
+          "MaxScorePerSecond": 1000.0
+        },
+        "bEnableScoreDepletionSettlement": false,
+        "ScoreDepletionSettlementDelaySeconds": 2.0,
+        "MiniGameConfigAsset": null,
+        "ServerHandlerClass": null
+      }
+    }
+  }
+]

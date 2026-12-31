@@ -81,6 +81,8 @@ internal static class ExplorationSystem
                 // without ClientInteractFinished the client only gets the confirmation and the photo point never opens.
                 if (args.Target is not null && actor.StartsWith("BP_WorldPhotoView_", StringComparison.OrdinalIgnoreCase))
                     return new Outcome(player, $"photo view {actor} (option {option})", [.. finished, confirm]);
+                if (QuestSystem.WaitsForInteraction(data, player, actor))
+                    return new Outcome(player, $"story interaction {actor} (option {option})", [.. finished, confirm]);
                 return new Outcome(player, $"interaction without a system: {actor} (option {option})", [confirm]);
             }
             case (PlayerStateChannel, AddDropItemFn):
@@ -124,7 +126,7 @@ internal static class ExplorationSystem
     {
         if ((player.Collected ?? []).Contains(target.Id, StringComparer.OrdinalIgnoreCase)) return Outcome.Refuse($"{target.Id} already collected");
         if (target.NeedUnlock && !IsUnlocked(player, target)) return Outcome.Refuse($"{target.Id} is still locked");
-        if (RewardSystem.Resolve(data, target.DropId, player.RoleLevel, data.WorldLevel(player.RoleLevel), random) is not { } rewards)
+        if (RewardSystem.Resolve(data, target.DropId, player.RoleLevel, AppraisalSystem.Current(data, player), random) is not { } rewards)
             return Outcome.Refuse($"{target.Id}: reward {target.DropId} is not in the game tables");
 
         bool stone = target.Kind == "OracleStone";
@@ -170,7 +172,7 @@ internal static class ExplorationSystem
     static Outcome PickUp(GameDataManager data, PlayerProfile player, string group, string item, Random random)
     {
         if (!group.StartsWith("drop_mon_", StringComparison.OrdinalIgnoreCase)) return Outcome.Refuse($"{group} is not enemy loot");
-        var loot = RewardSystem.Resolve(data, group, player.RoleLevel, data.WorldLevel(player.RoleLevel), random)?
+        var loot = RewardSystem.Resolve(data, group, player.RoleLevel, AppraisalSystem.Current(data, player), random)?
             .Where(r => r.ItemId.Equals(item, StringComparison.OrdinalIgnoreCase)).Take(1).ToList();
         if (loot is not { Count: 1 }) return Outcome.Refuse($"{group} has no {item} at this level");
         var after = RewardSystem.Apply(data, player, loot);
@@ -186,6 +188,6 @@ internal static class ExplorationSystem
         long gained = after.RoleExp - before.RoleExp;
         for (int level = before.RoleLevel; level < after.RoleLevel; level++) gained += data.RoleLevels[level].UpgradeExp;
         messages.Add(new StateRpc(RoleExpFn, w => w.Int32(before.RoleLevel).Int32(after.RoleLevel).Int32((int)before.RoleExp).Int32((int)after.RoleExp)
-            .Int32((int)gained).Int32(data.WorldLevel(before.RoleLevel)).Int32(data.WorldLevel(after.RoleLevel))));
+            .Int32((int)gained).Int32(AppraisalSystem.Current(data, before)).Int32(AppraisalSystem.Current(data, after))));
     }
 }

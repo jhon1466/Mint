@@ -200,8 +200,11 @@ public sealed partial class WorldServer
             session.Control.BasisPacket, o.Sequence, o.ClientAck, o.ClientHistory, pawn.ChannelIndex, session.NextReliableSequence(pawn.ChannelIndex),
             component, pawn.ActorGuid, "AbilitySystemComponent", [], JitterClock(), o.FrameTime,
             extraExports: exports is { Count: > 0 } ? [.. exports.Select(e => (session.PlacedGuid(e.Package + "." + e.Object), session.PlacedGuid(e.Package), e.Object, e.Package))] : null,
-            fieldStreamOnly: write), CancellationToken.None);
+            fieldStreamOnly: write, mustBeMapped: [.. (exports ?? []).Where(e => LoadsLate(e.Package)).Select(e => session.PlacedGuid(e.Package + "." + e.Object))]), CancellationToken.None);
     }
+
+    /// <summary>What no character brings along: the client may not have loaded the effects of the park and of a place, and drops one that it does not know (E-86).</summary>
+    internal static bool LoadsLate(string package) => package.Contains("Puka", StringComparison.OrdinalIgnoreCase) || package.Contains("/Buff/Level/", StringComparison.Ordinal) || package.Contains("/Buff/Share/", StringComparison.Ordinal);
 
     Task SpendEnergyAsync(WorldSession session, string characterId)
     {

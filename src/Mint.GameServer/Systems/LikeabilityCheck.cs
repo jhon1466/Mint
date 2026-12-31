@@ -190,6 +190,29 @@ internal static class LikeabilityCheck
             if (item.Next is null && item.Options.Count == 0) ends++;
         }
 
+        // E-76: every step of the story that waits for a sentence ends when it is read, and not before.
+        int waits = 0, noSentence = 0;
+        foreach (var stepQuest in data.World.Quests.Values.Where(q => q.Enabled && q.Mission.Length > 0 && data.World.MissionNames.ContainsKey(q.Mission)))
+            foreach (var step in stepQuest.Objectives.Where(o => o.Type == "CHAT_END"))
+            {
+                if (step.Targets.Select(t => data.Likeability.Items.GetValueOrDefault(t)).FirstOrDefault(i => i is not null) is not { } sentence) { noSentence++; continue; }
+                waits++;
+                var earlier = stepQuest.Objectives.TakeWhile(o => o.Id != step.Id).ToDictionary(o => o.Id, o => o.Amount);
+                PlayerProfile Phone(bool read, params string[] items) => new(1, 1, "", "", RoleLevel: 30, Quests: [new PlayerQuest(stepQuest.Id, earlier, 0)],
+                    Likeability: new PlayerLikeability([], [new LikeabilityChat(sentence.ChatId, items, Read: read, Ticks: 1)]));
+                bool Ends(PlayerProfile p) => QuestSystem.FollowChats(data, new Outcome(p, "", []), new Random(1)).Player is { } after &&
+                    (after.CompletedQuests?.Contains(stepQuest.Id) == true || after.Quests!.FirstOrDefault(q => q.QuestId == stepQuest.Id)?.Progress.GetValueOrDefault(step.Id) == step.Amount);
+                Expect(!Ends(Phone(false, sentence.Id)), $"{stepQuest.Id}: ended before reading {sentence.Id}");
+                Expect(Ends(Phone(true, sentence.Id)) && Ends(Phone(false, sentence.Id, "later")), $"{stepQuest.Id}: does not end when {sentence.Id} is read");
+                // As the client does it: the phone asks to read, and the change of the account moves the story.
+                var unread = Phone(false, sentence.Id);
+                var asked = Ask(unread, 14, story, Wrapper.Name(data.Likeability.Groups.GetValueOrDefault(sentence.ChatId, sentence.ChatId)), Wrapper.Name(sentence.ChatId), Wrapper.Name(sentence.Id));
+                Expect(asked.Player is not null && !Ends(unread) && AccountSystem.AfterChange(data, unread, asked, new Random(1)) is { Player: { } moved } result &&
+                    (moved.CompletedQuests?.Contains(stepQuest.Id) == true || moved.Quests!.Any(q => q.QuestId == stepQuest.Id && q.Progress.GetValueOrDefault(step.Id) == step.Amount)) &&
+                    result.Messages.Count > asked.Messages.Count, $"{stepQuest.Id}: reading {sentence.Id} does not move the story ({asked.Description})");
+            }
+        Expect(waits > 40 && noSentence == 4, $"steps of the phone: {waits}, {noSentence} without sentence");
+
         // Every chat that something brings has its contact.
         foreach (string id in data.World.QuestChats.Values.SelectMany(q => q.OnFinish.Append(q.Offer).Append(q.OnAccept)).OfType<string>()
             .Concat(data.Likeability.Roles.Values.SelectMany(r => r.Chats.Select(c => c.ChatItemId))))

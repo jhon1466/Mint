@@ -253,6 +253,15 @@ public sealed partial class WorldServer
             Expect(await Call(4, VisionSystem.ExitGameplayFn, w => w.Int32(1).Name("Anomaly_Door")) >= 1 && session.VisionGameplay is null, "gameplay Anomaly_Door left");
             Expect(await Call(4, VisionSystem.EntryGameplayFn, w => w.Name("NotAGameplay")) == 0 && session.VisionGameplay is null, "unknown gameplay refused");
 
+            // E-77: an object without a system of its own only gets "finished" when a step of the story asks to interact with it.
+            const string Lift = "BP_ElevatorController_TrinityOut_C_UAID_C87F54D06F732C0002_1";
+            var idle = Player();
+            Expect(await Call(3, ExplorationSystem.InteractFn, At(Lift)) == 1, "lift without a step: only confirmed");
+            options.Database.Update("check", p => p with { Quests = [new PlayerQuest("q112004", [], 0)] });
+            Expect(await Call(3, ExplorationSystem.InteractFn, At(Lift)) >= 2 && received.Select(ReadControllerCall).Select(c => c.Split(' ')[0]).Where(c => c is "135" or "128").SequenceEqual(["135", "128"]), "lift of q112004 finished");
+            Expect(await Call(3, ExplorationSystem.InteractFn, At("BP_Other_C_UAID_1")) == 1, "another object during q112004: only confirmed");
+            options.Database.Update("check", _ => idle);
+
             // The red door exactly as the user lived it: it was completed without the system and its actor is used once.
             const string Door = "BP_AnomalyDoor_PKMInteract_C_UAID_C87F54D06F732C0002_1339332012";
             var before = Player();

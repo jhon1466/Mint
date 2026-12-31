@@ -1,12 +1,15 @@
 import { For, Show, createEffect, createMemo, createSignal, on } from 'solid-js';
 import { Check, Package, Search, Trash2, Users, X } from 'lucide-solid';
-import { gm, type Account, type Batch, type Catalog, type Notify } from '../api';
+import { gm, type Account, type Batch, type Catalog, type Mission, type Notify } from '../api';
 import { CATEGORIES, categoryLabel, displayName, formatNumber, itemCategory, metaIcon, metaQuality, metaType, qualityLabel, qualityRank, type CategoryId, type GameMeta, type Quality } from '../game';
-import { t } from '../i18n';
+import { t, type MessageKey } from '../i18n';
+import { elementIcon, elementOf, useGear } from '../gear';
+import CharacterCard, { MissingCard, type Character } from './CharacterCard';
+import { guideOf } from '../planner';
+import CharacterSheet from './CharacterSheet';
 import Media from './Media';
 
-type Section = 'characters' | 'items' | 'forks' | 'quests';
-type Character = Account['characters'][number];
+type Section = 'characters' | 'items' | 'quests';
 type Fork = Account['forks'][number];
 
 type Props = {
@@ -21,59 +24,6 @@ type Props = {
 
 const ITEM_PAGE = 120;
 
-function CharacterCard(props: {
-  c: Character; meta?: GameMeta; busy: boolean; maxLevel: number; maxBreakthrough: number; maxAwaken: number;
-  applyLevel: (id: string, level: number) => Promise<boolean>;
-  applyBreakthrough: (id: string, breakthrough: number) => Promise<boolean>;
-  applyAwaken: (id: string, awaken: number) => Promise<boolean>;
-}) {
-  // What is being typed stays until it is applied; without it the field shows the saved value.
-  const field = (saved: () => number, min: number, max: () => number, apply: (id: string, value: number) => Promise<boolean>) => {
-    const [typed, setTyped] = createSignal<string>();
-    const text = () => typed() ?? String(saved());
-    const ready = () => {
-      const value = Number(text());
-      return text().trim() !== '' && Number.isInteger(value) && value >= min && value <= max() && value !== saved();
-    };
-    const submit = async (e: Event) => {
-      e.preventDefault();
-      if (ready() && await apply(props.c.id, Number(text()))) setTyped(undefined);
-    };
-    return { text, setTyped, ready, submit };
-  };
-  const level = field(() => props.c.level, 1, () => props.maxLevel, (id, value) => props.applyLevel(id, value));
-  const breakthrough = field(() => props.c.breakthrough, 0, () => props.maxBreakthrough, (id, value) => props.applyBreakthrough(id, value));
-  const awaken = field(() => props.c.awaken, 0, () => props.maxAwaken, (id, value) => props.applyAwaken(id, value));
-  return (
-    <article class="character-card" data-quality={metaQuality(props.meta, 'characters', props.c.id)}>
-      <div class="character-art"><Media src={metaIcon(props.meta, 'characters', props.c.id)} alt={displayName(props.c)} fallback={displayName(props.c).slice(0, 1)} /></div>
-      <div class="character-info">
-        <div class="character-name">{displayName(props.c)}</div>
-        <div class="character-id">{props.c.id}</div>
-        <div class="character-tags">
-          <span>{t('acc.breakthrough')} {props.c.breakthrough}/{props.maxBreakthrough}</span>
-          <span>{t('acc.awaken')} {props.c.awaken}/{props.maxAwaken}</span>
-        </div>
-        <form class="level-form" onSubmit={(e) => void level.submit(e)}>
-          <label class="sr-only" for={`level-${props.c.id}`}>{t('acc.level')} {displayName(props.c)}</label>
-          <input id={`level-${props.c.id}`} class="input-field compact level-input" type="number" min="1" max={props.maxLevel} value={level.text()} onInput={(e) => level.setTyped(e.currentTarget.value)} />
-          <button class="quiet-button compact" disabled={props.busy || !level.ready()}>{t('acc.level')}</button>
-        </form>
-        <form class="level-form" onSubmit={(e) => void breakthrough.submit(e)}>
-          <label class="sr-only" for={`breakthrough-${props.c.id}`}>{t('acc.breakthrough')} {displayName(props.c)}</label>
-          <input id={`breakthrough-${props.c.id}`} class="input-field compact level-input" type="number" min="0" max={props.maxBreakthrough} value={breakthrough.text()} onInput={(e) => breakthrough.setTyped(e.currentTarget.value)} />
-          <button class="quiet-button compact" disabled={props.busy || !breakthrough.ready()}>{t('acc.breakthrough')}</button>
-        </form>
-        <form class="level-form" onSubmit={(e) => void awaken.submit(e)}>
-          <label class="sr-only" for={`awaken-${props.c.id}`}>{t('acc.awaken')} {displayName(props.c)}</label>
-          <input id={`awaken-${props.c.id}`} class="input-field compact level-input" type="number" min="0" max={props.maxAwaken} value={awaken.text()} onInput={(e) => awaken.setTyped(e.currentTarget.value)} />
-          <button class="quiet-button compact" disabled={props.busy || !awaken.ready()}>{t('acc.awaken')}</button>
-        </form>
-      </div>
-    </article>
-  );
-}
-
 export default function AccountPanel(props: Props) {
   const [section, setSection] = createSignal<Section>('characters');
   const [query, setQuery] = createSignal('');
@@ -85,7 +35,7 @@ export default function AccountPanel(props: Props) {
   const [confirmAllQuests, setConfirmAllQuests] = createSignal(false);
   const [allLevel, setAllLevel] = createSignal('');
   const a = () => props.account;
-  const uid = () => a().summary.uid;
+  const uid = createMemo(() => a().summary.uid); // a memo: a reload of the same account is not another account
   const maxRoleLevel = () => props.catalog?.maxRoleLevel ?? 60;
   const maxCharacterLevel = () => props.meta?.maxCharacterLevel ?? 80;
   const needle = () => query().trim().toLowerCase();
@@ -113,10 +63,6 @@ export default function AccountPanel(props: Props) {
     await props.reload();
   });
 
-  const applyCharacter = (id: string, level: number) => run(() => props.order('character-level', { id, level }));
-  const applyBreakthrough = (id: string, breakthrough: number) => run(() => props.order('character-breakthrough', { id, breakthrough }));
-  const applyAwaken = (id: string, awaken: number) => run(() => props.order('character-awaken', { id, awaken }));
-
   const applyAllLevels = () => run(async () => {
     const target = Number(allLevel());
     if (!Number.isInteger(target) || target < 1 || target > maxCharacterLevel()) {
@@ -131,6 +77,11 @@ export default function AccountPanel(props: Props) {
     await props.batch(operations);
   });
 
+  const missions = createMemo(() => (props.catalog?.missions ?? []).map((m) => ({ ...m, state: a().missions?.[m.id] ?? 'none' })));
+  const missionsDone = () => missions().filter((m) => m.state === 'done').length;
+  const [missionFilter, setMissionFilter] = createSignal('story');
+  const inFilter = (m: { kind: string; state: string }, filter: string) => filter === 'done' || filter === 'doing' ? m.state === filter : m.kind === filter;
+  const playable = (m: Mission) => (m.played ? 'played' : m.doubts.length || !m.reachable ? 'doubt' : 'untested');
   const finishAllQuests = () => run(async () => {
     const operations = a().quests.map((q) => ({ operation: 'finish-quest', body: { id: q.id } }));
     if (!operations.length) return;
@@ -138,15 +89,44 @@ export default function AccountPanel(props: Props) {
     setConfirmAllQuests(false);
   });
 
+  const gear = useGear();
+  const [owned, setOwned] = createSignal<'owned' | 'all' | 'missing'>('owned');
+  const [element, setElement] = createSignal('');
+  const [opened, setOpened] = createSignal<string>();
+  createEffect(on(uid, () => setOpened(undefined), { defer: true }));
+  const limits = (id: string) => {
+    const info = props.catalog?.characters.find((c) => c.id === id);
+    return { breakthrough: info?.maxBreakthrough ?? 6, awaken: info?.maxAwaken ?? 6 };
+  };
+  const forkOf = (id: string) => a().forks.find((f) => f.owner === id);
+  // The other protagonist cannot be given: the account chose its own.
+  const missing = createMemo(() => (props.catalog?.characters ?? []).filter((c) => !c.protagonist && !a().characters.some((o) => o.id === c.id)));
+  const missingRows = createMemo(() => {
+    const filter = needle();
+    if (owned() === 'owned') return [];
+    return missing()
+      .filter((c) => !element() || elementOf(c.id) === element())
+      .filter((c) => !filter || `${displayName(c)} ${c.id}`.toLowerCase().includes(filter));
+  });
+  const shown = () => characterRows().length + missingRows().length;
+
   const characterRows = createMemo(() => {
     const filter = needle();
+    if (owned() === 'missing') return [];
     return a().characters
+      .filter((c) => !element() || elementOf(c.id) === element())
       .filter((c) => !filter || `${displayName(c)} ${c.id}`.toLowerCase().includes(filter))
       .sort((x, y) => y.level - x.level || displayName(x).localeCompare(displayName(y)));
   });
 
   // Cards go by id: a reload of the account updates them instead of drawing new ones, which would drop what is being typed.
   const characterIds = createMemo(() => characterRows().map((c) => `${uid()}/${c.id}`)); // another account has its own cards
+  const openedCharacter = () => a().characters.find((c) => c.id === opened());
+  const move = (step: number) => {
+    const rows = characterRows().length ? characterRows() : a().characters;
+    const at = rows.findIndex((c) => c.id === opened());
+    setOpened(rows[(Math.max(at, 0) + step + rows.length) % rows.length].id);
+  };
   const characterById = createMemo(() => new Map(a().characters.map((c) => [`${uid()}/${c.id}`, c])));
 
   const catalogById = createMemo(() => new Map((props.catalog?.items ?? []).map((item) => [item.id, item])));
@@ -207,7 +187,7 @@ export default function AccountPanel(props: Props) {
           <div class="banner-stat"><span>{t('acc.characters')}</span><b>{a().characters.length}</b></div>
           <div class="banner-stat"><span>{t('acc.vehicles')}</span><b>{a().vehicles.length}</b></div>
           <div class="banner-stat"><span>{t('acc.fashions')}</span><b>{a().fashions.length}</b></div>
-          <div class="banner-stat"><span>{t('acc.quests')}</span><b>{a().completedQuests}</b></div>
+          <Show when={missions().length}><div class="banner-stat"><span>{t('acc.quests')}</span><b>{missionsDone()}<small> / {missions().length}</small></b></div></Show>
           <div class="banner-stat"><span>{t('acc.teleports')}</span><b>{a().teleports}<small> / {props.catalog?.teleports ?? '—'}</small></b></div>
           <div class="banner-progress"><div class="progress-track"><div class="progress-fill" style={{ width: `${Math.min(100, (a().summary.level / maxRoleLevel()) * 100)}%` }} /></div></div>
         </div>
@@ -216,11 +196,15 @@ export default function AccountPanel(props: Props) {
       <div class="section-tabs" role="tablist" aria-label={t('acc.contentAria')}>
         <button class={`section-tab ${section() === 'characters' ? 'is-active' : ''}`} role="tab" aria-selected={section() === 'characters'} onClick={() => setSection('characters')}>{t('acc.characters')} <span>{a().characters.length}</span></button>
         <button class={`section-tab ${section() === 'items' ? 'is-active' : ''}`} role="tab" aria-selected={section() === 'items'} onClick={() => setSection('items')}>{t('acc.items')} <span>{a().items.length}</span></button>
-        <button class={`section-tab ${section() === 'forks' ? 'is-active' : ''}`} role="tab" aria-selected={section() === 'forks'} onClick={() => setSection('forks')}>{t('acc.forks')} <span>{a().forks.length}</span></button>
         <button class={`section-tab ${section() === 'quests' ? 'is-active' : ''}`} role="tab" aria-selected={section() === 'quests'} onClick={() => setSection('quests')}>{t('acc.quests')} <span>{a().quests.length}</span></button>
       </div>
 
-      <Show when={section() === 'characters'}>
+      <Show when={section() === 'characters' && openedCharacter()?.id} keyed>{(id) => {
+        const c = createMemo<Character>((last) => a().characters.find((x) => x.id === id) ?? last!);
+        return <CharacterSheet c={c()} fork={forkOf(id)} weapons={a().forks} guide={guideOf(props.catalog, id)} nameOf={(who) => displayName(a().characters.find((x) => x.id === who) ?? { id: who, name: who })} meta={props.meta} busy={busy()} maxLevel={maxCharacterLevel()} maxBreakthrough={limits(id).breakthrough} maxAwaken={limits(id).awaken}
+          order={(operation, body) => run(() => props.order(operation, body))} back={() => setOpened(undefined)} move={move} />;
+      }}</Show>
+      <Show when={section() === 'characters' && !openedCharacter()}>
         <section class="surface-card content-card">
           <div class="content-heading">
             <div><h3>{t('acc.characters')}</h3><p>{t('acc.charsDesc', { n: a().characters.length })}</p></div>
@@ -231,16 +215,23 @@ export default function AccountPanel(props: Props) {
           </div>
           <div class="toolbar">
             <label class="search-box"><Search size={15} /><input placeholder={t('acc.searchChar')} value={query()} onInput={(e) => setQuery(e.currentTarget.value)} /><Show when={query()}><button type="button" onClick={() => setQuery('')} aria-label={t('acc.clearSearch')}><X size={14} /></button></Show></label>
-            <span class="result-count">{t('dash.ofTotal', { a: characterRows().length, b: a().characters.length })}</span>
+            <span class="result-count">{t('dash.ofTotal', { a: shown(), b: owned() === 'owned' ? a().characters.length : owned() === 'missing' ? missing().length : a().characters.length + missing().length })}</span>
           </div>
-          <Show when={characterRows().length} fallback={<div class="inline-empty"><Users size={20} />{t('acc.noChars')}</div>}>
-            <div class="character-grid">
+          <div class="chip-row char-filters">
+            <div class="segmented"><For each={['owned', 'all', 'missing'] as const}>{(o) => (
+              <button classList={{ 'is-active': owned() === o }} aria-pressed={owned() === o} onClick={() => setOwned(o)}>{t(`sheet.filter.${o}` as MessageKey)}</button>
+            )}</For></div>
+            <For each={gear().elements}>{(e) => (
+              <button class="element-chip" classList={{ 'is-active': element() === e.id }} aria-pressed={element() === e.id} onClick={() => setElement(element() === e.id ? '' : e.id)}><img src={elementIcon(e.id)} alt="" />{t(`element.${e.id}` as MessageKey)}</button>
+            )}</For>
+          </div>
+          <Show when={shown()} fallback={<div class="inline-empty"><Users size={20} />{t('acc.noChars')}</div>}>
+            <div class="char-grid">
               <For each={characterIds()}>{(key) => {
                 const c = createMemo<Character>((last) => characterById().get(key) ?? last!); // the card may outlive its character for an instant
-                const info = () => props.catalog?.characters.find((x) => x.id === c().id);
-                return <CharacterCard c={c()} meta={props.meta} busy={busy()} maxLevel={maxCharacterLevel()} maxBreakthrough={info()?.maxBreakthrough ?? 6} maxAwaken={info()?.maxAwaken ?? 6}
-                  applyLevel={applyCharacter} applyBreakthrough={applyBreakthrough} applyAwaken={applyAwaken} />;
+                return <CharacterCard c={c()} meta={props.meta} fork={forkOf(c().id)} maxAwaken={limits(c().id).awaken} open={() => setOpened(c().id)} />;
               }}</For>
+              <For each={missingRows()}>{(c) => <MissingCard c={c} meta={props.meta} busy={busy()} give={() => void run(() => props.order('characters', { id: c.id }))} />}</For>
             </div>
           </Show>
         </section>
@@ -279,28 +270,6 @@ export default function AccountPanel(props: Props) {
         </section>
       </Show>
 
-      <Show when={section() === 'forks'}>
-        <section class="surface-card content-card">
-          <div class="content-heading">
-            <div><h3>{t('acc.forks')}</h3><p>{t('acc.forksDesc')}</p></div>
-            <span class="result-count">{t('dash.ofTotal', { a: forkRows().length, b: a().forks.length })}</span>
-          </div>
-          <div class="toolbar">
-            <label class="search-box"><Search size={15} /><input placeholder={t('acc.searchFork')} value={query()} onInput={(e) => setQuery(e.currentTarget.value)} /><Show when={query()}><button type="button" onClick={() => setQuery('')} aria-label={t('acc.clearSearch')}><X size={14} /></button></Show></label>
-          </div>
-          <Show when={forkRows().length} fallback={<div class="inline-empty">{t('acc.noForks')}</div>}>
-            <div class="fork-grid">
-              <For each={forkRows()}>{(fork) => (
-                <article class="fork-card" data-quality={metaQuality(props.meta, 'forks', fork.id)}>
-                  <div class="fork-art"><Media src={metaIcon(props.meta, 'forks', fork.id)} alt={displayName(fork)} fallback={displayName(fork).slice(0, 1)} /></div>
-                  <div class="fork-info"><b>{displayName(fork)}</b><small>{fork.id} · {t('acc.levelShort', { n: fork.level })}</small><span>{ownerName(fork)}</span></div>
-                </article>
-              )}</For>
-            </div>
-          </Show>
-        </section>
-      </Show>
-
       <Show when={section() === 'quests'}>
         <section class="surface-card content-card">
           <div class="content-heading">
@@ -316,11 +285,31 @@ export default function AccountPanel(props: Props) {
           <Show when={a().quests.length} fallback={<div class="inline-empty"><Check size={20} />{t('acc.noQuests')}</div>}>
             <div class="quest-list">
               <For each={a().quests}>{(quest) => (
-                <div class="quest-row"><span class="quest-id">{quest.id}</span><Show when={quest.tracked}><span class="tracked-badge">{t('acc.tracked')}</span></Show><button class="quiet-button compact" disabled={busy()} onClick={() => void run(() => props.order('finish-quest', { id: quest.id }))}>{t('acc.complete')}</button></div>
+                <div class="quest-row"><span class="quest-id">{quest.name ? `${quest.name} · ${quest.id}` : quest.id}</span><Show when={quest.tracked}><span class="tracked-badge">{t('acc.tracked')}</span></Show><button class="quiet-button compact" disabled={busy()} onClick={() => void run(() => props.order('finish-quest', { id: quest.id }))}>{t('acc.complete')}</button></div>
               )}</For>
             </div>
           </Show>
         </section>
+        <Show when={missions().length}>
+          <section class="surface-card content-card">
+            <div class="content-heading"><div><h3>{t('mis.title', { n: missionsDone(), total: missions().length })}</h3>
+              <p>{t('mis.summary', { played: missions().filter((m) => playable(m) === 'played').length, untested: missions().filter((m) => playable(m) === 'untested').length, doubt: missions().filter((m) => playable(m) === 'doubt').length })}</p></div></div>
+            <div class="mission-filters">
+              <For each={['story', 'side', 'character', 'moment', 'other', 'doing', 'done']}>{(f) => (
+                <button class={`log-tab ${missionFilter() === f ? 'is-active' : ''}`} aria-pressed={missionFilter() === f} onClick={() => setMissionFilter(f)}>{t(`mis.${f}` as MessageKey)} {missions().filter((m) => inFilter(m, f)).length}</button>
+              )}</For>
+            </div>
+            <div class="quest-list mission-list">
+              <For each={missions().filter((m) => inFilter(m, missionFilter()))}>{(m) => (
+                <div class="quest-row">
+                  <span class="mission-name">{m.name}<small>{m.id}</small></span>
+                  <span class={`mission-tag is-${playable(m)}`} title={m.doubts.map((d) => t(`mis.why.${d}` as MessageKey)).join(', ')}>{t(`mis.${playable(m)}`)}</span>
+                  <span class={`mission-state is-${m.state}`}>{t(`mis.state.${m.state}` as MessageKey)}</span>
+                </div>
+              )}</For>
+            </div>
+          </section>
+        </Show>
       </Show>
     </div>
   );

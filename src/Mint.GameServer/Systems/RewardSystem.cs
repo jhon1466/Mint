@@ -142,6 +142,6 @@ internal static class RewardSystem
             exp -= row.UpgradeExp;
             level++;
         }
-        return player with { RoleLevel = level, RoleExp = data.RoleLevels.ContainsKey(level + 1) ? exp : 0 };
+        return AppraisalSystem.Reached(data, player, player with { RoleLevel = level, RoleExp = data.RoleLevels.ContainsKey(level + 1) ? exp : 0 });
     }
 }

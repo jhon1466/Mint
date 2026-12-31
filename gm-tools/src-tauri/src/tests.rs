@@ -218,3 +218,41 @@ async fn install_update_and_run_the_real_server() {
     assert!(ports.busy().is_empty());
     fs::remove_dir_all(home.root.parent().unwrap()).unwrap();
 }
+
+/// The program, the server and the screens must know the same operations: one missing here is refused before reaching Mint.
+#[test]
+fn every_operation_of_the_server_and_the_screens_is_allowed() {
+    let tools = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+    let api = std::fs::read_to_string(tools.join("../src/Mint.GameServer/Gm/GmApi.cs")).unwrap();
+    let quoted = |text: &str, mark: char| text.split(mark).next().filter(|x| !x.is_empty() && x.chars().all(|c| c.is_ascii_lowercase() || c == '-')).map(String::from);
+    let mut server: Vec<String> = api.lines().map(str::trim).filter_map(|line| {
+        let name = line.strip_prefix("case \"").or_else(|| line.strip_prefix('"')).and_then(|x| quoted(x, '"'))?;
+        let rest = line.split_once(&format!("\"{name}\"")).unwrap().1.trim_start();
+        (rest.starts_with("=>") || rest.starts_with(':')).then_some(name)
+    }).collect();
+    server.sort();
+    server.dedup();
+    let mut known: Vec<String> = OPERATIONS.iter().map(|x| x.to_string()).collect();
+    known.sort();
+    assert!(server.len() > 20, "the operations of the server were not found");
+    assert_eq!(known, server);
+
+    let mut used = 0;
+    for file in std::fs::read_dir(tools.join("src/components")).unwrap() {
+        let path = file.unwrap().path();
+        let text = std::fs::read_to_string(&path).unwrap();
+        for mark in ["order('", "operation: '", "? 'equip-", ": 'equip-", "? 'fork-", ": 'module-"] {
+            for piece in text.split(mark).skip(1) {
+                let start = if mark.starts_with(['?', ':']) { &mark[3..] } else { "" };
+                let Some(name) = quoted(piece, '\'') else { continue };
+                used += 1;
+                assert!(allowed("POST", &format!("accounts/1/{start}{name}")), "{}: {start}{name}", path.display());
+            }
+        }
+    }
+    assert!(used > 20, "the operations of the screens were not found");
+    assert!(allowed("GET", "accounts/1/needs?ids=1019%2C1075&level=80&ability=10&fork=80&module=20&extras=false"));
+    for path in ["accounts/1/needs/x", "accounts/1/needs?ids=../x", "accounts/1/other?ids=1", "status?x=1", "accounts/?ids=1"] {
+        assert!(!allowed("GET", path), "{path}");
+    }
+}

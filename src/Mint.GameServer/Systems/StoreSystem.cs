@@ -595,7 +595,7 @@ internal static class StoreSystem
         var rewards = new List<RewardSystem.Reward>();
         foreach (string drop in drops)
         {
-            if (RewardSystem.Resolve(data, drop, player.RoleLevel, data.WorldLevel(player.RoleLevel), random) is not { Count: > 0 } content) return Outcome.Refuse($"unknown content {drop}");
+            if (RewardSystem.Resolve(data, drop, player.RoleLevel, AppraisalSystem.Current(data, player), random) is not { Count: > 0 } content) return Outcome.Refuse($"unknown content {drop}");
             rewards.AddRange(content);
         }
         rewards = [.. rewards.GroupBy(r => r.ItemId, StringComparer.OrdinalIgnoreCase).Select(g => new RewardSystem.Reward(g.Key, g.Sum(r => r.Amount)))];

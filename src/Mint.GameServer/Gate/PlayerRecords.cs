@@ -28,7 +28,7 @@ public static class PlayerRecords
     /// <summary>Properties of the player, in the order of the official login; 0x661 changes them while playing.</summary>
     public static IReadOnlyList<(string Name, RecordValue Value)> Properties(PlayerProfile player, GameDataManager? data) =>
     [
-        ("WorldLevel", player.Sandbox ? 5 : data?.WorldLevel(player.RoleLevel) ?? 0),
+        ("WorldLevel", data is null ? player.Sandbox ? 5 : 0 : AppraisalSystem.Current(data, player)),
         ("StoreManagerLevelExp", StoreSystem.Of(player).Exp),
         ("StoreWeathervaneID", RecordValue.Wide(StoreSystem.Of(player).Vane)),
         ("DrumPlayTotalNoteNum", 0),
@@ -86,7 +86,7 @@ public static class PlayerRecords
         "SimpleQuestRecord" when data is not null => GuideTasks.Progress(player, data)
             .Select(t => new RecordValue[] { RecordValue.Wide(t.Task.Id), t.Done, t.Task.Amount, EventSystem.IsSubmitted(player, t.Task.Id) ? 3 : t.Done >= t.Task.Amount ? 2 : 1, 1, 0 })
             .Concat(DailySystem.Rows(player, data, DateTimeOffset.UtcNow).Select(t => new RecordValue[] { RecordValue.Wide(t.Id), t.Done, t.Amount, t.State, t.Type, t.Refresh }))
-            .Concat(player.Sandbox ? [] : PassSystem.Rows(data, player, DateTimeOffset.UtcNow).Concat(EventSystem.Rows(data, player)).Concat(TycoonSystem.Rows(data, player)).Concat(AbyssSystem.Rows(data, player))
+            .Concat(player.Sandbox ? [] : PassSystem.Rows(data, player, DateTimeOffset.UtcNow).Concat(EventSystem.Rows(data, player)).Concat(TycoonSystem.Rows(data, player)).Concat(AbyssSystem.Rows(data, player)).Concat(PukalandSystem.Rows(data, player))
                 .Select(t => new RecordValue[] { RecordValue.Wide(t.Id), (int)t.Done, (int)t.Amount, t.State, t.Type, t.Refresh })).ToList(),
         MapMarkSystem.MarksTable or MapMarkSystem.FiltersTable or MapMarkSystem.SearchTable => MapMarkSystem.Rows(table, player),
         "RedPointServerRec1" when data is not null => RedPointSystem.Rows(data, player, DateTimeOffset.UtcNow),

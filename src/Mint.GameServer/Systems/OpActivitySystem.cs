@@ -48,9 +48,10 @@ internal static class OpActivitySystem
         return read;
     }
 
-    /// <summary>What the account is offered: nothing while the menu is locked.</summary>
+    /// <summary>What the account is offered. The official server tells every event to an account of level 1, in its first login: the menu of
+    /// events opens later (level 8), but the limited boards of the lottery come from here and the lottery opens before (E-90).</summary>
     public static IReadOnlyList<Event> Offered(GameDataManager data, PlayerProfile player, DateTimeOffset now) =>
-        !player.Sandbox && EventSystem.Unlocked(data, player, "Activity") ? Current(data, player, now) : [];
+        !player.Sandbox ? Current(data, player, now) : [];
 
     static IReadOnlyList<Event> All(GameDataManager data, PlayerProfile player, DateTimeOffset now)
     {
@@ -165,15 +166,14 @@ internal static class OpActivitySystem
 
     internal static StateRpc Save(int id, byte[] save) => Message(SaveMessage, [Wrapper.Int32(id), new Wrapper(36, save, "uint8")]);
 
-    /// <summary>The events when the account enters, five in each message as the official server; none while the menu is locked.</summary>
+    /// <summary>The events when the account enters, five in each message as the official server.</summary>
     public static IReadOnlyList<Outgoing> Login(GameDataManager data, PlayerProfile player, DateTimeOffset now) =>
         [.. Offered(data, player, now).Chunk(5).Select(e => Add(e))];
 
-    /// <summary>What a change adds: the events when their menu opens, or the progress of a board that was rolled.</summary>
+    /// <summary>What a change adds: the progress of a board that was rolled.</summary>
     public static void Follow(GameDataManager data, PlayerProfile before, PlayerProfile after, List<Outgoing> messages, DateTimeOffset now)
     {
-        if (!EventSystem.Unlocked(data, after, "Activity")) return;
-        if (!EventSystem.Unlocked(data, before, "Activity")) { messages.AddRange(Login(data, after, now)); return; }
+        if (after.Sandbox) return;
         if (ReferenceEquals(before.Gacha, after.Gacha) && ReferenceEquals(before.Events?.NetFishing, after.Events?.NetFishing) && ReferenceEquals(before.Events?.Teach, after.Events?.Teach)) return;
         var old = Current(data, before, now).ToDictionary(e => e.Id, e => e.Save);
         messages.AddRange(Current(data, after, now).Where(e => !old.TryGetValue(e.Id, out var was) || !e.Save.AsSpan().SequenceEqual(was)).Select(e => Save(e.Id, e.Save)));

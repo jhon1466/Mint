@@ -1,0 +1,2128 @@
+[
+  {
+    "Type": "DataTable",
+    "Name": "DT_PukalandPunchConfig",
+    "Flags": "RF_Public | RF_Standalone | RF_Transactional | RF_WasLoaded | RF_LoadCompleted",
+    "Class": "UScriptClass'DataTable'",
+    "Package": "/Game/Blueprints/GameFeatures/Pukaland/DT_PukalandPunchConfig",
+    "Properties": {
+      "RowStruct": {
+        "ObjectName": "Class'HTPukalandPunchConfig'",
+        "ObjectPath": "/Script/HTGame"
+      }
+    },
+    "Rows": {
+      "MineCart_FirstClear": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::MineRollerCoaster",
+        "SourceID": "MineRollerCoaster_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": true,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::C",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::AtLeast"
+        },
+        "Comment": "矿车：任意难度首通"
+      },
+      "MineCart_ClearGradeS": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::MineRollerCoaster",
+        "SourceID": "MineRollerCoaster_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::S",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "矿车：S 评级通关"
+      },
+      "MineCart_ClearGradeA": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::MineRollerCoaster",
+        "SourceID": "MineRollerCoaster_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::A",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "矿车：A 评级通关"
+      },
+      "MineCart_ClearGradeB": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::MineRollerCoaster",
+        "SourceID": "MineRollerCoaster_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::B",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "矿车：B 评级通关"
+      },
+      "MineCart_ClearGradeC": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::MineRollerCoaster",
+        "SourceID": "MineRollerCoaster_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::C",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "矿车：C 评级通关"
+      },
+      "MineCart_AvoidAllChocolate": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::MineRollerCoaster",
+        "SourceID": "MineRollerCoaster_01",
+        "Parameters": {
+          "EventId": "MineCart.Chocolate.Hit",
+          "RequiredContextTags": [],
+          "Scope": "EHTPukalandPunchProgressScope::SingleSession",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Settlement",
+          "CompareOp": "EHTPukalandPunchCompareOp::Less",
+          "TargetCount": 3,
+          "WindowSeconds": 0.0,
+          "bAccumulateEventValue": false,
+          "bRequireCompleted": true
+        },
+        "Comment": "矿车：被巧克力糊脸少于3次 "
+      },
+      "MineCart_ShootDownAircraft": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::MineRollerCoaster",
+        "SourceID": "MineRollerCoaster_01",
+        "Parameters": {
+          "EventId": "MineCart.Aircraft.ShootDown",
+          "RequiredContextTags": [],
+          "Scope": "EHTPukalandPunchProgressScope::SingleSession",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "CompareOp": "EHTPukalandPunchCompareOp::GreaterOrEqual",
+          "TargetCount": 1,
+          "WindowSeconds": 0.0,
+          "bAccumulateEventValue": false,
+          "bRequireCompleted": false
+        },
+        "Comment": "矿车：击落一架飞机"
+      },
+      "MineCart_CompleteAerialStunt": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::MineRollerCoaster",
+        "SourceID": "MineRollerCoaster_01",
+        "Parameters": {
+          "EventId": "MineCart.AerialStunt.Complete",
+          "RequiredContextTags": [],
+          "Scope": "EHTPukalandPunchProgressScope::SingleSession",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "CompareOp": "EHTPukalandPunchCompareOp::GreaterOrEqual",
+          "TargetCount": 1,
+          "WindowSeconds": 0.0,
+          "bAccumulateEventValue": false,
+          "bRequireCompleted": false
+        },
+        "Comment": "矿车：完成一次空中杂技"
+      },
+      "MineCart_DetectAllMechanismGates": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::MineRollerCoaster",
+        "SourceID": "MineRollerCoaster_01",
+        "Parameters": {
+          "EventId": "MineCart.MechanismGate.Detect",
+          "RequiredContextTags": [],
+          "Scope": "EHTPukalandPunchProgressScope::SingleSession",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Settlement",
+          "CompareOp": "EHTPukalandPunchCompareOp::GreaterOrEqual",
+          "TargetCount": 4,
+          "WindowSeconds": 0.0,
+          "bAccumulateEventValue": false,
+          "bRequireCompleted": true
+        },
+        "Comment": "矿车：成功越过闸门4次"
+      },
+      "MineCart_AvoidAllObstacleCarts": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::MineRollerCoaster",
+        "SourceID": "MineRollerCoaster_01",
+        "Parameters": {
+          "EventId": "None",
+          "RequiredContextTags": [],
+          "Scope": "EHTPukalandPunchProgressScope::SingleSession",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "CompareOp": "EHTPukalandPunchCompareOp::Less",
+          "TargetCount": 10,
+          "WindowSeconds": 0.0,
+          "bAccumulateEventValue": false,
+          "bRequireCompleted": false
+        },
+        "Comment": "矿车：被矿车和滚滚糖撞击少于10次"
+      },
+      "MineCart_CollectAllRollingCoins": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::MineRollerCoaster",
+        "SourceID": "MineRollerCoaster_01",
+        "Parameters": {
+          "EventId": "MineCart.RollingCoin.Collect",
+          "RequiredContextTags": [],
+          "Scope": "EHTPukalandPunchProgressScope::SingleSession",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Settlement",
+          "CompareOp": "EHTPukalandPunchCompareOp::GreaterOrEqual",
+          "TargetCount": 10,
+          "WindowSeconds": 0.0,
+          "bAccumulateEventValue": false,
+          "bRequireCompleted": true
+        },
+        "Comment": "矿车：吃到至少10个滚动金币"
+      },
+      "MineCart_OvercomeAllPowerFailures": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::MineRollerCoaster",
+        "SourceID": "MineRollerCoaster_01",
+        "Parameters": {
+          "CompleteEventId": "MineCart.PowerFailure.Overcome",
+          "RequiredContextTags": [],
+          "RequiredCount": 2,
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Settlement",
+          "bRequireCompleted": true
+        },
+        "Comment": "矿车：克服本局所有动力故障"
+      },
+      "MineCart_ClearWithFewerFalls": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::MineRollerCoaster",
+        "SourceID": "MineRollerCoaster_01",
+        "Parameters": {
+          "EventId": "MineCart.Fall",
+          "RequiredContextTags": [],
+          "Scope": "EHTPukalandPunchProgressScope::SingleSession",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Settlement",
+          "CompareOp": "EHTPukalandPunchCompareOp::Less",
+          "TargetCount": 5,
+          "WindowSeconds": 0.0,
+          "bAccumulateEventValue": false,
+          "bRequireCompleted": true
+        },
+        "Comment": "矿车：坠落少于5次完成游戏"
+      },
+      "HauntedHouse_ClearWithNoScared": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::HauntedHouse",
+        "SourceID": "HauntedHouse_01",
+        "Parameters": {
+          "ForbiddenEventId": "HauntedHouse.Scared",
+          "RequiredContextTags": [],
+          "bRequireCompleted": true
+        },
+        "Comment": "鬼屋：没有受到鬼魂惊吓通关"
+      },
+      "HauntedHouse_ClearWithNoUseSpray": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::HauntedHouse",
+        "SourceID": "HauntedHouse_01",
+        "Parameters": {
+          "ForbiddenEventId": "HauntedHouse.Item.Use",
+          "RequiredContextTags": [
+            "HauntedHouse_spray"
+          ],
+          "bRequireCompleted": true
+        },
+        "Comment": "鬼屋：全程不使用理智喷雾通关"
+      },
+      "HauntedHouse_ClearWithNoCollectBattery": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::HauntedHouse",
+        "SourceID": "HauntedHouse_01",
+        "Parameters": {
+          "EventId": "HauntedHouse.Item.Use",
+          "RequiredContextTags": [
+            "HauntedHouse_battery"
+          ],
+          "Scope": "EHTPukalandPunchProgressScope::SingleSession",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Settlement",
+          "CompareOp": "EHTPukalandPunchCompareOp::LessOrEqual",
+          "TargetCount": 30,
+          "WindowSeconds": 0.0,
+          "bAccumulateEventValue": false,
+          "bRequireCompleted": true
+        },
+        "Comment": "鬼屋：通关时更换电池的次数不超过20次"
+      },
+      "HauntedHouse_HitWeakness": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::HauntedHouse",
+        "SourceID": "HauntedHouse_01",
+        "Parameters": {
+          "EventId": "HauntedHouse.Flash.HitWeakness",
+          "RequiredContextTags": [],
+          "Scope": "EHTPukalandPunchProgressScope::SingleSession",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "CompareOp": "EHTPukalandPunchCompareOp::GreaterOrEqual",
+          "TargetCount": 2,
+          "WindowSeconds": 0.0,
+          "bAccumulateEventValue": false,
+          "bRequireCompleted": false
+        },
+        "Comment": "鬼屋：使用爆闪命中鬼魂弱点2次"
+      },
+      "HauntedHouse_FindPainting": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::HauntedHouse",
+        "SourceID": "HauntedHouse_01",
+        "Parameters": {
+          "EventId": "HauntedHouse.Item.Collect",
+          "RequiredContextTags": [
+            "HauntedHouse_Paintings"
+          ],
+          "Scope": "EHTPukalandPunchProgressScope::SingleSession",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "CompareOp": "EHTPukalandPunchCompareOp::GreaterOrEqual",
+          "TargetCount": 1,
+          "WindowSeconds": 0.0,
+          "bAccumulateEventValue": false,
+          "bRequireCompleted": false
+        },
+        "Comment": "鬼屋：找到收藏家的画作"
+      },
+      "HauntedHouse_ClearInXMin": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::HauntedHouse",
+        "SourceID": "HauntedHouse_01",
+        "Parameters": {
+          "EventId": "HauntedHouse.Clear.TimeSeconds",
+          "RequiredContextTags": [],
+          "Aggregation": "EHTPukalandPunchValueAggregation::Last",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Settlement",
+          "CompareOp": "EHTPukalandPunchCompareOp::LessOrEqual",
+          "TargetValue": 600.0,
+          "bRequireCompleted": true
+        },
+        "Comment": "鬼屋：5min内通关"
+      },
+      "HauntedHouse_ClearWithNoFlash": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::HauntedHouse",
+        "SourceID": "HauntedHouse_01",
+        "Parameters": {
+          "EventId": "HauntedHouse.Flash.Use",
+          "RequiredContextTags": [],
+          "Scope": "EHTPukalandPunchProgressScope::SingleSession",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Settlement",
+          "CompareOp": "EHTPukalandPunchCompareOp::LessOrEqual",
+          "TargetCount": 30,
+          "WindowSeconds": 0.0,
+          "bAccumulateEventValue": false,
+          "bRequireCompleted": true
+        },
+        "Comment": "鬼屋：通关时使用爆闪次数不超过20次"
+      },
+      "HauntedHouse_FlashXMonster": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::HauntedHouse",
+        "SourceID": "HauntedHouse_01",
+        "Parameters": {
+          "EventId": "HauntedHouse.Flash.StunGhosts",
+          "RequiredContextTags": [],
+          "Aggregation": "EHTPukalandPunchValueAggregation::Max",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "CompareOp": "EHTPukalandPunchCompareOp::GreaterOrEqual",
+          "TargetValue": 2.0,
+          "bRequireCompleted": false
+        },
+        "Comment": "鬼屋：使用爆闪同时眩晕3只鬼魂"
+      },
+      "HauntedHouse_AcrossFindXGingerbreadMan": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::HauntedHouse",
+        "SourceID": "HauntedHouse_01",
+        "Parameters": {
+          "EventId": "HauntedHouse.Item.Collect",
+          "RequiredContextTags": [
+            "HauntedHouse_GingerbreadMan"
+          ],
+          "Scope": "EHTPukalandPunchProgressScope::AcrossSessions",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "CompareOp": "EHTPukalandPunchCompareOp::GreaterOrEqual",
+          "TargetCount": 10,
+          "WindowSeconds": 0.0,
+          "bAccumulateEventValue": true,
+          "bRequireCompleted": false
+        },
+        "Comment": "鬼屋：累计找到10只姜饼人"
+      },
+      "HauntedHouse_FindSecretRoom": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::HauntedHouse",
+        "SourceID": "HauntedHouse_01",
+        "Parameters": {
+          "CompleteEventId": "HauntedHouse.Hidden.SecretRoom",
+          "RequiredContextTags": [],
+          "RequiredCount": 1,
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "bRequireCompleted": false
+        },
+        "Comment": "鬼屋：发现隐藏的密室"
+      },
+      "Punch_Pendulum_PerfectComboStreak": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::GiantPendulum",
+        "SourceID": "GiantPendulum_01",
+        "Parameters": {
+          "SuccessEventId": "GiantPendulum.Swing.Perfect",
+          "BreakEventId": "GiantPendulum.Swing.Imperfect",
+          "RequiredContextTags": [],
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "TargetStreak": 3,
+          "bRequireCompleted": false
+        },
+        "Comment": "大摆锤：连续3轮完美连击"
+      },
+      "Punch_Pendulum_TriggerUltimate": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::GiantPendulum",
+        "SourceID": "GiantPendulum_01",
+        "Parameters": {
+          "EventId": "GiantPendulum.UltimateSwing.Triggered",
+          "RequiredContextTags": [],
+          "Scope": "EHTPukalandPunchProgressScope::SingleSession",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "CompareOp": "EHTPukalandPunchCompareOp::GreaterOrEqual",
+          "TargetCount": 1,
+          "WindowSeconds": 0.0,
+          "bAccumulateEventValue": false,
+          "bRequireCompleted": false
+        },
+        "Comment": "大摆锤：触发终极摆荡"
+      },
+      "Punch_Pendulum_UltimateHitRate": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::GiantPendulum",
+        "SourceID": "GiantPendulum_01",
+        "Parameters": {
+          "NumeratorEventId": "GiantPendulum.Hit",
+          "DenominatorEventId": "GiantPendulum.Judge",
+          "RequiredContextTags": [
+            "UltimateSwing"
+          ],
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Settlement",
+          "CompareOp": "EHTPukalandPunchCompareOp::GreaterOrEqual",
+          "TargetRatio": 0.6,
+          "MinDenominator": 1,
+          "bRequireCompleted": false
+        },
+        "Comment": "大摆锤：终极摆荡中命中率高于60%"
+      },
+      "Punch_Pendulum_CrownStreak": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::GiantPendulum",
+        "SourceID": "GiantPendulum_01",
+        "Parameters": {
+          "SuccessEventId": "GiantPendulum.Crown.Awarded",
+          "BreakEventId": "GiantPendulum.Crown.Missed",
+          "RequiredContextTags": [],
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "TargetStreak": 3,
+          "bRequireCompleted": false
+        },
+        "Comment": "大摆锤：连续获得3次皇冠"
+      },
+      "Punch_Pendulum_FearLimit": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::GiantPendulum",
+        "SourceID": "GiantPendulum_01",
+        "Parameters": {
+          "EventId": "GiantPendulum.Fear",
+          "RequiredContextTags": [],
+          "Aggregation": "EHTPukalandPunchValueAggregation::Last",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Settlement",
+          "CompareOp": "EHTPukalandPunchCompareOp::Less",
+          "TargetValue": 30.0,
+          "bRequireCompleted": true
+        },
+        "Comment": "大摆锤：恐惧值低于30完成游戏"
+      },
+      "Punch_Pendulum_WholeHitRate": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::GiantPendulum",
+        "SourceID": "GiantPendulum_01",
+        "Parameters": {
+          "NumeratorEventId": "GiantPendulum.Hit",
+          "DenominatorEventId": "GiantPendulum.Judge",
+          "RequiredContextTags": [],
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Settlement",
+          "CompareOp": "EHTPukalandPunchCompareOp::GreaterOrEqual",
+          "TargetRatio": 0.7,
+          "MinDenominator": 1,
+          "bRequireCompleted": false
+        },
+        "Comment": "大摆锤：整局命中率高于70%"
+      },
+      "Maze_FirstClear": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::Maze",
+        "SourceID": "Maze_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": true,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::C",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::AtLeast"
+        },
+        "Comment": "迷宫：任意难度首通"
+      },
+      "Maze_ClearGradeS": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::Maze",
+        "SourceID": "Maze_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::S",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "迷宫：s难度通关"
+      },
+      "Maze_ClearGradeA": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::Maze",
+        "SourceID": "Maze_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::A",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "迷宫：a难度通关"
+      },
+      "Maze_ClearGradeB": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::Maze",
+        "SourceID": "Maze_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::B",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "迷宫：b难度通关"
+      },
+      "Maze_ClearGradeC": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::Maze",
+        "SourceID": "Maze_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::C",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "迷宫：c难度通关"
+      },
+      "Maze_StayTime": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::Maze",
+        "SourceID": "Maze_01",
+        "Parameters": {
+          "EventId": "Maze.Stay",
+          "RequiredContextTags": [],
+          "Aggregation": "EHTPukalandPunchValueAggregation::Last",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "CompareOp": "EHTPukalandPunchCompareOp::GreaterOrEqual",
+          "TargetValue": 240.0,
+          "bRequireCompleted": false
+        },
+        "Comment": "迷宫；停留4分钟"
+      },
+      "Maze_ReachRegion0": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::Maze",
+        "SourceID": "Maze_01",
+        "Parameters": {
+          "CompleteEventId": "Maze_ReachRegion0",
+          "RequiredContextTags": [],
+          "RequiredCount": 1,
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "bRequireCompleted": false
+        },
+        "Comment": "迷宫；到达0号区域"
+      },
+      "Maze_ReachRegion1": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::Maze",
+        "SourceID": "Maze_01",
+        "Parameters": {
+          "CompleteEventId": "Maze_ReachRegion1",
+          "RequiredContextTags": [],
+          "RequiredCount": 1,
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "bRequireCompleted": false
+        },
+        "Comment": "迷宫；到达1号区域"
+      },
+      "Maze_ReachRegion2": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::Maze",
+        "SourceID": "Maze_01",
+        "Parameters": {
+          "CompleteEventId": "Maze_ReachRegion2",
+          "RequiredContextTags": [],
+          "RequiredCount": 1,
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "bRequireCompleted": false
+        },
+        "Comment": "迷宫；到达2号区域"
+      },
+      "Maze_ReachRegion3": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::Maze",
+        "SourceID": "Maze_01",
+        "Parameters": {
+          "CompleteEventId": "Maze_ReachRegion3",
+          "RequiredContextTags": [],
+          "RequiredCount": 1,
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "bRequireCompleted": false
+        },
+        "Comment": "迷宫；到达3号区域"
+      },
+      "Maze_ReachRegion4": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::Maze",
+        "SourceID": "Maze_01",
+        "Parameters": {
+          "CompleteEventId": "Maze_ReachRegion4",
+          "RequiredContextTags": [],
+          "RequiredCount": 1,
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "bRequireCompleted": false
+        },
+        "Comment": "迷宫；到达4号区域"
+      },
+      "Maze_CollectActivationProp0": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::Maze",
+        "SourceID": "Maze_01",
+        "Parameters": {
+          "EventId": "Maze_CollectActivationProp0",
+          "RequiredContextTags": [],
+          "Scope": "EHTPukalandPunchProgressScope::AcrossSessions",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "CompareOp": "EHTPukalandPunchCompareOp::GreaterOrEqual",
+          "TargetCount": 1,
+          "WindowSeconds": 0.0,
+          "bAccumulateEventValue": true,
+          "bRequireCompleted": false
+        },
+        "Comment": "迷宫；收集所有扑克牌"
+      },
+      "Maze_CollectActivationProp1": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::Maze",
+        "SourceID": "Maze_01",
+        "Parameters": {
+          "EventId": "Maze_CollectActivationProp1",
+          "RequiredContextTags": [],
+          "Scope": "EHTPukalandPunchProgressScope::AcrossSessions",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "CompareOp": "EHTPukalandPunchCompareOp::GreaterOrEqual",
+          "TargetCount": 1,
+          "WindowSeconds": 0.0,
+          "bAccumulateEventValue": true,
+          "bRequireCompleted": false
+        },
+        "Comment": "迷宫；解救所有姜饼人"
+      },
+      "Maze_ClearInXMin": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::Maze",
+        "SourceID": "Maze_01",
+        "Parameters": {
+          "EventId": "Maze.Complete",
+          "RequiredContextTags": [],
+          "Aggregation": "EHTPukalandPunchValueAggregation::Last",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Settlement",
+          "CompareOp": "EHTPukalandPunchCompareOp::LessOrEqual",
+          "TargetValue": 120.0,
+          "bRequireCompleted": true
+        },
+        "Comment": "迷宫：2min内通关"
+      },
+      "BananaToss_PearlHit": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::BananaToss",
+        "SourceID": "BananaToss_01",
+        "Parameters": {
+          "EventId": "BananaToss.Pearl.Hit",
+          "RequiredContextTags": [],
+          "Scope": "EHTPukalandPunchProgressScope::SingleSession",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "CompareOp": "EHTPukalandPunchCompareOp::GreaterOrEqual",
+          "TargetCount": 20,
+          "WindowSeconds": 0.0,
+          "bAccumulateEventValue": false,
+          "bRequireCompleted": false
+        },
+        "Comment": "糖果发射：珍珠命中次数达到X"
+      },
+      "BananaToss_ThrowAll": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::BananaToss",
+        "SourceID": "BananaToss_01",
+        "Parameters": {
+          "EventId": "BananaToss.Pearl.Exhausted",
+          "RequiredContextTags": [],
+          "Aggregation": "EHTPukalandPunchValueAggregation::Last",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Settlement",
+          "CompareOp": "EHTPukalandPunchCompareOp::Greater",
+          "TargetValue": 10.0,
+          "bRequireCompleted": false
+        },
+        "Comment": "糖果发射：剩余时间大于X秒时投完全部珍珠"
+      },
+      "BananaToss_RescueAll": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::BananaToss",
+        "SourceID": "BananaToss_01",
+        "Parameters": {
+          "EventId": "BananaToss.TiedClam.Count",
+          "RequiredContextTags": [],
+          "Aggregation": "EHTPukalandPunchValueAggregation::Last",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Settlement",
+          "CompareOp": "EHTPukalandPunchCompareOp::LessOrEqual",
+          "TargetValue": 1.0,
+          "bRequireCompleted": true
+        },
+        "Comment": "糖果发射：解救所有被捆绑的贝壳"
+      },
+      "BananaToss_PearlStreak": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::BananaToss",
+        "SourceID": "BananaToss_01",
+        "Parameters": {
+          "SuccessEventId": "BananaToss.Pearl.Hit",
+          "BreakEventId": "BananaToss.Miss",
+          "RequiredContextTags": [],
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "TargetStreak": 10,
+          "bRequireCompleted": false
+        },
+        "Comment": "糖果发射：珍珠连续命中贝壳X次不失误"
+      },
+      "GingerbreadPunch_GroupCleared": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::GingerbreadStack",
+        "SourceID": "GingerbreadStack_01",
+        "Parameters": {
+          "EventId": "Gingerbread.Shot.Resolved",
+          "RequiredContextTags": [
+            "Gingerbread.Tag.GroupCleared"
+          ],
+          "Scope": "EHTPukalandPunchProgressScope::SingleSession",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "CompareOp": "EHTPukalandPunchCompareOp::GreaterOrEqual",
+          "TargetCount": 1,
+          "WindowSeconds": 0.0,
+          "bAccumulateEventValue": false,
+          "bRequireCompleted": false
+        },
+        "Comment": "姜饼人叠叠乐：1炮击倒整堆"
+      },
+      "GingerbreadPunch_HitTwoGroups": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::GingerbreadStack",
+        "SourceID": "GingerbreadStack_01",
+        "Parameters": {
+          "EventId": "Gingerbread.Shot.Resolved",
+          "RequiredContextTags": [
+            "Gingerbread.Tag.HitTwoGroups"
+          ],
+          "Scope": "EHTPukalandPunchProgressScope::SingleSession",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "CompareOp": "EHTPukalandPunchCompareOp::GreaterOrEqual",
+          "TargetCount": 1,
+          "WindowSeconds": 0.0,
+          "bAccumulateEventValue": false,
+          "bRequireCompleted": false
+        },
+        "Comment": "姜饼人叠叠乐：1炮击中任意两堆"
+      },
+      "GingerbreadPunch_FirstShotKnockdownX": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::GingerbreadStack",
+        "SourceID": "GingerbreadStack_01",
+        "Parameters": {
+          "EventId": "Gingerbread.Shot.Resolved",
+          "RequiredContextTags": [
+            "Gingerbread.Tag.FirstShot"
+          ],
+          "Aggregation": "EHTPukalandPunchValueAggregation::Last",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "CompareOp": "EHTPukalandPunchCompareOp::GreaterOrEqual",
+          "TargetValue": 3.0,
+          "bRequireCompleted": false
+        },
+        "Comment": "姜饼人叠叠乐：首炮击倒3个"
+      },
+      "GingerbreadPunch_EveryShotHit": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::GingerbreadStack",
+        "SourceID": "GingerbreadStack_01",
+        "Parameters": {
+          "EventId": "Gingerbread.Round.Completed",
+          "RequiredContextTags": [
+            "Gingerbread.Tag.AllHit"
+          ],
+          "Scope": "EHTPukalandPunchProgressScope::SingleSession",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "CompareOp": "EHTPukalandPunchCompareOp::GreaterOrEqual",
+          "TargetCount": 1,
+          "WindowSeconds": 0.0,
+          "bAccumulateEventValue": false,
+          "bRequireCompleted": false
+        },
+        "Comment": "姜饼人叠叠乐：每一炮都命中"
+      },
+      "Mole_FirstClear": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::Mole",
+        "SourceID": "Mole_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": true,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::C",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::AtLeast"
+        },
+        "Comment": "打地鼠：任意难度首通"
+      },
+      "Mole_ClearGradeS": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::Mole",
+        "SourceID": "Mole_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::S",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "打地鼠：S 评级通关"
+      },
+      "Mole_ClearGradeA": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::Mole",
+        "SourceID": "Mole_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::A",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "打地鼠：A 评级通关"
+      },
+      "Mole_ClearGradeB": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::Mole",
+        "SourceID": "Mole_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::B",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "打地鼠：B 评级通关"
+      },
+      "Mole_ClearGradeC": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::Mole",
+        "SourceID": "Mole_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::C",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "打地鼠：C 评级通关"
+      },
+      "Mole_TriggerHammerX": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::Mole",
+        "SourceID": "Mole_01",
+        "Parameters": {
+          "EventId": "Mole.Hammer.Triggered",
+          "RequiredContextTags": [],
+          "Scope": "EHTPukalandPunchProgressScope::SingleSession",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "CompareOp": "EHTPukalandPunchCompareOp::GreaterOrEqual",
+          "TargetCount": 3,
+          "WindowSeconds": 0.0,
+          "bAccumulateEventValue": false,
+          "bRequireCompleted": false
+        },
+        "Comment": "打地鼠：触发 3 次锤子"
+      },
+      "Mole_HitAllGolden": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::Mole",
+        "SourceID": "Mole_01",
+        "Parameters": {
+          "EventId": "Mole.Wave.GoldenHitStreak",
+          "RequiredContextTags": [],
+          "Aggregation": "EHTPukalandPunchValueAggregation::Max",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "CompareOp": "EHTPukalandPunchCompareOp::GreaterOrEqual",
+          "TargetValue": 3.0,
+          "bRequireCompleted": false
+        },
+        "Comment": "打地鼠：连续3波打到金地鼠"
+      },
+      "Mole_ScoreHitStreak": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::Mole",
+        "SourceID": "Mole_01",
+        "Parameters": {
+          "SuccessEventId": "Mole.Score.Hit",
+          "BreakEventId": "Mole.Score.StreakBroken",
+          "RequiredContextTags": [],
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "TargetStreak": 10,
+          "bRequireCompleted": false
+        },
+        "Comment": "打地鼠：连续击中地鼠得分 10 次"
+      },
+      "Mole_ClearWithoutBomb": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::Mole",
+        "SourceID": "Mole_01",
+        "Parameters": {
+          "ForbiddenEventId": "Mole.Bomb.Triggered",
+          "RequiredContextTags": [],
+          "bRequireCompleted": true
+        },
+        "Comment": "打地鼠：未触发炸弹通关"
+      },
+      "AirGun_AllHit": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::AirGun",
+        "SourceID": "AirGun_01",
+        "Parameters": {
+          "EventId": "AirGun.Round.Completed",
+          "RequiredContextTags": [
+            "AirGun.Tag.AllHit"
+          ],
+          "Scope": "EHTPukalandPunchProgressScope::SingleSession",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "CompareOp": "EHTPukalandPunchCompareOp::GreaterOrEqual",
+          "TargetCount": 1,
+          "WindowSeconds": 0.0,
+          "bAccumulateEventValue": false,
+          "bRequireCompleted": false
+        },
+        "Comment": "气枪：命中全部玩偶"
+      },
+      "AirGun_HitRate": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::AirGun",
+        "SourceID": "AirGun_01",
+        "Parameters": {
+          "EventId": "AirGun.Round.Completed",
+          "RequiredContextTags": [
+            "AirGun.Tag.HitRate"
+          ],
+          "Scope": "EHTPukalandPunchProgressScope::SingleSession",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "CompareOp": "EHTPukalandPunchCompareOp::GreaterOrEqual",
+          "TargetCount": 0,
+          "WindowSeconds": 100.0,
+          "bAccumulateEventValue": false,
+          "bRequireCompleted": false
+        },
+        "Comment": "气枪：命中率高于X%"
+      },
+      "AirGun_NoMiss": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::AirGun",
+        "SourceID": "AirGun_01",
+        "Parameters": {
+          "EventId": "AirGun.Round.Completed",
+          "RequiredContextTags": [
+            "AirGun.Tag.NoMiss"
+          ],
+          "Scope": "EHTPukalandPunchProgressScope::SingleSession",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "CompareOp": "EHTPukalandPunchCompareOp::GreaterOrEqual",
+          "TargetCount": 1,
+          "WindowSeconds": 0.0,
+          "bAccumulateEventValue": false,
+          "bRequireCompleted": false
+        },
+        "Comment": "气枪：无子弹脱靶"
+      },
+      "AirGun_BurstHit": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::AirGun",
+        "SourceID": "AirGun_01",
+        "Parameters": {
+          "EventId": "AirGun.Round.Completed",
+          "RequiredContextTags": [
+            "AirGun.Tag.BurstHit"
+          ],
+          "Scope": "EHTPukalandPunchProgressScope::SingleSession",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "CompareOp": "EHTPukalandPunchCompareOp::GreaterOrEqual",
+          "TargetCount": 1,
+          "WindowSeconds": 30.0,
+          "bAccumulateEventValue": false,
+          "bRequireCompleted": false
+        },
+        "Comment": "气枪：30s内击中1个靶"
+      },
+      "SkyDance_QTE_Prefect": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::DropTower",
+        "SourceID": "DropTower_01",
+        "Parameters": {
+          "EventId": "SkyDance.QTE.Perfect",
+          "RequiredContextTags": [],
+          "Scope": "EHTPukalandPunchProgressScope::SingleSession",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "CompareOp": "EHTPukalandPunchCompareOp::GreaterOrEqual",
+          "TargetCount": 1,
+          "WindowSeconds": 0.0,
+          "bAccumulateEventValue": false,
+          "bRequireCompleted": false
+        },
+        "Comment": "跳楼机：达成一次完美蓄力"
+      },
+      "SkyDance_FirePower_Full": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::DropTower",
+        "SourceID": "DropTower_01",
+        "Parameters": {
+          "EventId": "SkyDance.FirePower.Full",
+          "RequiredContextTags": [],
+          "Scope": "EHTPukalandPunchProgressScope::SingleSession",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "CompareOp": "EHTPukalandPunchCompareOp::GreaterOrEqual",
+          "TargetCount": 1,
+          "WindowSeconds": 0.0,
+          "bAccumulateEventValue": false,
+          "bRequireCompleted": false
+        },
+        "Comment": "跳楼机：攒满一次火力值"
+      },
+      "SkyDance_Bonus_Enter": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::DropTower",
+        "SourceID": "DropTower_01",
+        "Parameters": {
+          "EventId": "SkyDance.Bonus.Entered",
+          "RequiredContextTags": [],
+          "Scope": "EHTPukalandPunchProgressScope::SingleSession",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "CompareOp": "EHTPukalandPunchCompareOp::GreaterOrEqual",
+          "TargetCount": 1,
+          "WindowSeconds": 0.0,
+          "bAccumulateEventValue": false,
+          "bRequireCompleted": false
+        },
+        "Comment": "跳楼机：触发一次奖励关卡"
+      },
+      "SkyDance_Bonus_Score": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::DropTower",
+        "SourceID": "DropTower_01",
+        "Parameters": {
+          "EventId": "SkyDance.Bonus.Score",
+          "RequiredContextTags": [],
+          "Aggregation": "EHTPukalandPunchValueAggregation::Max",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "CompareOp": "EHTPukalandPunchCompareOp::GreaterOrEqual",
+          "TargetValue": 500.0,
+          "bRequireCompleted": false
+        },
+        "Comment": "跳楼机：奖励关卡中达到XX分"
+      },
+      "SkyDance_Shoot_Fired": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::DropTower",
+        "SourceID": "DropTower_01",
+        "Parameters": {
+          "NumeratorEventId": "SkyDance.Shoot.CandyHit",
+          "DenominatorEventId": "SkyDance.Shoot.Fired",
+          "RequiredContextTags": [],
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Settlement",
+          "CompareOp": "EHTPukalandPunchCompareOp::GreaterOrEqual",
+          "TargetRatio": 0.8,
+          "MinDenominator": 1,
+          "bRequireCompleted": false
+        },
+        "Comment": "跳楼机：发射阶段命中率达到XX%"
+      },
+      "SkyDance_Shoot_CandyHit": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::DropTower",
+        "SourceID": "DropTower_01",
+        "Parameters": {
+          "SuccessEventId": "SkyDance.Shoot.CandyHit",
+          "BreakEventId": "SkyDance.Shoot.CandyMiss",
+          "RequiredContextTags": [],
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "TargetStreak": 3,
+          "bRequireCompleted": false
+        },
+        "Comment": "跳楼机：连续X枪命中糖果"
+      },
+      "DartToss_FirstClear": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::DartToss",
+        "SourceID": "DartToss_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": true,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::C",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::AtLeast"
+        },
+        "Comment": "丢飞镖：任意难度首通"
+      },
+      "DartToss_ClearGradeS": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::DartToss",
+        "SourceID": "DartToss_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::S",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "丢飞镖：S通关"
+      },
+      "DartToss_ClearGradeA": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::DartToss",
+        "SourceID": "DartToss_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::A",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "丢飞镖：A通关"
+      },
+      "DartToss_ClearGradeB": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::DartToss",
+        "SourceID": "DartToss_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::B",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "丢飞镖：B通关"
+      },
+      "DartToss_ClearGradeC": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::DartToss",
+        "SourceID": "DartToss_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::C",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "丢飞镖：C通关"
+      },
+      "DartToss_RedHeartHit": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::DartToss",
+        "SourceID": "DartToss_01",
+        "Parameters": {
+          "EventId": "DartToss.RedHeart.Hit",
+          "RequiredContextTags": [],
+          "Scope": "EHTPukalandPunchProgressScope::SingleSession",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "CompareOp": "EHTPukalandPunchCompareOp::GreaterOrEqual",
+          "TargetCount": 1,
+          "WindowSeconds": 0.0,
+          "bAccumulateEventValue": false,
+          "bRequireCompleted": false
+        },
+        "Comment": "丢飞镖：命中一次红心"
+      },
+      "DartToss_RedHeartHitX": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::DartToss",
+        "SourceID": "DartToss_01",
+        "Parameters": {
+          "EventId": "DartToss.RedHeart.Hit",
+          "RequiredContextTags": [],
+          "Scope": "EHTPukalandPunchProgressScope::SingleSession",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "CompareOp": "EHTPukalandPunchCompareOp::GreaterOrEqual",
+          "TargetCount": 2,
+          "WindowSeconds": 0.0,
+          "bAccumulateEventValue": false,
+          "bRequireCompleted": false
+        },
+        "Comment": "丢飞镖：命中2次红心（单局内牛眼2发）"
+      },
+      "DartToss_BonusZoneStreak": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::DartToss",
+        "SourceID": "DartToss_01",
+        "Parameters": {
+          "SuccessEventId": "DartToss.ScoreBonusZone.Hit",
+          "BreakEventId": "DartToss.ScoreBonusZone.Missed",
+          "RequiredContextTags": [],
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "TargetStreak": 3,
+          "bRequireCompleted": false
+        },
+        "Comment": "丢飞镖：连续3镖命中加成区"
+      },
+      "DartToss_PerfectThrowStreak": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::DartToss",
+        "SourceID": "DartToss_01",
+        "Parameters": {
+          "SuccessEventId": "DartToss.Throw.Perfect",
+          "BreakEventId": "DartToss.Throw.Imperfect",
+          "RequiredContextTags": [],
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "TargetStreak": 3,
+          "bRequireCompleted": false
+        },
+        "Comment": "丢飞镖：连续3次完美投掷"
+      },
+      "OctopusSpinCup_FirstClear": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::OctopusSpinCup",
+        "SourceID": "OctopusSpinCup_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": true,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::C",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::AtLeast"
+        },
+        "Comment": "八爪鱼：任意难度首通"
+      },
+      "OctopusSpinCup_ClearGradeS": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::OctopusSpinCup",
+        "SourceID": "OctopusSpinCup_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::S",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "八爪鱼：S通关"
+      },
+      "OctopusSpinCup_ClearGradeA": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::OctopusSpinCup",
+        "SourceID": "OctopusSpinCup_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::A",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "八爪鱼：A通关"
+      },
+      "OctopusSpinCup_ClearGradeB": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::OctopusSpinCup",
+        "SourceID": "OctopusSpinCup_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::B",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "八爪鱼：B通关"
+      },
+      "OctopusSpinCup_ClearGradeC": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::OctopusSpinCup",
+        "SourceID": "OctopusSpinCup_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::C",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "八爪鱼：C通关"
+      },
+      "OctopusSpinCup_TreasureMapReward": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::OctopusSpinCup",
+        "SourceID": "OctopusSpinCup_01",
+        "Parameters": {
+          "EventId": "OctopusSpinCup.TreasureMapReward.Collected",
+          "RequiredContextTags": [],
+          "Scope": "EHTPukalandPunchProgressScope::SingleSession",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "CompareOp": "EHTPukalandPunchCompareOp::GreaterOrEqual",
+          "TargetCount": 1,
+          "WindowSeconds": 0.0,
+          "bAccumulateEventValue": false,
+          "bRequireCompleted": false
+        },
+        "Comment": "八爪鱼：集齐一次藏宝图奖励"
+      },
+      "OctopusSpinCup_StrongTentacleRepelled": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::OctopusSpinCup",
+        "SourceID": "OctopusSpinCup_01",
+        "Parameters": {
+          "EventId": "OctopusSpinCup.StrongTentacle.Repelled",
+          "RequiredContextTags": [],
+          "Scope": "EHTPukalandPunchProgressScope::SingleSession",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "CompareOp": "EHTPukalandPunchCompareOp::GreaterOrEqual",
+          "TargetCount": 1,
+          "WindowSeconds": 0.0,
+          "bAccumulateEventValue": false,
+          "bRequireCompleted": false
+        },
+        "Comment": "八爪鱼：击退一次强力触手事件"
+      },
+      "OctopusSpinCup_RewardTimeTriggered": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::OctopusSpinCup",
+        "SourceID": "OctopusSpinCup_01",
+        "Parameters": {
+          "EventId": "OctopusSpinCup.RewardTime.Triggered",
+          "RequiredContextTags": [],
+          "Scope": "EHTPukalandPunchProgressScope::SingleSession",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "CompareOp": "EHTPukalandPunchCompareOp::GreaterOrEqual",
+          "TargetCount": 1,
+          "WindowSeconds": 0.0,
+          "bAccumulateEventValue": false,
+          "bRequireCompleted": false
+        },
+        "Comment": "八爪鱼：触发一次奖励关卡"
+      },
+      "OctopusSpinCup_RewardTimeScore": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::OctopusSpinCup",
+        "SourceID": "OctopusSpinCup_01",
+        "Parameters": {
+          "EventId": "OctopusSpinCup.RewardTime.Score",
+          "RequiredContextTags": [],
+          "Aggregation": "EHTPukalandPunchValueAggregation::Max",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "CompareOp": "EHTPukalandPunchCompareOp::GreaterOrEqual",
+          "TargetValue": 1000.0,
+          "bRequireCompleted": false
+        },
+        "Comment": "八爪鱼：奖励关卡中达到1000分"
+      },
+      "OctopusSpinCup_CupIntegrity": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::OctopusSpinCup",
+        "SourceID": "OctopusSpinCup_01",
+        "Parameters": {
+          "EventId": "OctopusSpinCup.Cup.IntegrityRatio",
+          "RequiredContextTags": [],
+          "Aggregation": "EHTPukalandPunchValueAggregation::Last",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Settlement",
+          "CompareOp": "EHTPukalandPunchCompareOp::Greater",
+          "TargetValue": 0.8,
+          "bRequireCompleted": true
+        },
+        "Comment": "八爪鱼：茶杯完好度大于80%完成游戏"
+      },
+      "OctopusSpinCup_TreasureHitStreak": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::OctopusSpinCup",
+        "SourceID": "OctopusSpinCup_01",
+        "Parameters": {
+          "EventId": "OctopusSpinCup.Treasure.Hit",
+          "RequiredContextTags": [],
+          "Scope": "EHTPukalandPunchProgressScope::SingleSession",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "CompareOp": "EHTPukalandPunchCompareOp::GreaterOrEqual",
+          "TargetCount": 3,
+          "WindowSeconds": 0.0,
+          "bAccumulateEventValue": false,
+          "bRequireCompleted": false
+        },
+        "Comment": "八爪鱼：连续命中3次奖励；玩法当前无打断事件，实际等同单局累计命中3次"
+      },
+      "MatchingGame_FirstClear": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::MatchingGame",
+        "SourceID": "MatchingGame_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": true,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::C",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::AtLeast"
+        },
+        "Comment": "对对碰：任意难度首通"
+      },
+      "MatchingGame_ClearGradeS": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::MatchingGame",
+        "SourceID": "MatchingGame_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::S",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "对对碰：S通关"
+      },
+      "MatchingGame_ClearGradeA": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::MatchingGame",
+        "SourceID": "MatchingGame_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::A",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "对对碰：A通关"
+      },
+      "MatchingGame_ClearGradeB": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::MatchingGame",
+        "SourceID": "MatchingGame_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::B",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "对对碰：B通关"
+      },
+      "MatchingGame_ClearGradeC": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::MatchingGame",
+        "SourceID": "MatchingGame_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::C",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "对对碰：C通关"
+      },
+      "MatchingGame_NoFailure": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::MatchingGame",
+        "SourceID": "MatchingGame_01",
+        "Parameters": {
+          "ForbiddenEventId": "MG_MatchFail",
+          "RequiredContextTags": [
+            "Wave1"
+          ],
+          "bRequireCompleted": true
+        },
+        "Comment": "对对碰：无失误通关第 1 关"
+      },
+      "MatchingGame_UniqueTargetCount": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::MatchingGame",
+        "SourceID": "MatchingGame_01",
+        "Parameters": {
+          "CompleteEventId": "MG_WavePerfectClear",
+          "RequiredContextTags": [],
+          "RequiredCount": 4,
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "bRequireCompleted": false
+        },
+        "Comment": "对对碰：无失误通关前4关"
+      },
+      "MatchingGame_CountRule": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::MatchingGame",
+        "SourceID": "MatchingGame_01",
+        "Parameters": {
+          "EventId": "MG_MatchFail",
+          "RequiredContextTags": [],
+          "Scope": "EHTPukalandPunchProgressScope::SingleSession",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Settlement",
+          "CompareOp": "EHTPukalandPunchCompareOp::LessOrEqual",
+          "TargetCount": 3,
+          "WindowSeconds": 0.0,
+          "bAccumulateEventValue": false,
+          "bRequireCompleted": true
+        },
+        "Comment": "对对碰：失误不超过3次通关"
+      },
+      "MatchingGame_StreakRule": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::MatchingGame",
+        "SourceID": "MatchingGame_01",
+        "Parameters": {
+          "SuccessEventId": "MG_MatchSuccess",
+          "BreakEventId": "MG_MatchFail",
+          "RequiredContextTags": [],
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "TargetStreak": 6,
+          "bRequireCompleted": false
+        },
+        "Comment": "对对碰：连续配对6次"
+      },
+      "GiantPendulum_FirstClear": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::GiantPendulum",
+        "SourceID": "GiantPendulum_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": true,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::C",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::AtLeast"
+        },
+        "Comment": "大摆锤：任意难度首通"
+      },
+      "GiantPendulum_ClearGradeS": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::GiantPendulum",
+        "SourceID": "GiantPendulum_01",
+        "Parameters": {
+          "bRequireCompleted": false,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::S",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "大摆锤：S 评级通关"
+      },
+      "GiantPendulum_ClearGradeA": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::GiantPendulum",
+        "SourceID": "GiantPendulum_01",
+        "Parameters": {
+          "bRequireCompleted": false,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::A",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "大摆锤：A 评级通关"
+      },
+      "GiantPendulum_ClearGradeB": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::GiantPendulum",
+        "SourceID": "GiantPendulum_01",
+        "Parameters": {
+          "bRequireCompleted": false,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::B",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "大摆锤：B 评级通关"
+      },
+      "GiantPendulum_ClearGradeC": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::GiantPendulum",
+        "SourceID": "GiantPendulum_01",
+        "Parameters": {
+          "bRequireCompleted": false,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::C",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "大摆锤：C 评级通关"
+      },
+      "SkyDance_FirstClear": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::DropTower",
+        "SourceID": "DropTower_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": true,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::C",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::AtLeast"
+        },
+        "Comment": "跳楼机：任意难度首通"
+      },
+      "SkyDance_ClearGradeS": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::DropTower",
+        "SourceID": "DropTower_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::S",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "跳楼机：S 评级通关"
+      },
+      "SkyDance_ClearGradeA": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::DropTower",
+        "SourceID": "DropTower_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::A",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "跳楼机：A 评级通关"
+      },
+      "SkyDance_ClearGradeB": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::DropTower",
+        "SourceID": "DropTower_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::B",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "跳楼机：B 评级通关"
+      },
+      "SkyDance_ClearGradeC": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::DropTower",
+        "SourceID": "DropTower_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::C",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "跳楼机：C 评级通关"
+      },
+      "HauntedHouse_FirstClear": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::HauntedHouse",
+        "SourceID": "HauntedHouse_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": true,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::C",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::AtLeast"
+        },
+        "Comment": "鬼屋：任意难度首通"
+      },
+      "HauntedHouse_ClearGradeS": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::HauntedHouse",
+        "SourceID": "HauntedHouse_01",
+        "Parameters": {
+          "bRequireCompleted": false,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::S",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "鬼屋：S 评级"
+      },
+      "HauntedHouse_ClearGradeA": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::HauntedHouse",
+        "SourceID": "HauntedHouse_01",
+        "Parameters": {
+          "bRequireCompleted": false,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::A",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "鬼屋：A 评级"
+      },
+      "HauntedHouse_ClearGradeB": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::HauntedHouse",
+        "SourceID": "HauntedHouse_01",
+        "Parameters": {
+          "bRequireCompleted": false,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::B",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "鬼屋：B 评级"
+      },
+      "HauntedHouse_ClearGradeC": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::HauntedHouse",
+        "SourceID": "HauntedHouse_01",
+        "Parameters": {
+          "bRequireCompleted": false,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::C",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "鬼屋：C 评级"
+      },
+      "AirGun_FirstClear": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::AirGun",
+        "SourceID": "AirGun_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": true,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::C",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::AtLeast"
+        },
+        "Comment": "气枪：任意难度首通"
+      },
+      "AirGun_ClearGradeS": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::AirGun",
+        "SourceID": "AirGun_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::S",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "气枪：S 评级通关"
+      },
+      "AirGun_ClearGradeA": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::AirGun",
+        "SourceID": "AirGun_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::A",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "气枪：A 评级通关"
+      },
+      "AirGun_ClearGradeB": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::AirGun",
+        "SourceID": "AirGun_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::B",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "气枪：B 评级通关"
+      },
+      "AirGun_ClearGradeC": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::AirGun",
+        "SourceID": "AirGun_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::C",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "气枪：C 评级通关"
+      },
+      "BananaToss_FirstClear": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::BananaToss",
+        "SourceID": "BananaToss_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": true,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::C",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::AtLeast"
+        },
+        "Comment": "糖果发射：任意难度首通"
+      },
+      "BananaToss_ClearGradeS": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::BananaToss",
+        "SourceID": "BananaToss_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::S",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "糖果发射：S 评级通关"
+      },
+      "BananaToss_ClearGradeA": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::BananaToss",
+        "SourceID": "BananaToss_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::A",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "糖果发射：A 评级通关"
+      },
+      "BananaToss_ClearGradeB": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::BananaToss",
+        "SourceID": "BananaToss_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::B",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "糖果发射：B 评级通关"
+      },
+      "BananaToss_ClearGradeC": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::BananaToss",
+        "SourceID": "BananaToss_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::C",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "糖果发射：C 评级通关"
+      },
+      "GingerbreadPunch_FirstClear": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::GingerbreadStack",
+        "SourceID": "GingerbreadStack_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": true,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::C",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::AtLeast"
+        },
+        "Comment": "姜饼人叠叠乐：任意难度首通"
+      },
+      "GingerbreadPunch_ClearGradeS": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::GingerbreadStack",
+        "SourceID": "GingerbreadStack_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::S",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "姜饼人叠叠乐：S 评级通关"
+      },
+      "GingerbreadPunch_ClearGradeA": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::GingerbreadStack",
+        "SourceID": "GingerbreadStack_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::A",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "姜饼人叠叠乐：A 评级通关"
+      },
+      "GingerbreadPunch_ClearGradeB": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::GingerbreadStack",
+        "SourceID": "GingerbreadStack_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::B",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "姜饼人叠叠乐：B 评级通关"
+      },
+      "GingerbreadPunch_ClearGradeC": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::MiniGame",
+        "GameType": "EHTPukalandMiniGameType::GingerbreadStack",
+        "SourceID": "GingerbreadStack_01",
+        "Parameters": {
+          "bRequireCompleted": true,
+          "bRequireFirstClear": false,
+          "bRequireChallengeCleared": false,
+          "Grade": "EHTPukalandResultGrade::C",
+          "GradeMatch": "EHTPukalandPunchGradeMatch::Exact"
+        },
+        "Comment": "姜饼人叠叠乐：C 评级通关"
+      },
+      "MagicSpin_FirstClear": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::AtmosphereGame",
+        "GameType": "EHTPukalandMiniGameType::None",
+        "SourceID": "MagicSpin_01",
+        "Parameters": {
+          "EventId": "Atmosphere.Play",
+          "RequiredContextTags": [],
+          "Scope": "EHTPukalandPunchProgressScope::SingleSession",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "CompareOp": "EHTPukalandPunchCompareOp::GreaterOrEqual",
+          "TargetCount": 1,
+          "WindowSeconds": 0.0,
+          "bAccumulateEventValue": false,
+          "bRequireCompleted": false
+        },
+        "Comment": "大转盘：任意难度首通"
+      },
+      "Niceboat_01_Participate": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::AtmosphereGame",
+        "GameType": "EHTPukalandMiniGameType::None",
+        "SourceID": "Niceboat_01",
+        "Parameters": {
+          "EventId": "Atmosphere.Play",
+          "RequiredContextTags": [],
+          "Scope": "EHTPukalandPunchProgressScope::SingleSession",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "CompareOp": "EHTPukalandPunchCompareOp::GreaterOrEqual",
+          "TargetCount": 1,
+          "WindowSeconds": 0.0,
+          "bAccumulateEventValue": false,
+          "bRequireCompleted": false
+        },
+        "Comment": "抓娃娃：参与/触发一次"
+      },
+      "FairyWheel_01_Participate": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::AtmosphereGame",
+        "GameType": "EHTPukalandMiniGameType::None",
+        "SourceID": "FairyWheel_01",
+        "Parameters": {
+          "EventId": "Atmosphere.Play",
+          "RequiredContextTags": [],
+          "Scope": "EHTPukalandPunchProgressScope::SingleSession",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "CompareOp": "EHTPukalandPunchCompareOp::GreaterOrEqual",
+          "TargetCount": 1,
+          "WindowSeconds": 0.0,
+          "bAccumulateEventValue": false,
+          "bRequireCompleted": false
+        },
+        "Comment": "摩天轮：参与/触发一次"
+      },
+      "Carousel_01_Participate": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::AtmosphereGame",
+        "GameType": "EHTPukalandMiniGameType::None",
+        "SourceID": "Carousel_01",
+        "Parameters": {
+          "EventId": "Atmosphere.Play",
+          "RequiredContextTags": [],
+          "Scope": "EHTPukalandPunchProgressScope::SingleSession",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "CompareOp": "EHTPukalandPunchCompareOp::GreaterOrEqual",
+          "TargetCount": 1,
+          "WindowSeconds": 0.0,
+          "bAccumulateEventValue": false,
+          "bRequireCompleted": false
+        },
+        "Comment": "旋转木马：参与/触发一次"
+      },
+      "HotAirBalloon_01_Participate": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::AtmosphereGame",
+        "GameType": "EHTPukalandMiniGameType::None",
+        "SourceID": "HotAirBalloon_01",
+        "Parameters": {
+          "EventId": "Atmosphere.Play",
+          "RequiredContextTags": [],
+          "Scope": "EHTPukalandPunchProgressScope::SingleSession",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "CompareOp": "EHTPukalandPunchCompareOp::GreaterOrEqual",
+          "TargetCount": 1,
+          "WindowSeconds": 0.0,
+          "bAccumulateEventValue": false,
+          "bRequireCompleted": false
+        },
+        "Comment": "热气球：参与/触发一次"
+      },
+      "Fireworks_01_Participate": {
+        "bEnabled": true,
+        "SourceType": "EHTPukalandPunchSourceType::AtmosphereGame",
+        "GameType": "EHTPukalandMiniGameType::None",
+        "SourceID": "Fireworks_01",
+        "Parameters": {
+          "EventId": "Atmosphere.Play",
+          "RequiredContextTags": [],
+          "Scope": "EHTPukalandPunchProgressScope::SingleSession",
+          "EvaluationTiming": "EHTPukalandPunchEvaluationTiming::Immediate",
+          "CompareOp": "EHTPukalandPunchCompareOp::GreaterOrEqual",
+          "TargetCount": 1,
+          "WindowSeconds": 0.0,
+          "bAccumulateEventValue": false,
+          "bRequireCompleted": false
+        },
+        "Comment": "烟火秀：参与/触发一次"
+      }
+    }
+  }
+]

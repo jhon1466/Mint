@@ -555,6 +555,7 @@ internal sealed record Wrapper(byte Type, byte[] Data, string? TypeName = null)
     public static Wrapper Double(double value) => new(13, BitConverter.GetBytes(value));
     public static Wrapper Float(float value) => new(12, BitConverter.GetBytes(value));
     public static Wrapper Name(string value) => new(15, Text(value));
+    public static Wrapper Guid(byte[] value) => new(29, value);
     /// <summary>A number of any size, or 0.</summary>
     public long Number => Data.Length switch { 1 => Data[0], 4 => BitConverter.ToInt32(Data), 8 => BitConverter.ToInt64(Data), _ => 0 };
     /// <summary>The text of a name or string.</summary>

@@ -9,14 +9,17 @@ public sealed class CharacterKits
     /// <param name="At">Only when the first one is on the character this many times.</param>
     public sealed record Link(string Id, int Stack = 0, int At = 0, bool Remove = false);
     public sealed record Grant(string Ability, int Input);
+    /// <summary>What an effect changes of an attribute. 0 where the game works it out with code that cannot be read.</summary>
+    public sealed record Mod(string Attribute, float Value);
 
     /// <param name="Seconds">-1: until something ends it.</param>
     /// <param name="Stack">Most times that it adds up; 0, it does not.</param>
     /// <param name="KeepTime">Another one does not make it last longer.</param>
     /// <param name="Needs">"+X"/"-X": with or without that effect. "=X": only that character. "?X": a condition that Mint cannot meet yet.</param>
     /// <param name="Instant">It is over at once; it only begins others.</param>
+    /// <param name="Mods">All of them, in the order of the game: the client drops an effect that comes with another number of them (F-313).</param>
     public sealed record Effect(string Package, float Seconds, int Stack, bool KeepTime, bool OneByOne, bool Instant, IReadOnlyList<Grant> Grants, IReadOnlyList<string> Needs,
-        IReadOnlyList<Link> Begin, IReadOnlyList<Link> Finish, IReadOnlyList<Link> After)
+        IReadOnlyList<Link> Begin, IReadOnlyList<Link> Finish, IReadOnlyList<Link> After, IReadOnlyList<Mod> Mods)
     {
         public string Name => Package[(Package.LastIndexOf('/') + 1)..];
         public string Object => $"Default__{Name}_C";
@@ -50,7 +53,8 @@ public sealed class CharacterKits
             kits._effects[row.Name] = new Effect(v.TryGetProperty("Package", out var package) ? package.GetString()! : row.Name, v.TryGetProperty("Seconds", out var seconds) ? seconds.GetSingle() : -1,
                 v.TryGetProperty("Stack", out var most) ? most.GetInt32() : 0, Flag("KeepTime"), Flag("OneByOne"), Flag("Instant"),
                 v.TryGetProperty("Grants", out var grants) ? [.. grants.EnumerateArray().Select(g => new Grant(g.GetProperty("Ability").GetString()!, g.GetProperty("Input").GetInt32()))] : [],
-                v.TryGetProperty("Needs", out var needs) ? [.. needs.EnumerateArray().Select(n => n.GetString()!)] : [], Links("Begin"), Links("Finish"), Links("After"));
+                v.TryGetProperty("Needs", out var needs) ? [.. needs.EnumerateArray().Select(n => n.GetString()!)] : [], Links("Begin"), Links("Finish"), Links("After"),
+                v.TryGetProperty("Mods", out var mods) ? [.. mods.EnumerateArray().Select(m => new Mod(m.GetProperty("Id").GetString()!, m.GetProperty("Value").GetSingle()))] : []);
         }
         foreach (var row in json.RootElement.GetProperty("Abilities").EnumerateObject())
             kits._abilities[row.Name] = row.Value.EnumerateObject().ToDictionary(m => m.Name, m => (IReadOnlyList<string>)[.. m.Value.EnumerateArray().Select(e => e.GetString()!)], StringComparer.OrdinalIgnoreCase);

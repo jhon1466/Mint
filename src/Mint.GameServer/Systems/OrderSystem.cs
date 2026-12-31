@@ -206,7 +206,7 @@ internal static class OrderSystem
         var (after, spent, rewards) = CityStaminaSystem.Consume(data, player, CityStaminaSystem.City, points, now, messages);
         var all = rewards.ToList();
         if (pay?.Drops.ElementAtOrDefault(grade) is { Length: > 0 } drop && drop != "None" &&
-            RewardSystem.Resolve(data, drop, player.RoleLevel, data.WorldLevel(player.RoleLevel), random) is { } extra) all.AddRange(extra);
+            RewardSystem.Resolve(data, drop, player.RoleLevel, AppraisalSystem.Current(data, player), random) is { } extra) all.AddRange(extra);
         var paid = all.Count == 0 ? after : RewardSystem.Apply(data, after, all);
         paid = Forget(data, TycoonSystem.Add(paid, Counter), [point]);
         paid = TycoonSystem.Add(paid, HomeSystem.Deliveries);

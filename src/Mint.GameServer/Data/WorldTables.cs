@@ -66,6 +66,10 @@ public sealed record QuestInfo(string Id, bool Enabled, bool AnyObjective, IRead
 {
     /// <summary>Effects that the server puts on the player while the quest is in progress (BuffInfo, F-281).</summary>
     public IReadOnlyList<string> Effects { get; init; } = [];
+    /// <summary>The mission of the journal this step belongs to, its place in it and its kind (ChapterID, ChapterProgress, QuestType).</summary>
+    public string Mission { get; init; } = "";
+    public double Order { get; init; }
+    public string Kind { get; init; } = "";
 }
 
 /// <summary>Phone chats of a quest: the one that offers it, the one it brings when accepted, and those it brings when finished.</summary>
@@ -106,6 +110,8 @@ public sealed class WorldTables
     /// <summary>Chests by the spawner of their guards: one each.</summary>
     public Dictionary<string, Collectible> GuardedBy { get; } = new(Ids);
     public Dictionary<string, QuestInfo> Quests { get; } = new(Ids);
+    /// <summary>Titles of the missions of the journal, from the client's own translation.</summary>
+    public Dictionary<string, string> MissionNames { get; } = new(Ids);
     public Dictionary<string, TrialTeam> Trials { get; } = new(Ids);
     public Dictionary<string, TransferPoint> Transfers { get; } = new(Ids);
     public Dictionary<string, LevelInfo> Levels { get; } = new(Ids);
@@ -243,6 +249,7 @@ public sealed class WorldTables
                     Text(v, "ChapterID") is var chapter && (chapter.StartsWith("MU", StringComparison.Ordinal) || chapter.StartsWith("MP", StringComparison.Ordinal)),
                     Named(Text(v, "TrialCharacterID")) ? Text(v, "TrialCharacterID") : "", Location(v))
                 {
+                    Mission = Named(Text(v, "ChapterID")) ? Text(v, "ChapterID") : "", Order = Real(v, "ChapterProgress"), Kind = Text(v, "QuestType").Split("EQT_")[^1],
                     Effects = v.TryGetProperty("BuffInfo", out var buffs) && buffs.ValueKind == JsonValueKind.Object
                         ? [.. Items(buffs, "AddBuffList").Select(b => Text(b, "AssetPathName")).Where(Named).Select(p => p[(p.LastIndexOf('/') + 1)..].Split('.')[0])] : [],
                 });
@@ -264,6 +271,11 @@ public sealed class WorldTables
                 t.Transfers[id] = new TransferPoint(Text(v, "BelongLevelName"), FormattableString.Invariant(
                     $"{Real(p, "X"):F6},{Real(p, "Y"):F6},{Real(p, "Z"):F6}|{Rotator(Real(q, "X"), Real(q, "Y"), Real(q, "Z"), Real(q, "W"))}|1.000000,1.000000,1.000000"));
         });
+        // Door of the haunted house, for an account that did not keep where it came from: its icon on the map (DT_MiniMapFixedIcons).
+        t.Transfers.TryAdd(CloneTables.HouseDoor, new TransferPoint(QuestSystemMap, "92178.020000,150032.500000,3098.638000|0.000000,0.000000,0.000000|1.000000,1.000000,1.000000"));
+        string titlesFile = Path.Combine(directory, "Mint", "MissionNames.es.json");
+        if (File.Exists(titlesFile))
+            foreach (var (id, title) in JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(titlesFile))!) t.MissionNames[id] = title;
         string levelsFile = Path.Combine(directory, "Mint", "LevelPaths.json");
         if (File.Exists(levelsFile))
             foreach (var (level, info) in JsonSerializer.Deserialize<Dictionary<string, LevelInfo>>(File.ReadAllText(levelsFile))!) t.Levels[level] = info;
@@ -343,6 +355,10 @@ public sealed class WorldTables
             "ABYSS_COMPLETED" => [$"{Text(o, "AbyssID")}/{Number(o, "AbyssLevel")}"],
             "SELFIE_CAPTURED" => Names("SelfieCapturedIDArray"),
             "ITEM_BAG" => Names("ItemIDArray"),
+            "CHAT_END" => Names("ChatItemIDArray"),
+            "PUKALAND_MINIGAME" => [Text(o, "PukalandGameId")],
+            "INTERACT" => o.TryGetProperty("TargetType", out var type) && type.ValueKind == JsonValueKind.Object && Named(Text(type, "AssetPathName"))
+                ? [Text(type, "AssetPathName").Split('.')[^1]] : [],
             _ => [],
         };
     }

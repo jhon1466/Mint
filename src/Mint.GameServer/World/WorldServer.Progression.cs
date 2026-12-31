@@ -9,6 +9,9 @@ namespace Mint.GameServer.World;
 public sealed partial class WorldServer
 {
     /// <returns>False if no system handles the function (the router then logs it once).</returns>
+    /// <summary>Server_MainformReady: the main screen is up.</summary>
+    internal const int MainScreenFn = 516;
+
     async Task<bool> HandleRequestAsync(WorldSession session, int channel, int function, RpcReader args)
     {
         if (_replicationOptions is not { GameData: { } data, Database: { } database, PlayerUid: { } uid })
@@ -18,6 +21,11 @@ public sealed partial class WorldServer
             if (function is WeaponSystem.CheckEquipFn or WeaponSystem.TimeDilationFn) return await HandleWeaponAsync(session, channel, function, args);
             if (function != AbilitySystem.PerfectDodgeFn || !args.Bool()) return false; // every official report has bWeakEffect
             await PerfectDodgeAsync(session, channel);
+            return true;
+        }
+        if (channel == PlayerStateChannel && function == MainScreenFn)
+        {
+            await OpenHouseAsync(session, data);
             return true;
         }
         if (channel == 3 && function == HybridClock.PauseFn)
@@ -122,7 +130,8 @@ public sealed partial class WorldServer
             ?? GachaSystem.Handle(data, player, channel, function, args, DateTimeOffset.Now, Random.Shared)
             ?? ForkLotterySystem.Handle(data, player, channel, function, args, DateTimeOffset.Now, Random.Shared)
             ?? LikeabilitySystem.Handle(data, player, channel, function, args, DateTimeOffset.Now, Random.Shared)
-            ?? QuickBarSystem.Handle(data, player, channel, function, args, FightClock(session), session.ItemReady)
+            ?? QuickBarSystem.Handle(data, player, channel, function, args, FightClock(session), session.ItemReady, session.Pukaland,
+                (item, amount, parameters) => UseOnCharacter(session, data, player, item, amount, parameters))
             ?? MusicSystem.Handle(data, player, channel, function, args)
             ?? FallingSystem.Handle(data, player, channel, function, args, session.Position)
             ?? TutorialSystem.Handle(data, player, channel, function, args)
@@ -144,12 +153,14 @@ public sealed partial class WorldServer
             ?? StoreSystem.Handle(data, player, channel, function, args, DateTimeOffset.UtcNow, Random.Shared)
             ?? Fish(session, data, player, channel, function, args)
             ?? PlayClaw(session, data, player, channel, function, args)
+            ?? PlayPark(session, data, player, channel, function, args)
             ?? Inhabit(session, HomeSystem.Handle(data, player, channel, function, args, session.Room, DateTimeOffset.UtcNow, Random.Shared))
             ?? TycoonSystem.Handle(data, player, channel, function, args, Random.Shared)
             ?? MapMarkSystem.Handle(data, player, channel, function, args)
             ?? RedPointSystem.Handle(player, channel, function, args)
             ?? DailySystem.Handle(data, player, channel, function, args, DateTimeOffset.UtcNow)
             ?? ProfileSystem.Handle(data, player, channel, function, args)
+            ?? CosmeticSystem.Handle(data, player, channel, function, args)
             ?? AppearanceSystem.Handle(data, player, channel, function, args)
             ?? MailSystem.Handle(data, player, channel, function, args, DateTimeOffset.UtcNow, Random.Shared)
             ?? QuestSystem.Handle(data, player, channel, function, args, Random.Shared));
@@ -177,6 +188,15 @@ public sealed partial class WorldServer
     {
         if (ClawSystem.Handle(data, player, channel, function, args, session.Claw, DateTimeOffset.UtcNow, Random.Shared) is not { } step) return null;
         session.Claw = step.Playing;
+        return step.Outcome;
+    }
+
+    Outcome? PlayPark(WorldSession session, GameDataManager data, PlayerProfile player, int channel, int function, RpcReader args)
+    {
+        var was = session.Pukaland;
+        if (PukalandSystem.Handle(data, player, channel, function, args, was, session.Position, DateTimeOffset.UtcNow, Random.Shared) is not { } step) return null;
+        session.Pukaland = step.Playing;
+        if (step.Playing is { } game && (was?.Token != game.Token || was.Over != game.Over || was.Armed != game.Armed)) _ = FitParkAsync(session);
         return step.Outcome;
     }
 
@@ -220,6 +240,14 @@ public sealed partial class WorldServer
         var (was, attempt) = (_clone, _clone?.Number);
         if (CloneSystem.Handle(data, player, channel, function, args, _clone, (long)session.RoleId, ServerClock, DateTimeOffset.UtcNow, Random.Shared) is not { } step) return null;
         _clone = step.Run;
+        // Starting over in the haunted house leaves the game that was being played.
+        if (step.Run is { House: true, Step: CloneSystem.Step.Entering } again && again.Number != attempt && session.Pukaland is { Over: false } played)
+        {
+            session.Pukaland = played with { Over = true, Armed = false };
+            _ = FitParkAsync(session);
+        }
+        if (step.Run is { House: true } visit && !ReferenceEquals(was, visit) && session.Position is { } at && step.Outcome.Player is { } entering)
+            step = step with { Outcome = step.Outcome with { Player = CloneSystem.From(entering, FormattableString.Invariant($"{at.X:F6},{at.Y:F6},{at.Z:F6}|0.000000,0.000000,0.000000|1.000000,1.000000,1.000000")) } };
         if (step.Run is { Step: CloneSystem.Step.Entering } run && step.Outcome.Player is not null && (!ReferenceEquals(was, run) || run.Number != attempt)
             && run.Clone.Map.Length == 0 | run.Clone.Map.Equals(session.Map, StringComparison.OrdinalIgnoreCase)) _ = StandInsideAsync(session, data, run, session.Arrivals);
         return step.Outcome;
@@ -291,6 +319,30 @@ public sealed partial class WorldServer
     }
 
     /// <summary>The enemies come out when the client starts the fight, or three seconds after the player stands inside.</summary>
+    bool InClone(WorldSession session, PlayerProfile player) => _clone is { } run && run.Clone.Map.Length > 0 && CloneSystem.Of(player).Inside == run.Clone.Id
+        && run.Clone.Map.Equals(session.Map, StringComparison.OrdinalIgnoreCase);
+    bool InLesson(WorldSession session, PlayerProfile player) => _lesson is { } lesson && TeachSystem.Of(player).Inside.Equals(lesson.Lesson.Id, StringComparison.OrdinalIgnoreCase) && InLessons(session);
+
+    /// <summary>Which dungeon this map is. It goes with the first state of the world: when the main screen opens, the client
+    /// asks once (UIActivedCallback, 0x8858920) and without an answer its logic actor never starts (E-86).</summary>
+    IReadOnlyList<Outgoing> PlaceState(WorldSession session) => _replicationOptions.GetPlayerProfile() is not { } player ? []
+        : InClone(session, player) ? [CloneSystem.StateProperty(_clone!)]
+        : InLesson(session, player) ? [TeachSystem.StateProperty(_lesson!)] : [];
+
+    /// <summary>The haunted house starts as soon as its screen is up: it needs neither the menus nor the wait of the enemies,
+    /// which left the player standing for seven seconds (E-87). Without this call StandInsideAsync starts it later, as before.</summary>
+    async Task OpenHouseAsync(WorldSession session, GameDataManager data)
+    {
+        if (_clone is not { House: true, Step: CloneSystem.Step.Entering } run || _replicationOptions.GetPlayerProfile() is not { } player || !InClone(session, player)) return;
+        if (session.Trial is { } lent)
+        {
+            await SendOutgoingAsync(session, [QuestSystem.TrialNotice(lent.TrialId)], CancellationToken.None);
+            session.LoanTold = true;
+        }
+        run.Arrived = true;
+        await ApplyAsync(session, "dungeon", p => CloneSystem.Begin(p, data, run, (long)session.RoleId, ServerClock));
+    }
+
     async Task StandInsideAsync(WorldSession session, GameDataManager data, CloneSystem.Run run, int? arrivals)
     {
         try
@@ -658,7 +710,7 @@ public sealed partial class WorldServer
 
     void SpendStamina(WorldSession session, float cost)
     {
-        if (session.Stamina.Spend(cost, FightMs(session), cost == StaminaSystem.DodgeCost ? DodgePart() : 1)) _ = RefillStaminaAsync(session);
+        if (session.Stamina.Spend(cost, FightMs(session), (cost == StaminaSystem.DodgeCost ? DodgePart() : 1) * _replicationOptions.Meals.StaminaCost(Environment.TickCount64))) _ = RefillStaminaAsync(session);
     }
     float DodgePart() => _replicationOptions.GameData is { } data ? HomeSystem.DodgeCost(data, _replicationOptions.GetPlayerProfile()) : 1;
 
@@ -670,6 +722,7 @@ public sealed partial class WorldServer
             float sent = -1;
             while (true)
             {
+                session.Stamina.Refill = _replicationOptions.Meals.StaminaRefill(Environment.TickCount64);
                 var (value, full) = session.Stamina.Tick(FightMs(session));
                 if (value != sent)
                 {
@@ -760,6 +813,9 @@ public sealed partial class WorldServer
         ScheduleTimers(session, data, player, TimeSpan.Zero);
         if (QuestSystem.Pending(data, player, "ROLE_LEVEL").Any(p => (player.Quests!.First(q => q.QuestId == p.Quest.Id)).Progress.GetValueOrDefault(p.Objective.Id) < Math.Min(player.RoleLevel, p.Objective.Amount)))
             await ApplyAsync(session, "account level", p => QuestSystem.Report(data, p, "ROLE_LEVEL", p.RoleLevel, Random.Shared, add: false));
+        // Accounts that read the chat before Mint counted these steps (F-310).
+        if (QuestSystem.Pending(data, player, "CHAT_END").Any(p => p.Objective.Targets.Any(t => LikeabilitySystem.WasRead(data, player, t))))
+            await ApplyAsync(session, "phone chat", p => QuestSystem.FollowChats(data, new Outcome(p, "", []), Random.Shared) is { Description.Length: > 0 } read ? read : null);
     }
 
     const int ItemAdded = 1, ItemLevel = 10;
@@ -864,6 +920,14 @@ public sealed partial class WorldServer
                 await SendReliableAsync(session.Endpoint, session.Control, o.Sequence, ActorPropertyPacket.Create(
                     session.Control.BasisPacket, o.Sequence, o.ClientAck, o.ClientHistory, pawn.ChannelIndex,
                     session.NextReliableSequence(pawn.ChannelIndex), [(look.Handle, w => WriteFName(w, look.Appearance))], JitterClock(), o.FrameTime), ct);
+            }
+            else if (message is PawnDye tint)
+            {
+                if (session.FormationPawns.FirstOrDefault(p => p.CharacterId == tint.CharacterId) is not { } pawn) continue;
+                var o = session.Control.ReserveActorPacket();
+                await SendReliableAsync(session.Endpoint, session.Control, o.Sequence, ActorPropertyPacket.Create(
+                    session.Control.BasisPacket, o.Sequence, o.ClientAck, o.ClientHistory, pawn.ChannelIndex,
+                    session.NextReliableSequence(pawn.ChannelIndex), [(AppearanceSystem.DyeHandle, w => w.WriteInt32(tint.Dye))], JitterClock(), o.FrameTime), ct);
             }
             else if (message is PawnDecorations dec)
             {
@@ -1010,6 +1074,7 @@ public sealed partial class WorldServer
             _replicationOptions.GetPlayerProfile() is not { } entering) return;
         await SendOutgoingAsync(session, [NoticeSystem.Beside()], ct);
         await SendOutgoingAsync(session, ProfileSystem.Login(data, entering), ct);
+        await SendOutgoingAsync(session, CosmeticSystem.Login(data, entering), ct);
         await SendOutgoingAsync(session, GachaSystem.Login(data, entering), ct);
         await SendOutgoingAsync(session, OpActivitySystem.Login(data, entering, DateTimeOffset.UtcNow), ct);
         await SendOutgoingAsync(session, HomeSystem.Refresh(data, entering, DateTimeOffset.UtcNow).Messages, ct);
@@ -1017,7 +1082,7 @@ public sealed partial class WorldServer
         if (VehicleSystem.Owned(data, entering).Count > 0) await SendOutgoingAsync(session, [VehicleSystem.List(data, entering)], ct);
         await SendOutgoingAsync(session, [QuickBarSystem.Bar(entering)], ct);
         await SendOutgoingAsync(session, ModuleSystem.Login(entering), ct);
-        bool inside = _clone is { } run && run.Clone.Map.Length > 0 && CloneSystem.Of(entering).Inside == run.Clone.Id && run.Clone.Map.Equals(session.Map, StringComparison.OrdinalIgnoreCase);
+        bool inside = InClone(session, entering);
         if (!inside)
         {
             if (_clone is { Clone.Kind: "AdvVision", Step: not CloneSystem.Step.Won } left)
@@ -1029,7 +1094,7 @@ public sealed partial class WorldServer
         await SendOutgoingAsync(session, CloneSystem.Login(entering, _clone, DateTimeOffset.UtcNow), ct);
         if (inside) _ = StandInsideAsync(session, data, _clone!, null);
         await SendOutgoingAsync(session, AbyssSystem.Login(data, entering, DateTimeOffset.UtcNow), ct);
-        bool taught = _lesson is { } lesson && TeachSystem.Of(entering).Inside.Equals(lesson.Lesson.Id, StringComparison.OrdinalIgnoreCase) && InLessons(session);
+        bool taught = InLesson(session, entering);
         if (!taught) _lesson = null;
         await SendOutgoingAsync(session, TeachSystem.Login(entering, _lesson), ct);
         if (taught) _ = StandInLessonAsync(session, data, _lesson!, null);
@@ -1049,7 +1114,7 @@ public sealed partial class WorldServer
         if (_replicationOptions.GetPlayerProfile() is { TutorialSkipped: false } story)
         {
             messages.InsertRange(0, QuestSystem.Layers(data, story));
-            if (!taught && session.Trial is { } lent) messages.Add(QuestSystem.TrialNotice(lent.TrialId));
+            if (!taught && !session.LoanTold && session.Trial is { } lent) messages.Add(QuestSystem.TrialNotice(lent.TrialId));
         }
         await SendAchievementRpcAsync(session, new ComponentRpc(AchievementSystem.PopupFn, w => w.EmptyArray()), export: true, ct);
         var now = DateTimeOffset.UtcNow;

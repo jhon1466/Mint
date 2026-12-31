@@ -71,7 +71,7 @@ internal static class QuestSystem
     /// <summary>Team lent by a quest in progress. The tables name the female protagonist; the male one takes the place of hers.</summary>
     public static TrialTeam? Trial(GameDataManager data, PlayerProfile player)
     {
-        var team = data.World.Trials.GetValueOrDefault(TeachSystem.Of(player).Trial) ?? (player.Quests ?? []).Select(q => data.World.Quests.GetValueOrDefault(q.QuestId)?.TrialId ?? "")
+        var team = data.World.Trials.GetValueOrDefault(CloneSystem.InHouse(player) ? CloneTables.HouseKind : TeachSystem.Of(player).Trial) ?? (player.Quests ?? []).Select(q => data.World.Quests.GetValueOrDefault(q.QuestId)?.TrialId ?? "")
             .Where(id => id.Length > 0).Select(id => data.World.Trials.GetValueOrDefault(id)).FirstOrDefault(t => t is not null);
         if (team is null || player.Sex is not 1 || data.Protagonists.Count < 2) return team;
         return team with { Characters = [.. team.Characters.Select(c => c.CharacterId == data.Protagonists[0] ? c with { CharacterId = data.Protagonists[1], Skills = Own(c.Skills) } : c)] };
@@ -125,6 +125,40 @@ internal static class QuestSystem
         }
         return notes.Count == 0 ? null : new Outcome(player, string.Join("; ", notes), messages);
     }
+
+    /// <summary>
+    /// Steps that wait for a sentence of the phone (CHAT_END, F-310). The official server raises them each time a sentence is read
+    /// (HTGame.exe 0x84B6120), not only the last of a chat, and the client never reports them (0xA1758A0). A sentence read before
+    /// its step counts too: the phone does not offer it again.
+    /// </summary>
+    public static Outcome FollowChats(GameDataManager data, Outcome outcome, Random random)
+    {
+        if (outcome.Player is not { } player || !Pending(data, player, "CHAT_END").Any()) return outcome;
+        var messages = outcome.Messages.ToList();
+        var notes = new List<string>();
+        var seen = new HashSet<(string, string)>();
+        for (bool more = true; more;)
+        {
+            more = false;
+            foreach (var (quest, objective) in Pending(data, player, "CHAT_END").ToList())
+            {
+                if (objective.Targets.Count == 0 || !objective.Targets.Any(t => LikeabilitySystem.WasRead(data, player, t)) || !seen.Add((quest.Id, objective.Id))) continue;
+                if (Progress(data, player, quest.Id, objective.Id, objective.Amount, add: false, random) is not { Player: { } after } step) continue;
+                player = after;
+                messages.AddRange(step.Messages);
+                notes.Add(step.Description);
+                more = true; // the quest that follows may wait for a sentence too
+            }
+        }
+        return notes.Count == 0 ? outcome : outcome with { Player = player, Messages = messages, Description = string.Join("; ", notes.Prepend(outcome.Description).Where(n => n.Length > 0)) };
+    }
+
+    /// <summary>
+    /// A step in progress asks to interact with this object (INTERACT, F-310). The client counts it by itself, but only when the object
+    /// gets its "interaction finished" (HTGame.exe 0x8745B00).
+    /// </summary>
+    public static bool WaitsForInteraction(GameDataManager data, PlayerProfile player, string actor) =>
+        Pending(data, player, "INTERACT").Any(p => p.Objective.Targets.Count == 0 || p.Objective.Targets.Any(t => actor.StartsWith(t, StringComparison.OrdinalIgnoreCase)));
 
     /// <summary>
     /// Objectives of having an item (F-301): the game counts all that the bag has, also what was there when the quest began. With OnlyNew
@@ -190,7 +224,11 @@ internal static class QuestSystem
     static bool CanStart(GameDataManager data, PlayerProfile player, QuestInfo quest) =>
         quest.Enabled && quest.Objectives.Count > 0 && player.RoleLevel >= quest.NeedLevel && Active(player, quest.Id) is null &&
         (quest.Loop || !IsDone(player, quest.Id)) &&
-        (quest.PreQuests.Count == 0 || (quest.AnyPreQuest ? quest.PreQuests.Any(p => IsDone(player, p)) : quest.PreQuests.All(p => IsDone(player, p) || IsUnused(data, quest, p))));
+        Allowed(data, quest, p => IsDone(player, p));
+
+    /// <summary>The earlier quests it asks for are finished.</summary>
+    internal static bool Allowed(GameDataManager data, QuestInfo quest, Func<string, bool> done) =>
+        quest.PreQuests.Count == 0 || (quest.AnyPreQuest ? quest.PreQuests.Any(done) : quest.PreQuests.All(p => done(p) || IsUnused(data, quest, p)));
 
     /// <summary>
     /// The main story names earlier quests that nothing leads to: q110027 asks for q1100251, which the official account
@@ -308,7 +346,7 @@ internal static class QuestSystem
         string note = "";
         if (quest.AwardDropId.Length > 0)
         {
-            if (RewardSystem.Resolve(data, quest.AwardDropId, player.RoleLevel, data.WorldLevel(player.RoleLevel), random) is { Count: > 0 } rewards)
+            if (RewardSystem.Resolve(data, quest.AwardDropId, player.RoleLevel, AppraisalSystem.Current(data, player), random) is { Count: > 0 } rewards)
             {
                 var paid = RewardSystem.Apply(data, after, rewards);
                 ExplorationSystem.AddRoleExp(data, messages, after, paid);
@@ -372,7 +410,15 @@ internal static class QuestSystem
 
     // Params: quest, online seconds of the account, objectives (none in the 8 official messages), true.
     /// <summary>ClientSetTrialCharacterType: the same constant byte in the three official messages.</summary>
-    public static StateRpc TrialNotice(string trialId) => new(433, w => { w.Name(trialId); w.Raw.WriteBit(true); w.Raw.WriteByte(0x31); });
+    /// <summary>ETrialCharacterType: 1 for a story, 2 for the haunted house (its logic actor lends with that one, 0x8881550). The state is CHARACTER_CHANGING_START.</summary>
+    public static StateRpc TrialNotice(string trialId) => new(433, w =>
+    {
+        w.Name(trialId);
+        w.Raw.WriteBit(true);
+        w.Raw.WriteBits(trialId == CloneTables.HouseKind ? 2ul : 1ul, 4);
+        w.Raw.WriteBit(true);
+        w.Raw.WriteBits(1, 3);
+    });
 
     /// <summary>The same function when the own team comes back: no team, default type, state 1 (N2, second 951.23).</summary>
     public static StateRpc TrialEnded() => new(433, w => w.Raw.WriteBits(0x0C, 6));
@@ -385,6 +431,11 @@ internal static class QuestSystem
     /// <summary>Starts a quest that another system gives (a tycoon level), if the account can have it.</summary>
     public static PlayerProfile StartNow(GameDataManager data, PlayerProfile player, string id, List<Outgoing> messages) =>
         data.World.Quests.TryGetValue(id, out var quest) && CanStart(data, player, quest) ? Start(player, quest, messages, data) : player;
+
+    /// <summary>The trial that the account level asks for. The next ones name the earlier trial, which old accounts never had.</summary>
+    public static PlayerProfile StartTrial(GameDataManager data, PlayerProfile player, List<Outgoing> messages) =>
+        AppraisalSystem.PendingTrial(data, player) is { } trial && Active(player, trial.TrialQuest) is null && data.World.Quests.TryGetValue(trial.TrialQuest, out var quest)
+            ? Start(player, quest, messages, data) : player;
 
     /// <summary>Starts every quest that follows a finished one and now has its level (new account, or after a level-up).</summary>
     public static PlayerProfile StartPending(GameDataManager data, PlayerProfile player, List<Outgoing> messages)

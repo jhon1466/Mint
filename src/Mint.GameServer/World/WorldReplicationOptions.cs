@@ -80,6 +80,10 @@ public sealed record WorldReplicationOptions
     /// <summary>The official server opens the pawns 82.17 above the place it saved (F-204).</summary>
     internal ActorSpawnTransform PawnPlace => EntryPlace is var at ? at with { Z = at.Z + 82.17 } : at;
 
+    /// <summary>Lent and not of the player. One that is also theirs shares its item here, so it is only marked in a map of its own, where the inventory is written again on the way out.</summary>
+    internal bool IsTemporary(string characterId) => GetTrial()?.Of(characterId) is not null && GetPlayerProfile() is { } player
+        && (player.Characters?.All(c => c.CharacterId != characterId) != false || CloneSystem.InHouse(player) || TeachSystem.Of(player).Inside.Length > 0);
+
     PlayerCharacter? Progression(string characterId) =>
         // A lent character has its own level, even if the player also owns that one.
         GetTrial()?.Of(characterId) is { } lent
@@ -119,6 +123,8 @@ public sealed record WorldReplicationOptions
         return progress with
         {
             HpMax = GetCharacterStats(characterId).Hp,
+            Lent = IsTemporary(characterId),
+            Dye = AppearanceSystem.DyeOf(GetPlayerProfile()?.Events, characterId, progress.Outfit),
             Grid = GameData is null ? null : ModuleSystem.Grid(GameData.Equipment, characterId, fitted),
             Decorations = GetPlayerProfile()?.Events?.Decorations?.Where(d => d.CharacterId == characterId).ToList(),
         };
@@ -130,13 +136,16 @@ public sealed record WorldReplicationOptions
 
     TrialGear Gear(TrialCharacter lent) => GameData?.Equipment.Trial(lent.CharacterId, lent.Fork, lent.Board, lent.Core) ?? TrialGear.Empty;
 
+    /// <summary>What the team has eaten.</summary>
+    internal Meals Meals { get; } = new();
+
     /// <summary>Attributes at the saved level and breakthrough, with weapon and modules (E-25).</summary>
     public CharacterStats GetCharacterStats(string characterId)
     {
         var saved = Progression(characterId);
         return GameData?.GetCharacterStats(characterId, saved?.Level ?? 60, saved?.BreakthroughLevel ?? 6) is { } own
-            ? AttributeSystem.Total(GameData, characterId, own, GetFork(characterId),
-                GetTrial()?.Of(characterId) is { } lent ? Gear(lent).Modules : ModuleSystem.Fitted(GetPlayerProfile(), characterId), HomeSystem.Attributes(GameData, GetPlayerProfile()))
+            ? Meals.Fit(AttributeSystem.Total(GameData, characterId, own, GetFork(characterId),
+                GetTrial()?.Of(characterId) is { } lent ? Gear(lent).Modules : ModuleSystem.Fitted(GetPlayerProfile(), characterId), HomeSystem.Attributes(GameData, GetPlayerProfile())), Environment.TickCount64)
             : new CharacterStats(5900f, 251f, 354f, 100f); // character without rows in the game data
     }
 

@@ -153,7 +153,7 @@ internal static class TeachSystem
     static StateRpc State(Run? run) => Message(SaveData, new Wrapper(38, new Bytes().Text(run?.Clone ?? "None").Int(run?.Activity ?? -1).Byte((byte)(run is null ? 0 : Kind))
         .Text(run?.Lesson.Id ?? "None").Int(run is null ? 0 : 1).ToArray(), "FCloneSaveData"));
 
-    static StateRpc StateProperty(Run run) => EventSystem.Property(("CurCloneSaveData", w =>
+    internal static StateRpc StateProperty(Run run) => EventSystem.Property(("CurCloneSaveData", w =>
     {
         RpcWriter.RawName(w, run.Clone);
         w.WriteInt32(run.Activity);

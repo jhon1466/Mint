@@ -334,6 +334,33 @@ public sealed partial class WorldServer
             Expect(replies == 2 && session.Battle.HealthOf("1051", 500) == 500, $"health at a teleport point: {replies} packets, {session.Battle.HealthOf("1051", 500)}");
             replies = await Packets(() => Send(RestFn, Arrived));
             Expect(replies == 0, $"nobody to heal: {replies} packets");
+            // Food, a costume of the park and a portrait, asked from the bag (E-89).
+            uint Bag(string id, long amount = 1)
+            {
+                options.Database!.Update(options.PlayerUid!, p => RewardSystem.Apply(data, p, [new(id, amount)]));
+                return Player().Items!.First(i => i.ItemId == id).Serial;
+            }
+            Task UseItem(uint serial) => Send(QuickBarSystem.UseFn, w => w.ItemId(InventorySystem.StackSolt, serial).Int64(1).Wrappers());
+            float whole = options.GetCharacterStats("1051").Hp;
+            uint snack = Bag("Food_004", 2);
+            await UseItem(snack);
+            Expect(Player().Items!.First(i => i.Serial == snack).Amount == 2, "food is not wasted on somebody who is not hurt");
+            session.Battle.SetHealth("1051", 1, whole);
+            await UseItem(snack);
+            for (int i = 0; i < 50 && session.Battle.HealthOf("1051", whole) <= 1; i++) await Task.Delay(20);
+            Expect(Math.Abs(session.Battle.HealthOf("1051", whole) - Math.Min(whole, 1 + 850 + 0.12f * whole)) < 1 && Player().Items!.First(i => i.Serial == snack).Amount == 1, $"food heals: {session.Battle.HealthOf("1051", whole)} of {whole}");
+            float attack = options.GetCharacterStats("1051").Atk;
+            await UseItem(Bag("Food_001"));
+            for (int i = 0; i < 50 && options.GetCharacterStats("1051").Atk == attack; i++) await Task.Delay(20);
+            Expect(Math.Abs(options.GetCharacterStats("1051").Atk - attack - 75) < 0.01f && Player().Items!.All(i => i.ItemId != "Food_001"), "food raises the attack");
+            options.Meals.Eat(new ItemUse(ItemUseKind.Meal, Target: "Atk"), 0);
+            uint portrait = Bag("Avatar_Pukaland");
+            Expect(await Packets(() => UseItem(portrait)) > 1 && ProfileSystem.Avatars(data, Player()).Contains("Avatar_Pukaland"), "a portrait left in the bag");
+            await UseItem(Bag("Item_reduce_sin"));
+            Expect(Lines().Any(l => l.Contains("Mint does not have the wanted level")), "what Mint lacks is said");
+            session.Battle.Recover(["1051"]);
+            await Task.Delay(100);
+            while (sink.Available > 0) await sink.ReceiveAsync();
             replies = await Packets(() => Send(StatisticsFn, w => w.Default()));
             Expect(replies == 1, $"daily statistics: {replies} packets");
             // Relay (F-211): the gauge of the author fills, it empties when the character leaves, and the first relay attack brings the reaction.
@@ -580,6 +607,16 @@ public sealed partial class WorldServer
             walker.Transferred(leaving: true);
             for (int i = 0; i < 5; i++) Step(7 + i * 0.1f, 18454, 436, true);
             Expect(walker.TakeGround() is null, "place on another map");
+            // Nanally walks on walls (F-313): the request as the client sent it, and the same one towards a wall.
+            byte[] usual = Convert.FromHexString("01000000000000000000000000000000000000000000E07FD3");
+            var wall = new BitWriter(); wall.WriteBit(true);
+            foreach (double axis in new[] { 1.0, 0, 0 }) { ulong v = BitConverter.DoubleToUInt64Bits(axis); wall.WriteUInt32((uint)v); wall.WriteUInt32((uint)(v >> 32)); }
+            wall.WriteBit(false);
+            Expect(WorldRpcRouter.ReadsDown(usual, 0, 194) is true && WorldRpcRouter.ReadsDown(wall.ToRawBytes(), 0, 194) is false, "gravity");
+            walker.Transferred(false);
+            void Rest(float from) { for (int i = 0; i < 4; i++) Step(from + i * 0.1f, 9000, 700, true); }
+            walker.OnWall = true; Rest(500); Expect(walker.TakeGround() is null, "a wall is not ground");
+            walker.OnWall = false; Rest(501); Expect(walker.TakeGround() is not null, "ground again");
 
             // Abilities: one answer with the confirmation and the cooldown; the ultimate also spends the energy.
             session.FormationPawns = [new(5, 6, "1051", 1, 1)];
@@ -613,6 +650,7 @@ public sealed partial class WorldServer
             Expect(session.Energy.Of("1051", full) is > 0.88f and < 0.89f, $"energy of a hit: {used} packets, {session.Energy.Of("1051", full)}");
             foreach (string failure in await NamedComponentFailuresAsync()) failures.Add(failure);
             foreach (string failure in await EntryFailuresAsync(data)) failures.Add(failure);
+            foreach (string failure in await PlaceFailuresAsync(data)) failures.Add(failure);
             foreach (string failure in await StoryEffectFailuresAsync(data)) failures.Add(failure);
             var twice = new AbilitySystem.State("1051", 6, 0, []);
             Expect(!twice.Dodged(1000) && twice.Dodged(1620) && !twice.Dodged(2270), "dodge pause rule");
@@ -662,7 +700,7 @@ public sealed partial class WorldServer
             int limited = OpActivitySystem.Login(data, Player(), DateTimeOffset.UtcNow).OfType<StateRpc>().Sum(m =>
                 ActorRpcPacket.Parts(ActorRpcPacket.Block(m.Function, CharacterSystem.PlayerStateFunctionCount, w => m.Args(new RpcWriter(w)))));
             int lastDrain = await Drain();
-            Expect(limited > 2 && lastDrain == 16 + limited && // the notice beside the UID (F-268); the seasons of the abyss (F-254); tycoon balance (F-238); limited events in parts (F-233); events: saved claims, hunter's path and the two of the combat pass (F-231); the quests in progress go before (F-217): two profile lists, affinity, dice boards, garage, quick bar, achievement component, activity and its record
+            Expect(limited > 2 && lastDrain == 16 + limited + CosmeticSystem.Login(data, Player()).Count && // what the account has unlocked (F-321); the notice beside the UID (F-268); the seasons of the abyss (F-254); tycoon balance (F-238); limited events in parts (F-233); events: saved claims, hunter's path and the two of the combat pass (F-231); the quests in progress go before (F-217): two profile lists, affinity, dice boards, garage, quick bar, achievement component, activity and its record
                  Player().Quests!.Count == started, $"nothing to start at the second login ({lastDrain}, {limited} of limited events)");
             Expect(await Call(4, QuestSystem.AcceptFn, w => w.Name("q110102")) == 0, "quest without its previous one");
             Expect(await Call(4, QuestSystem.SetTrackFn, w => w.Name("B110001").Bool(false)) == 1 && Player().TrackedQuest == "B110001", "tracking");

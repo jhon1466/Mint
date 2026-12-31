@@ -102,5 +102,9 @@
   "XL_map_bigworld_test": {
     "Package": "/Game/Maps/Map_bigworld/XL_map_bigworld_test",
     "Partitioned": true
+  },
+  "DLC_SpookHouse_FB": {
+    "Package": "/Game/Maps/Map_DLC/DLC_SpookHouse/DLC_SpookHouse_FB",
+    "Partitioned": true
   }
 }

@@ -262,7 +262,7 @@ internal static class RacingSystem
     {
         if (!data.Racing.Fleets.TryGetValue(id, out var fleet) || index < 0 || index >= fleet.Awards.Count) return Outcome.Refuse($"team {id} has no reward {index}");
         if (AwardState(data, player, fleet, index) is not 1 and var state) return Outcome.Refuse($"reward {index} of {id} is {(state == 2 ? "taken" : "not reached")}");
-        if (RewardSystem.Resolve(data, fleet.Awards[index].Drop, player.RoleLevel, data.WorldLevel(player.RoleLevel), random) is not { Count: > 0 } rewards) return Outcome.Refuse($"drop {fleet.Awards[index].Drop} is not known");
+        if (RewardSystem.Resolve(data, fleet.Awards[index].Drop, player.RoleLevel, AppraisalSystem.Current(data, player), random) is not { Count: > 0 } rewards) return Outcome.Refuse($"drop {fleet.Awards[index].Drop} is not known");
         var noted = With(player, Of(player) with { Awards = new Dictionary<string, int>(Of(player).Awards) { [fleet.Id] = Of(player).Awards.GetValueOrDefault(fleet.Id) | 1 << index } });
         return EventSystem.Give(data, player, noted, rewards, $"reward {index} of {fleet.Id}: {string.Join(", ", rewards.Select(r => $"{r.ItemId} x{r.Amount}"))}", _ => []);
     }

@@ -25,6 +25,8 @@ internal static class StaminaSystem
         bool _active;
 
         public int Gait { get; set; } = Running;
+        /// <summary>How much faster it fills with a meal.</summary>
+        public float Refill { get; set; } = 1;
         public float Current { get { lock (_lock) return _current; } }
 
         /// <returns>True if nobody is refilling yet and the caller must start.</returns>
@@ -62,7 +64,7 @@ internal static class StaminaSystem
         void Advance(long now)
         {
             long from = Math.Max(_last, _refillAt);
-            if (now > from) _current = Math.Min(Max, _current + (now - from) / 1000f * RunningRefill * (Gait == Running ? 1 : 2));
+            if (now > from) _current = Math.Min(Max, _current + (now - from) / 1000f * RunningRefill * Refill * (Gait == Running ? 1 : 2));
             _last = now;
         }
     }

@@ -160,7 +160,7 @@ internal static class EventSystem
         if (channel != 4) return null;
         switch (function)
         {
-            case LevelFn: return ClaimLevels(data, player, args, random);
+            case LevelFn: return ClaimLevels(data, player, args, now, random);
             case WizardFn: return ClaimGuide(data, player, args.Int32(), random);
             case ChapterFn: return ClaimChapter(data, player, args.Int32(), random);
             case ActivityFn:
@@ -208,9 +208,10 @@ internal static class EventSystem
         }
     }
 
-    static Outcome ClaimLevels(GameDataManager data, PlayerProfile player, RpcReader args, Random random)
+    static Outcome ClaimLevels(GameDataManager data, PlayerProfile player, RpcReader args, DateTimeOffset now, Random random)
     {
         int type = args.Int32();
+        if (type is AppraisalSystem.Decrease or AppraisalSystem.Restore or AppraisalSystem.AskTime) return AppraisalSystem.Handle(data, player, type, now);
         if (type is not (2 or 3)) return Outcome.Refuse($"account level message {type} is not known");
         var ready = ReadyLevels(data, player);
         if (type == 2)
@@ -243,7 +244,7 @@ internal static class EventSystem
         var rewards = new List<RewardSystem.Reward>();
         foreach (string drop in drops)
         {
-            if (RewardSystem.Resolve(data, drop, player.RoleLevel, data.WorldLevel(player.RoleLevel), random) is not { Count: > 0 } content) return Outcome.Refuse($"{what}: unknown content {drop}");
+            if (RewardSystem.Resolve(data, drop, player.RoleLevel, AppraisalSystem.Current(data, player), random) is not { Count: > 0 } content) return Outcome.Refuse($"{what}: unknown content {drop}");
             rewards.AddRange(content);
         }
         rewards = [.. rewards.GroupBy(r => r.ItemId, StringComparer.OrdinalIgnoreCase).Select(g => new RewardSystem.Reward(g.Key, g.Sum(r => r.Amount)))];

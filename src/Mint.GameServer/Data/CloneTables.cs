@@ -15,6 +15,12 @@ public sealed record CloneInfo(string Id, string Kind, string Map, string Stamin
 /// <summary>Tables of the dungeons and weekly bosses (F-253).</summary>
 public sealed class CloneTables
 {
+    /// <summary>The haunted house of the park: a map of its own that is entered like a dungeon, without rewards or groups of enemies (F-316).</summary>
+    public const string House = "DLC_SpookHouse_FB", HouseKind = "PukalandHauntedHouse", HouseDoor = "Pukaland_HauntedHouse_01";
+
+    public CloneInfo? HauntedHouse { get; private set; }
+    public bool TryGet(string id, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out CloneInfo? clone) =>
+        Clones.TryGetValue(id, out clone) || (clone = id.Equals(House, StringComparison.OrdinalIgnoreCase) ? HauntedHouse : null) is not null;
     public Dictionary<string, CloneInfo> Clones { get; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>Enemies of each group.</summary>
     public Dictionary<string, int> Enemies { get; } = new(StringComparer.OrdinalIgnoreCase);
@@ -58,6 +64,9 @@ public sealed class CloneTables
         Rows(directory, "CloneSystem/CloneSystemDataTable", (id, v) =>
         {
             string kind = Kind(Text(v, "CloneType"));
+            if (kind == HouseKind && MapStarts.Load(directory).GetValueOrDefault(maps.GetValueOrDefault(Text(v, "MatchCfgMapKey"), ""))?.Starts.FirstOrDefault() is { } first)
+                t.HauntedHouse = new(id, kind, maps[Text(v, "MatchCfgMapKey")], "", [], FormattableString.Invariant($"{first.At[0]:F6},{first.At[1]:F6},{first.At[2]:F6}|0.000000,{first.Yaw:F6},0.000000|1.000000,1.000000,1.000000"),
+                    [], false, true, false, "", "", HouseDoor, 0, HouseDoor);
             if (!Kinds.Contains(kind) || !entrances.TryGetValue(id, out var door)) return;
             string map = v.TryGetProperty("bCrossScene", out var cross) && cross.ValueKind == JsonValueKind.True ? maps.GetValueOrDefault(Text(v, "MatchCfgMapKey"), "?") : "";
             var guid = Guid(map.Length == 0 ? city : LevelSpawners.GetValueOrDefault(map, ""));

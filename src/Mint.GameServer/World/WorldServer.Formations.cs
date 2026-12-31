@@ -25,7 +25,12 @@ public sealed partial class WorldServer
             await SendFormationsAsync(session, CancellationToken.None);
             return;
         }
+        await ShowFormationsAsync(session, previous, next, description);
+    }
 
+    /// <summary>Teams already stored: the client gets them, and its pawns if the active team is another.</summary>
+    async Task ShowFormationsAsync(WorldSession session, FormationSystem.State previous, FormationSystem.State next, string description)
+    {
         session.Formations = next;
         log($"[{session.Endpoint}] formation saved: {description}; active team {next.Active} [{string.Join(", ", next.Formations[next.Active].Characters)}]");
         await SendFormationsAsync(session, CancellationToken.None);

@@ -188,6 +188,40 @@ public sealed partial class WorldServer
             await StateAsync(TutorialSystem.EnterStateToServerFn, TutorialSystem.VehicleCombatState);
             Expect(!Armed(), "a car without weapon shoots");
 
+            // Park (E-84): the weapon and the effects come with the game and go with it.
+            session.ActivePawnGuid = pawn.ActorGuid;
+            foreach (string lent in new[] { "AirGun_01", "DropTower_01" })
+            {
+                var info = data.Pukaland.Games[lent];
+                string shot = PukalandSystem.ToolOf(info)!.Value.Effect, ability = data.Kits.Of(shot)!.Grants[0].Ability.Split('/')[^1];
+                await server.CloseWeaponAsync(session, pawn, CancellationToken.None);
+                await server.OpenWeaponAsync(session, pawn, CancellationToken.None);
+                bool usual = session.Weapons.TryGetValue(pawn.ActorGuid, out var before);
+                bool Wears() => info.Effects.All(e => mine.BuffOf(e) is not null);
+                session.Pukaland = new PukalandSystem.Game(info, Guid.NewGuid().ToByteArray(), DateTimeOffset.UtcNow, new HashSet<string>());
+                await server.FitParkAsync(session);
+                Expect(Wears() && mine.BuffOf(shot) is null && session.Weapons.GetValueOrDefault(pawn.ActorGuid) == before, $"{lent}: effects of the game");
+                session.Pukaland = session.Pukaland with { Armed = true };
+                await server.FitParkAsync(session);
+                var held = session.Weapons.GetValueOrDefault(pawn.ActorGuid);
+                Expect(mine.BuffOf(shot) is not null && mine.CanUse(ability) && held is not null && held != before, $"{lent}: no weapon ({mine.BuffOf(shot) is not null}, {ability} {mine.CanUse(ability)}, {held is not null}, {held != before})");
+                await TakeAsync();
+                await server.FitParkAsync(session);
+                Expect((await TakeAsync()).Count == 0, $"{lent}: weapon given twice");
+                session.Pukaland = session.Pukaland with { Over = true, Armed = false };
+                await server.FitParkAsync(session);
+                Expect(mine.BuffOf(shot) is null && !mine.CanUse(ability) && info.Effects.All(e => mine.BuffOf(e) is null), $"{lent}: the weapon stays");
+                Expect(session.Weapons.ContainsKey(pawn.ActorGuid) == usual && session.Weapons.GetValueOrDefault(pawn.ActorGuid) != held && session.ParkLent.Pawn == 0, $"{lent}: the usual weapon does not come back");
+            }
+            session.Pukaland = new PukalandSystem.Game(data.Pukaland.Games["HauntedHouse_01"], Guid.NewGuid().ToByteArray(), DateTimeOffset.UtcNow, new HashSet<string>());
+            await server.FitParkAsync(session);
+            Expect(mine.BuffOf("GE_HauntedHouse") is not null, "haunted house: its effect is not put");
+            session.Pukaland = session.Pukaland with { Over = true };
+            await server.FitParkAsync(session);
+            Expect(mine.BuffOf("GE_HauntedHouse") is null, "haunted house: its effect stays");
+            session.Pukaland = null;
+            await TakeAsync();
+
             // Selfie drone (E-57, F-293): the official requests of 27/12, from the selfie and twice in a row.
             session.ActivePawnGuid = pawn.ActorGuid;
             static string Fields(params (uint Handle, ulong Guid)[] fields)
@@ -241,6 +275,73 @@ public sealed partial class WorldServer
             Expect(Lines().All(l => !l.Contains("not understood") && !l.Contains("Exception")), string.Join(" | ", Lines().Where(l => l.Contains("not understood") || l.Contains("Exception")).Take(3)));
         }
         finally { File.Delete(path); }
+        return failures;
+    }
+
+    /// <summary>The way into the haunted house and into a lesson: the client knows where it is before its screen opens (E-86).</summary>
+    static async Task<IReadOnlyList<string>> PlaceFailuresAsync(GameDataManager data)
+    {
+        var failures = new List<string>();
+        void Expect(bool ok, string what) { if (!ok) failures.Add("place: " + what); }
+        static string Bits(BitWriter w) { var r = new BitReader(w.ToRawBytes()); return string.Concat(Enumerable.Range(0, w.Position).Select(_ => r.ReadBit() ? '1' : '0')); }
+        string path = Path.Combine(Path.GetTempPath(), $"mint-place-{Guid.NewGuid():N}.json");
+        using var udp = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
+        using var sink = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
+        sink.Client.ReceiveBufferSize = 16 << 20;
+        try
+        {
+            var options = new WorldReplicationOptions { GameData = data, Database = new PlayerDatabase("0,0,0|0,0,0|1,1,1", "/Game/X.X_C", path, starter: RewardSystem.DefaultStarter) };
+            options.SetPlayerRoleId(1);
+            options.SetPlayerUid("check");
+            var house = data.Clones.HauntedHouse!;
+            options.Database.Update("check", p => p with
+            {
+                TutorialSkipped = false, Sandbox = false, Quests = [], Map = house.Map, Transform = house.Start,
+                Characters = [.. (p.Characters ?? []).Where(c => c.CharacterId != "1051"), new PlayerCharacter("1051")],
+                Events = (p.Events ?? PlayerEvents.Empty) with { Clones = CloneSystem.Of(p) with { Inside = house.Id } },
+            });
+            bool begun = false;
+            var server = new WorldServer(0, l => { if (l.Contains("world initial state sent")) begun = true; }, options) { _udp = udp, _pawnLoadDelay = TimeSpan.Zero, EntryDelay = TimeSpan.FromMilliseconds(1500) };
+            var run = server._clone = new CloneSystem.Run(house, new CloneNode(-1, 0, "", 0, "", ""));
+            var endpoint = (IPEndPoint)sink.Client.LocalEndPoint!;
+            var state = new ControlSessionState(1, 1, 1, new byte[16]);
+            server._connected[endpoint] = new byte[20];
+            server._controlStates[endpoint] = state;
+            using var stop = new CancellationTokenSource();
+            var entry = server.SendInitialReplicationAsync(endpoint, state, stop.Token);
+            while (!begun && !entry.IsCompleted) await Task.Delay(5);
+            await Task.Delay(50);
+            var place = new BitWriter();
+            CloneSystem.WriteState(place, run);
+            string wanted = Bits(place);
+            bool told = false;
+            while (sink.Available > 0) told |= ReadBunch((await sink.ReceiveAsync()).Buffer) is { Channel: 4 } bunch && bunch.Payload.Contains(wanted, StringComparison.Ordinal);
+            Expect(begun && told, "the client is not told which dungeon it is in with the first state of the world");
+            Expect(options.GetCharacterProgress("1051").Lent && options.IsTemporary("1051"), "the lent character is not marked as temporary");
+            // The house does not wait for the menus: it starts with the main screen, once (E-87).
+            var inside = server._sessions[endpoint];
+            Expect(run.Step == CloneSystem.Step.Entering, "the house starts before its screen is up");
+            for (int i = 0; i < 2; i++) await server.HandleRequestAsync(inside, PlayerStateChannel, MainScreenFn, new RpcReader(new BitReader([]), 0));
+            Expect(run.Step == CloneSystem.Step.Fighting && run.Tasks.Count == 2 && inside.LoanTold == inside.Trial is not null, "the house does not start with its screen");
+            stop.Cancel();
+            try { await entry; } catch (OperationCanceledException) { }
+            options.Database.Update("check", p => p with { Map = null, Events = p.Events! with { Clones = CloneSystem.Of(p) with { Inside = "" } } });
+            Expect(!options.GetCharacterProgress("1051").Lent, "the own character stays marked after leaving");
+
+            // An effect of the park waits until the client has loaded it: flag in the header, and its number after the names.
+            var basis = new byte[16];
+            byte[] Named(ulong[] first) => ActorPropertyPacket.CreateSubobject(basis, 1, 1, 0, 5, 1, 77, 6, "AbilitySystemComponent", [], fieldStreamOnly: w => w.WriteBit(true), extraExports: [(901, 902, "Default__A_C", "/Game/A")], mustBeMapped: first);
+            var list = new BitWriter();
+            list.WriteUInt16(1);
+            list.WritePackedUInt64(901);
+            Expect(ReadBunch(Named([901]))!.Value.Payload.Length == ReadBunch(Named([]))!.Value.Payload.Length + list.Position && ReadBunch(Named([901]))!.Value.Payload.Contains(Bits(list), StringComparison.Ordinal), "the effect is not asked for before it is used");
+            Expect(data.Pukaland.Games.Values.SelectMany(g => g.Effects.Concat(PukalandSystem.ToolOf(g) is { } tool ? [tool.Effect] : [])).All(e => LoadsLate(data.Kits.Of(e)!.Package)), "effects of the park that the client may not have loaded");
+
+            static string End(string trial) { var w = new BitWriter(); QuestSystem.TrialNotice(trial).Args(new RpcWriter(w)); return Bits(w)[^9..]; }
+            Expect(End("Trial01_Skia") == "110001100" && End(CloneTables.HouseKind) == "101001100", $"kind of lending: {End("Trial01_Skia")}, {End(CloneTables.HouseKind)}"); // the first, as in N1
+        }
+        catch (Exception ex) { Expect(false, $"{ex.GetType().Name}: {ex.Message}"); }
+        finally { foreach (string file in Directory.GetFiles(Path.GetTempPath(), Path.GetFileNameWithoutExtension(path) + "*")) try { File.Delete(file); } catch (IOException) { } }
         return failures;
     }
 

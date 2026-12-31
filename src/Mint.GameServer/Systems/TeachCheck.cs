@@ -167,7 +167,7 @@ internal static class TeachCheck
         static long Has(PlayerProfile p, string id) => (p.Items ?? []).Where(i => i.ItemId.Equals(id, StringComparison.OrdinalIgnoreCase)).Sum(i => i.Amount);
 
         // A map without its package would load the city again (E-32).
-        foreach (string map in data.Clones.Clones.Values.Select(c => c.Map).Append(TeachTables.Map).Distinct())
+        foreach (string map in data.Clones.Clones.Values.Select(c => c.Map).Append(TeachTables.Map).Append(CloneTables.House).Distinct())
             expect(map is "" or QuestSystem.BigWorld || data.World.Levels.ContainsKey(map), $"map {map} has no package");
         // The mark of the abyss: from the moment that a task is done until it is claimed.
         bool Abyss(PlayerProfile p) => RedPointSystem.Marks(data, p, now).Contains(("Redpoint.ActivityAwardMain.ConfigActivity.AbyssCommon", "None"));

@@ -286,6 +286,7 @@ internal sealed class WorldRpcRouter(
                                         if (onMove is not null && TryReadMove(packet, argsStart, argBits, out var move))
                                             { session.Reported(move); await onMove(session, channel, move.Time); }
                                     }
+                                    else if (fnIndex == GravityFn && ReadsDown(packet, argsStart, argBits) is { } down) session.OnWall = !down;
                                     else if (reliable && onSwitchCharacter is not null &&
                                         TryReadSwitchRequest(session, packet, argsStart, argBits, out var target))
                                     {
@@ -386,6 +387,19 @@ internal sealed class WorldRpcRouter(
         {
             return false;
         }
+    }
+
+    /// <summary>Pawn: Server_SetTargetGravityDirection. The client turns the character by itself; this only tells it.</summary>
+    internal const int GravityFn = 185;
+
+    /// <summary>[1][3 doubles][immediately]: whether the gravity is the usual one. Null if it cannot be read.</summary>
+    internal static bool? ReadsDown(byte[] packet, int start, int bits)
+    {
+        if (bits < 193 || start + bits > packet.Length * 8) return null;
+        var r = new BitReader(packet) { Position = start };
+        if (!r.ReadBit()) return null;
+        r.Position += 128;
+        return BitConverter.UInt64BitsToDouble(r.ReadBits(32) | (ulong)r.ReadBits(32) << 32) < -0.99;
     }
 
     /// <summary>

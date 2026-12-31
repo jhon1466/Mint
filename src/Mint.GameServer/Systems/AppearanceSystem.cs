@@ -14,13 +14,19 @@ namespace Mint.GameServer.Systems;
 internal static class AppearanceSystem
 {
     public const int UnlockFn = 222, RequestFn = 570, PropertiesFn = 501, MessageFn = 211; // ClientAppearanceRpc, ServerAppearanceRpc, ...
-    public const string DefaultOutfit = "DefaultFashion", DefaultGlide = "Fashion_Glide_1075";
-    const int EquipRequest = 1, DecorationRequest = 6, EmojiRequest = 7, UnlockReason = 32;
+    public const string DefaultOutfit = "DefaultFashion", BasicGlide = "Glide_all_Default";
+    const int EquipRequest = 1, DyeRequest = 2, DecorationRequest = 6, EmojiRequest = 7, UnlockReason = 32;
     const int NoticeAppearance = 42, NoticeAppearanceDye = 64, NoticeDecorationEquip = 72, NoticeDecorationEmoji = 76,
         OutfitKind = 1, GlideKind = 2; // ENotifyItemType and EAppearanceType
 
     static bool Same(string a, string b) => a.Equals(b, StringComparison.OrdinalIgnoreCase);
-    static bool IsGlide(string appearance) => appearance.StartsWith("Fashion_Glide_", StringComparison.OrdinalIgnoreCase);
+    static bool IsGlide(string appearance) => appearance.StartsWith("Fashion_Glide_", StringComparison.OrdinalIgnoreCase) || Same(appearance, BasicGlide);
+
+    /// <summary>
+    /// Glider of a character that chose none (DT_AppearanceData.IsDefault); 1070 has its own. The official server never names it:
+    /// it is not in the unlocked list, nor in the character, nor in its item (F-314).
+    /// </summary>
+    public static string DefaultGlide(string characterId) => characterId == "1070" ? "Fashion_Glide_1070" : BasicGlide;
 
     /// <summary>Items that the client never keeps in the bag: they become an appearance.</summary>
     public static bool IsAppearanceItem(GameDataManager data, string itemId) =>
@@ -32,7 +38,7 @@ internal static class AppearanceSystem
         : player.Sex == 1 && data.Progression.Items[itemId].MaleAppearanceId is { } male ? male : data.Progression.Items[itemId].AppearanceId;
 
     public static IReadOnlyList<string> Unlocked(GameDataManager data, PlayerProfile player) =>
-        [.. (player.Items ?? []).Select(i => Of(data, player, i.ItemId)).OfType<string>().Prepend(DefaultGlide).Distinct(StringComparer.OrdinalIgnoreCase)];
+        [.. (player.Items ?? []).Select(i => Of(data, player, i.ItemId)).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase)];
 
     /// <summary>Decorations of the account: the item is only the way to get them, the client keeps them in a list (E-22).</summary>
     public static IReadOnlyList<string> Decorations(GameDataManager data, PlayerProfile player) =>
@@ -45,7 +51,7 @@ internal static class AppearanceSystem
     /// <summary>SendReplicatedObjectPropertyArrayToClient with what Mint knows of the account: outfits, and contacts of the phone.</summary>
     public static StateRpc Login(GameDataManager data, PlayerProfile player) =>
         new(PropertiesFn, w => WriteProperties(w.Raw, CharacterSystem.PlayerStateGuid, [("UnlockAppearanceIds", Unlocked(data, player)), ("UnlockDecorationIds", Decorations(data, player))],
-            [.. LikeabilitySystem.Properties(data, player), .. TycoonSystem.Properties(data, player), TaxiSystem.DriverProperty(data, player), .. FishingSystem.Properties(player), .. HomeSystem.Properties(data, player), .. StoreSystem.Properties(data, player)]));
+            [.. AppraisalSystem.Properties(data, player), .. LikeabilitySystem.Properties(data, player), .. TycoonSystem.Properties(data, player), TaxiSystem.DriverProperty(data, player), .. FishingSystem.Properties(player), .. HomeSystem.Properties(data, player), .. StoreSystem.Properties(data, player), .. PukalandSystem.Properties(player, DateTimeOffset.UtcNow)]));
 
     /// <summary>
     /// Turns the notices of new appearance items into unlocks. Runs after every change of the account, so it also covers
@@ -54,6 +60,8 @@ internal static class AppearanceSystem
     public static Outcome AfterChange(GameDataManager data, PlayerProfile before, Outcome outcome)
     {
         if (outcome.Player is not { } after || ReferenceEquals(before.Items, after.Items)) return outcome;
+        if (CosmeticSystem.Changed(data, before, after) is { } unlocked)
+            outcome = outcome with { Messages = [.. outcome.Messages.Where(m => m is not ItemNotice { Item: PlayerItem item } || !CosmeticSystem.IsUnlock(data, item.ItemId)), .. unlocked] };
         var gained = Unlocked(data, after).Except(Unlocked(data, before), StringComparer.OrdinalIgnoreCase).ToList();
         bool vehicles = !VehicleSystem.Owned(data, after).SequenceEqual(VehicleSystem.Owned(data, before));
         bool decorations = Decorations(data, after).Count != Decorations(data, before).Count;
@@ -76,6 +84,7 @@ internal static class AppearanceSystem
         if (channel != 4 || function != RequestFn) return null;
         int type = args.Enum(4);
         if (type is DecorationRequest or EmojiRequest) return Decorate(data, player, args, type);
+        if (type == DyeRequest) return Dye(data, player, args);
         if (type != EquipRequest) return Outcome.Refuse($"appearance change {type} is not supported yet");
         if (!args.Bool()) throw new InvalidDataException("The change has no parameters.");
         var values = CombatSystem.ReadWrappers(args.Raw, args.Raw.Position + args.Left);
@@ -83,7 +92,7 @@ internal static class AppearanceSystem
         string characterId = Text(values[0]), wanted = Text(values[1]);
         if (player.Characters?.FirstOrDefault(c => c.CharacterId == characterId) is not { } character) return Outcome.Refuse($"character {characterId} is not owned");
 
-        bool glide = IsGlide(wanted), isDefault = Same(wanted, glide ? DefaultGlide : $"Fashion_{characterId}_0");
+        bool glide = IsGlide(wanted), isDefault = Same(wanted, glide ? DefaultGlide(characterId) : $"Fashion_{characterId}_0");
         string? chosen = isDefault ? null : Unlocked(data, player).FirstOrDefault(a => Same(a, wanted));
         if (!isDefault && chosen is null) return Outcome.Refuse($"{wanted} is not unlocked");
         if (!glide && !wanted.StartsWith($"Fashion_{characterId}_", StringComparison.OrdinalIgnoreCase)) return Outcome.Refuse($"{wanted} does not belong to {characterId}");
@@ -94,9 +103,10 @@ internal static class AppearanceSystem
         {
             Success,
             new ItemNotice(NoticeAppearance, changed, Wrapper.Enum(glide ? GlideKind : OutfitKind), Wrapper.Name(chosen ?? "None")),
-            new PawnLook(characterId, glide ? GlideHandle : OutfitHandle, chosen ?? (glide ? DefaultGlide : DefaultOutfit)),
+            new PawnLook(characterId, glide ? GlideHandle : OutfitHandle, chosen ?? (glide ? DefaultGlide(characterId) : DefaultOutfit)),
         };
         if (!glide) messages.Add(new PawnDecorations(characterId, ActiveDecorations(characterId, chosen, player.Events?.Decorations)));
+        if (!glide && player.Events?.Dyes is { Count: > 0 }) messages.Add(new PawnDye(characterId, DyeOf(player.Events, characterId, chosen)));
         return new Outcome(after, $"{characterId} wears {wanted}", messages);
     }
 
@@ -147,6 +157,25 @@ internal static class AppearanceSystem
         return new Outcome(player with { Events = events with { Decorations = worn } }, $"{characterId} decorations: {string.Join(", ", worn.Where(Here).Select(d => d.Decoration))}", messages);
     }
 
+    /// <summary>[character, outfit, dye]; -1 is the colour of the outfit itself.</summary>
+    static Outcome Dye(GameDataManager data, PlayerProfile player, RpcReader args)
+    {
+        var values = GachaSystem.Values(args);
+        if (values.Count < 3) return Outcome.Refuse($"dye with {values.Count} parameters");
+        string characterId = values[0].Word, outfit = values[1].Word;
+        int dye = (int)values[2].Number;
+        if (player.Characters?.FirstOrDefault(c => c.CharacterId == characterId) is not { } character) return Outcome.Refuse($"character {characterId} is not owned");
+        if (Unlocked(data, player).FirstOrDefault(a => Same(a, outfit)) is not { } known) return Outcome.Refuse($"{outfit} is not unlocked");
+        if (dye != -1 && !(CosmeticSystem.Dyes(data, player).GetValueOrDefault(known)?.Contains(dye) ?? false)) return Outcome.Refuse($"dye {dye} of {outfit} is not unlocked");
+        var events = player.Events ?? PlayerEvents.Empty;
+        var dyes = new Dictionary<string, int>(events.Dyes ?? new Dictionary<string, int>()) { [$"{characterId}/{known}"] = dye };
+        var messages = new List<Outgoing> { Success, new ItemNotice(NoticeAppearanceDye, character, Wrapper.Name(known), Wrapper.Int32(dye)) };
+        if (Same(character.Outfit ?? "", known)) messages.Add(new PawnDye(characterId, dye));
+        return new Outcome(player with { Events = events with { Dyes = dyes } }, $"{characterId}: dye {dye} of {known}", messages);
+    }
+
+    public static int DyeOf(PlayerEvents? events, string characterId, string? outfit) => outfit is null ? -1 : events?.Dyes?.GetValueOrDefault($"{characterId}/{outfit}", -1) ?? -1;
+
     static bool On(IReadOnlyList<(byte Type, byte[] Data)> values) => values.Count > 3 && values[3].Data.Any(b => b != 0);
 
     static bool MatchesOutfit(string characterId, string? equippedOutfit, string outfit) =>
@@ -184,12 +213,12 @@ internal static class AppearanceSystem
         foreach (var d in emojis) { RpcWriter.RawName(w, d.Outfit); RpcWriter.RawName(w, d.Decoration); RpcWriter.RawName(w, d.Emoji!); }
     }
 
-    public const uint OutfitHandle = 95, DecorationHandle = 98, GlideHandle = 102; // pawn: FashionDyeData.FashionID, FashionDyeData.DecorationIDs, GlideFashionID
+    public const uint OutfitHandle = 95, DyeHandle = 96, DecorationHandle = 98, GlideHandle = 102; // pawn: FashionDyeData.FashionID, FashionDyeData.DecorationIDs, GlideFashionID
 
     internal static StateRpc Success => new(MessageFn, w => w.Text("ui_appearance_equip_success").Default().Name("Common"));
 
     /// <summary>AppearanceEquipData and FashionDyeDataArray of a character item: only what is not the default.</summary>
-    public static void WriteEquipped(BitWriter w, string? outfit, string? glide)
+    public static void WriteEquipped(BitWriter w, string? outfit, string? glide, int dye = -1)
     {
         string[] worn = [.. new[] { outfit, glide }.OfType<string>()];
         w.WriteUInt16((ushort)worn.Length);
@@ -197,7 +226,7 @@ internal static class AppearanceSystem
         w.WriteUInt16((ushort)(outfit is null ? 0 : 1));
         if (outfit is null) return;
         RpcWriter.RawName(w, outfit);
-        w.WriteInt32(-1); // no dye
+        w.WriteInt32(dye); // -1: none
     }
 
     /// <summary>TArray of {object, properties}; each value is its own bit stream, padded to a byte and not compressed.</summary>
@@ -236,6 +265,9 @@ internal static class AppearanceSystem
 
 /// <summary>One appearance property of a pawn; only sent if the character is in the world.</summary>
 internal sealed record PawnLook(string CharacterId, uint Handle, string Appearance) : Outgoing;
+
+/// <summary>Colour of the outfit that a pawn wears.</summary>
+internal sealed record PawnDye(string CharacterId, int Dye) : Outgoing;
 
 /// <summary>Decorations worn on the character's active outfit (FashionDyeData.DecorationIDs, handle 98).</summary>
 internal sealed record PawnDecorations(string CharacterId, IReadOnlyList<string> Decorations) : Outgoing;

@@ -92,14 +92,14 @@ internal static class ShopSystem
         {
             for (long i = 0; i < units; i++)
             {
-                if (RewardSystem.Resolve(data, drop, player.RoleLevel, data.WorldLevel(player.RoleLevel), random) is not { Count: > 0 } content)
+                if (RewardSystem.Resolve(data, drop, player.RoleLevel, AppraisalSystem.Current(data, player), random) is not { Count: > 0 } content)
                     return Outcome.Refuse($"{good.ItemId}: unknown content {drop}");
                 gained.AddRange(content);
             }
         }
         else
         {
-            if (AppearanceSystem.IsAppearanceItem(data, good.ItemId) && (units > 1 || (player.Items ?? []).Any(i => Same(i.ItemId, good.ItemId))))
+            if (CosmeticSystem.Hidden(data, good.ItemId) && (units > 1 || (player.Items ?? []).Any(i => Same(i.ItemId, good.ItemId))))
                 return Outcome.Refuse($"{good.ItemId} is already owned");
             long owned = player.Items?.FirstOrDefault(i => i.ItemId.Equals(good.ItemId, StringComparison.OrdinalIgnoreCase))?.Amount ?? 0;
             if (item.Type != "FORK" && item.MaxAmount > 0 && owned + units > item.MaxAmount) return Outcome.Refuse($"{good.ItemId}: the bag is full");

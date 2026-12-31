@@ -91,6 +91,8 @@ internal static class CityCheck
         CloneCheck.Run(data, Player([]), expect);
         AbyssCheck.Run(data, Player([]), expect);
         CounterCheck.Run(data, Player([]), expect);
+        PukalandCheck.Run(data, Player([]), expect);
+        ItemUseCheck.Run(data, Player([]), expect);
         Kept(data, expect);
         expect(TycoonSystem.Of(Player() with { Obtained = new() { ["fons"] = 500 } }).Total == 1000, "what an older account earned");
     }

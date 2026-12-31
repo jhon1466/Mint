@@ -68,6 +68,12 @@ aes*.txt
 !/src/Mint.GameServer/Data/Configs/Vehicle/DT_vehicleModuleData.json
 !/src/Mint.GameServer/Data/Configs/Vehicle/VehicleDeformDataTable.json
 !/src/Mint.GameServer/Data/Configs/Avarta/AvatarDataTable.json
+!/src/Mint.GameServer/Data/Configs/Avarta/AvatarFrameDataTable.json
+!/src/Mint.GameServer/Data/Configs/PlayerInfo/DT_BusinessCardConfig.json
+!/src/Mint.GameServer/Data/Configs/PlayerInfo/DT_MedalConfig.json
+!/src/Mint.GameServer/Data/Configs/PlayerInfo/DT_TitleSystemConfig.json
+!/src/Mint.GameServer/Data/Configs/MenuWallpaper/BP_MenuThemeData.json
+!/src/Mint.GameServer/Data/Configs/MenuWallpaper/DT_MobileShellData.json
 !/src/Mint.GameServer/Data/Configs/Character/DT_Character.json
 !/src/Mint.GameServer/Data/Configs/Character/BP_EquipMeltPackData.json
 !/src/Mint.GameServer/Data/Configs/Character/DT_CharacterAbilityConfig.json
@@ -89,6 +95,13 @@ aes*.txt
 !/src/Mint.GameServer/Data/Configs/Inventory/DT_CapitalItemConfig.json
 !/src/Mint.GameServer/Data/Configs/Inventory/DT_ItemConfig.json
 !/src/Mint.GameServer/Data/Configs/Mail/DT_MailConditionConfig.json
+!/src/Mint.GameServer/Data/Configs/Pukaland/DT_PukalandAtmosphereGameDefinition.json
+!/src/Mint.GameServer/Data/Configs/Pukaland/DT_PukalandGameDefinition.json
+!/src/Mint.GameServer/Data/Configs/Pukaland/DT_PukalandManualAtmosphere.json
+!/src/Mint.GameServer/Data/Configs/Pukaland/DT_PukalandManualLarge.json
+!/src/Mint.GameServer/Data/Configs/Pukaland/DT_PukalandManualSimpleQuest.json
+!/src/Mint.GameServer/Data/Configs/Pukaland/DT_PukalandManualSmall.json
+!/src/Mint.GameServer/Data/Configs/Pukaland/DT_PukalandPunchConfig.json
 !/src/Mint.GameServer/Data/Configs/Mail/DT_NewGameSystemMailOverSea.json
 !/src/Mint.GameServer/Data/Configs/MapExplore/DT_MapExploreConfig.json
 !/src/Mint.GameServer/Data/Configs/MapExplore/DT_MapExploreValueConfig.json
@@ -106,6 +119,7 @@ aes*.txt
 !/src/Mint.GameServer/Data/Configs/Mint/EnemyBalance.json
 !/src/Mint.GameServer/Data/Configs/Mint/LevelPaths.json
 !/src/Mint.GameServer/Data/Configs/Mint/LotteryModules.json
+!/src/Mint.GameServer/Data/Configs/Mint/MissionNames.es.json
 !/src/Mint.GameServer/Data/Configs/Mint/Names.es.json
 !/src/Mint.GameServer/Data/Configs/Mint/RpcNames.json
 !/src/Mint.GameServer/Data/Configs/Mint/StartPoints.json
@@ -271,4 +285,6 @@ aes*.txt
 !/src/Mint.GameServer/Data/Configs/Vision/DT_Vision.json
 !/src/Mint.GameServer/Data/Configs/Vision/DT_VisionCategory.json
 !/src/Mint.GameServer/Data/Configs/Vision/DT_VisionReceiveAward.json
+!/src/Mint.GameServer/Data/Configs/Character/CultivationGuide/DT_CultivationGuideData.json
+!/src/Mint.GameServer/Data/Configs/Equipment/DT_EquipmentPlanData.json
 # Por si se me olvida subir algo xd

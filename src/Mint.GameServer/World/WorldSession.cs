@@ -72,6 +72,12 @@ internal sealed class WorldSession
     public FishingSystem.Line Fishing { get; set; } = new();
     public NetFishingSystem.Round? NetFishing { get; set; }
     public ClawSystem.Try? Claw { get; set; }
+    /// <summary>The game of the park that is being played, or the last one (F-315).</summary>
+    public PukalandSystem.Game? Pukaland { get; set; }
+    /// <summary>Character that wears what the park lends, its effects and whether it holds the weapon.</summary>
+    public (ulong Pawn, IReadOnlyList<string> Effects, bool Armed) ParkLent { get; set; } = (0, [], false);
+    public byte[]? ParkToken { get; set; }
+    public SemaphoreSlim ParkGate { get; } = new(1, 1);
     /// <summary>Vehicle that the player drives.</summary>
     public string? Vehicle { get; set; }
     /// <summary>Round of the store run by hand.</summary>
@@ -80,6 +86,8 @@ internal sealed class WorldSession
     public RacingSystem.Race? Race { get; set; }
     /// <summary>Transfers that the client said it finished.</summary>
     public int Arrivals { get; set; }
+    /// <summary>The client already knows in this map which loan it plays with: telling it again during the game could change the character.</summary>
+    public bool LoanTold { get; set; }
     /// <summary>Where the camera is and looks, if the client told.</summary>
     public (double X, double Y, double Z, double Pitch, double Yaw)? View { get; set; }
     /// <summary>Ring gauge of each character: full, the next change of character is a relay (F-211).</summary>
@@ -94,9 +102,13 @@ internal sealed class WorldSession
     bool _groundChanged, _stood, _elsewhere;
     ((double X, double Y, double Z) Place, float Time)? _flat;
 
+    /// <summary>The player walks on a wall (Nanally): that place is not ground, and he could not enter there again.</summary>
+    public bool OnWall { get; set; }
+
     public void Reported(MoveReport move)
     {
         Reported(move.Place);
+        if (OnWall) { _stood = false; _flat = null; return; }
         if (move.Place is not { } p || Position != move.Place) { _stood = false; _flat = null; return; }
         // On a vehicle nobody "stands": a fast second without going up or down counts too. Falling, gliding and climbing do not.
         bool riding = false;
@@ -115,7 +127,7 @@ internal sealed class WorldSession
     }
 
     /// <summary>The server moves the player: the last place on the ground is no longer valid. On a change of map this connection ends.</summary>
-    public void Transferred(bool leaving) { _elsewhere = leaving; _ground = null; _groundChanged = _stood = false; _flat = null; }
+    public void Transferred(bool leaving) { _elsewhere = leaving; OnWall = false; _ground = null; _groundChanged = _stood = false; _flat = null; }
 
     /// <returns>The last place on the ground, or null if it has not changed since the last time.</returns>
     public string? TakeGround()

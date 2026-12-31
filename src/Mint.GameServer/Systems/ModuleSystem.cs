@@ -416,6 +416,121 @@ internal static class ModuleSystem
         }
     }
 
+    // ---- Orders of the GM tool -------------------------------------------------------------------------------------
+
+    const int GiftReason = 86;
+
+    /// <summary>A new module with the attributes that are wanted, as far as the game gives them to its kind.</summary>
+    static PlayerModule CreateFor(EquipmentTables t, string id, uint serial, long now, Random random, IReadOnlyList<string> main, IReadOnlyList<string> wanted, int level)
+    {
+        var info = t.Modules[id];
+        var module = Create(t, id, serial, now, random);
+        var core = t.CoreAttributes(info.Quality);
+        if (info.Core && main.Select(m => core.FirstOrDefault(c => Same(c, m))).FirstOrDefault(c => c is not null) is { } best) module = module with { Base = [best] };
+        var pool = RandomUnits.ToArray();
+        random.Shuffle(pool);
+        int Rank(string name) => wanted.TakeWhile(w => !Same(w, name)).Count();
+        return module with { Random = [.. pool.OrderBy(u => Rank(u.Name)).Take(info.RandomCount).Select(u => Attribute(u, info))], Level = Math.Min(level, info.MaxLevel) };
+    }
+
+    static List<Outgoing> LevelNotices(PlayerModule module) =>
+        [new ItemNotice(LevelNotice, module, Wrapper.Int32(module.Level)), new ItemNotice(ExpNotice, module, Wrapper.Int32(module.Exp))];
+
+    /// <summary>GM: the whole board that the game recommends. Free modules of the account go first; the missing ones are made.</summary>
+    public static Outcome FitGuide(GameDataManager data, PlayerProfile player, CharacterGuide guide, Func<string, uint> serialOf, long now, Random random)
+    {
+        var t = data.Equipment;
+        string who = guide.CharacterId;
+        if (t.Board(who) is null) return Outcome.Refuse("ese personaje no tiene consola");
+        if (guide.Pieces.Select(p => p.Id).Append(guide.Core).FirstOrDefault(id => !t.Modules.ContainsKey(id)) is { } unknown) return Outcome.Refuse($"el módulo {unknown} no existe");
+        var modules = (player.Modules ?? []).ToList();
+        uint next = player.NextItemSerial;
+        var used = new HashSet<uint>();
+        var raised = new List<PlayerModule>();
+        uint Take(string id, int level)
+        {
+            var mine = modules.Where(m => Same(m.ItemId, id) && !m.Discarded && !used.Contains(m.Serial) && (m.CharacterId is null || m.CharacterId == who))
+                .OrderByDescending(m => m.Level).ThenByDescending(m => m.CharacterId == who).FirstOrDefault();
+            if (mine is null) modules.Add(mine = CreateFor(t, id, next++, now, random, guide.CoreMain, guide.Attributes, level));
+            else if (mine.Level < Math.Min(level, t.Modules[id].MaxLevel))
+            {
+                var better = mine with { Level = Math.Min(level, t.Modules[id].MaxLevel), Exp = 0 };
+                modules[modules.IndexOf(mine)] = better;
+                raised.Add(mine = better);
+            }
+            used.Add(mine.Serial);
+            return mine.Serial;
+        }
+        var places = guide.Pieces.Select(p => (Serial: Take(p.Id, guide.ModuleLevel), p.Row, p.Column)).ToList();
+        uint core = Take(guide.Core, guide.CoreLevel);
+        var ready = player with { Modules = modules, NextItemSerial = next };
+        var messages = new List<Outgoing>();
+        ProgressionSystem.AddStacks(messages, player, ready, GiftReason);
+        messages.AddRange(raised.SelectMany(LevelNotices));
+
+        var work = new Work(data, ready, serialOf);
+        work.Clear(who);
+        foreach (var (serial, row, column) in places)
+            if (work.Inlay(serial, who, row, column) is { } why) return Outcome.Refuse(why);
+        if (work.InlayCore(core, who) is { } no) return Outcome.Refuse(no);
+        if (work.On(who).Count != places.Count + 1) return Outcome.Refuse("la consola recomendada no encaja");
+        messages.AddRange(work.Messages);
+        return new Outcome(ready with { Modules = work.Modules }, $"{who}: consola recomendada", messages, who);
+    }
+
+    /// <summary>GM: puts one owned module on a character. Without a cell, on the first free place where it fits.</summary>
+    public static Outcome Fit(GameDataManager data, PlayerProfile player, string who, uint serial, int? row, int? column, Func<string, uint> serialOf)
+    {
+        var t = data.Equipment;
+        if (player.Characters?.Any(c => c.CharacterId == who) != true) return Outcome.Refuse("la cuenta no tiene ese personaje");
+        if (t.Board(who) is not { } board) return Outcome.Refuse("ese personaje no tiene consola");
+        if (player.Modules?.FirstOrDefault(m => m.Serial == serial) is not { } module || !t.Modules.TryGetValue(module.ItemId, out var info)) return Outcome.Refuse("la cuenta no tiene ese módulo");
+        var work = new Work(data, player, serialOf);
+        if (info.Core)
+        {
+            if (module.CharacterId == who) return Outcome.Refuse("ya lleva ese cartucho");
+            return work.InlayCore(serial, who) is { } no ? Outcome.Refuse(no) : work.Done($"{who}: cartucho {module.ItemId}", who);
+        }
+        if (row is null || column is null)
+        {
+            if (module.CharacterId == who) return Outcome.Refuse("ya lleva ese módulo");
+            var grid = Grid(t, who, Fitted(player, who))!.Rows;
+            bool Free(int r, int c) => info.Cells.All(x => r + x.Row >= 0 && r + x.Row < grid.Length && c + x.Column >= 0 && c + x.Column < grid[r + x.Row].Length && grid[r + x.Row][c + x.Column].State == 0);
+            var place = Enumerable.Range(0, board.Cells.Length).SelectMany(r => Enumerable.Range(0, board.Cells[r].Length).Select(c => (Row: r, Column: c))).Where(p => Free(p.Row, p.Column)).Take(1).ToList();
+            if (place.Count == 0) return Outcome.Refuse("no hay un hueco libre para esa pieza: quita alguna antes");
+            (row, column) = place[0];
+        }
+        return work.Inlay(serial, who, row.Value, column.Value) is { } why ? Outcome.Refuse(why) : work.Done($"{who}: módulo {module.ItemId}", who);
+    }
+
+    /// <summary>GM: takes a module or cartridge off whoever wears it.</summary>
+    public static Outcome TakeOff(GameDataManager data, PlayerProfile player, uint serial, Func<string, uint> serialOf)
+    {
+        var work = new Work(data, player, serialOf);
+        if (work.Of(serial) is not { CharacterId: { } who } module || work.Info(module) is null) return Outcome.Refuse("ese módulo no está puesto");
+        work.Remove(module);
+        return work.Done($"{who}: {module.ItemId} quitado", who);
+    }
+
+    /// <summary>GM: takes everything off a character.</summary>
+    public static Outcome Empty(GameDataManager data, PlayerProfile player, string who, Func<string, uint> serialOf)
+    {
+        var work = new Work(data, player, serialOf);
+        if (work.On(who).Count == 0) return Outcome.Refuse("la consola ya está vacía");
+        work.Clear(who);
+        return work.Done($"{who}: consola vacía", who);
+    }
+
+    /// <summary>GM: sets the level of a module.</summary>
+    public static Outcome SetLevel(GameDataManager data, PlayerProfile player, uint serial, int level)
+    {
+        if (player.Modules?.FirstOrDefault(m => m.Serial == serial) is not { } module || !data.Equipment.Modules.TryGetValue(module.ItemId, out var info)) return Outcome.Refuse("la cuenta no tiene ese módulo");
+        if (level < 0 || level > info.MaxLevel) return Outcome.Refuse($"el nivel debe estar entre 0 y {info.MaxLevel}");
+        if (module.Level == level) return Outcome.Refuse($"ya está en el nivel {level}");
+        var updated = module with { Level = level, Exp = 0 };
+        return new Outcome(With(player, updated), $"{module.ItemId}: nivel {module.Level} -> {level}", LevelNotices(updated), module.CharacterId);
+    }
+
     static void Need(RpcReader args, int bits) { if (args.Left < bits) throw new InvalidDataException("RPC arguments are too short."); }
     static int Count(RpcReader args)
     {

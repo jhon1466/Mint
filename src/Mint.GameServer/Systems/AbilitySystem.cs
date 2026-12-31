@@ -169,7 +169,8 @@ internal static class AbilitySystem
     internal sealed record Granted(string Name, int Input, ulong Guid);
     /// <summary>An effect of the server or of an ability. Seconds -1: until it is taken away.</summary>
     /// <param name="Ability">Ability that made it, or null when it is the server.</param>
-    internal sealed record Buff(int Id, ulong Effect, float Seconds, int Stack, ulong Pawn, ulong? Ability, float StartedAt, ushort? Key = null);
+    internal sealed record Buff(int Id, ulong Effect, float Seconds, int Stack, ulong Pawn, ulong? Ability, float StartedAt, ushort? Key = null,
+        IReadOnlyList<CharacterKits.Mod>? Mods = null, ulong Attributes = 0);
     internal sealed record Call(int Function, byte[] Packet, int Start, int Bits, int HeaderStart, int TotalBits);
     internal sealed record Cooldown(int Id, ulong Effect, float Seconds, IReadOnlyList<string> Tags, ulong Pawn, ulong Ability, float Level, ushort? Key, float StartedAt);
 
@@ -286,11 +287,12 @@ internal static class AbilitySystem
         public IReadOnlyList<string> Buffs { get { lock (_running) return [.. _buffs.Keys]; } }
 
         /// <summary>Puts an effect on the pawn, or changes how many times it is on it.</summary>
-        public (Buff Buff, Action<BitWriter> Write) Put(string name, ulong effect, float seconds, int stack, ulong? ability, float clock, ushort? key = null)
+        public (Buff Buff, Action<BitWriter> Write) Put(string name, ulong effect, float seconds, int stack, ulong? ability, float clock, ushort? key = null,
+            IReadOnlyList<CharacterKits.Mod>? mods = null, ulong attributes = 0)
         {
             lock (_running)
             {
-                var buff = _buffs[name] = new Buff(_buffs.TryGetValue(name, out var old) ? old.Id : ++_effectId, effect, seconds, stack, pawn, ability, clock, key);
+                var buff = _buffs[name] = new Buff(_buffs.TryGetValue(name, out var old) ? old.Id : ++_effectId, effect, seconds, stack, pawn, ability, clock, key, mods, attributes);
                 int from = _effectsVersion++, to = _effectsVersion;
                 return (buff, w => WriteBuff(w, to, from, [], buff));
             }
@@ -613,11 +615,18 @@ internal static class AbilitySystem
         w.WriteInt32(b.Id);
         w.WriteBit(true);
         w.WritePackedUInt32(1); w.WritePackedUInt64(b.Effect);
+        WriteChanged(w, b);
         WriteFloat(w, 3, b.Seconds);
         WriteFloat(w, 4, 0);
         WriteFloat(w, 5, 1);
         w.WritePackedUInt32(6); w.WriteBit(true);
         w.WritePackedUInt32(7); w.WriteBit(true);
+        if (b.Mods is { Count: > 0 } mods)
+        {
+            w.WritePackedUInt32(8); w.WriteUInt16((ushort)mods.Count);
+            for (int i = 0; i < mods.Count; i++) WriteFloat(w, (uint)i + 1, mods[i].Value);
+            w.WritePackedUInt32(0);
+        }
         w.WritePackedUInt32(9); w.WriteInt32(b.Stack);
         w.WritePackedUInt32(11);
         if (b.Ability is { } ability)
@@ -637,6 +646,25 @@ internal static class AbilitySystem
         WriteFloat(w, 12, 1);
         w.WritePackedUInt32(13); WriteKey(w, b.Key);
         WriteFloat(w, 15, b.StartedAt);
+        w.WritePackedUInt32(0);
+    }
+
+    static void WriteText(BitWriter w, string value) { byte[] text = Encoding.ASCII.GetBytes(value + "\0"); w.WriteInt32(text.Length); w.WriteBytes(text); }
+
+    /// <summary>ModifiedAttributes: each attribute once, with all that the effect changes of it.</summary>
+    static void WriteChanged(BitWriter w, Buff b)
+    {
+        if (b.Mods is not { Count: > 0 }) return;
+        var changed = b.Mods.GroupBy(m => m.Attribute, StringComparer.Ordinal).Select(g => (g.Key, Value: g.Sum(m => m.Value) * b.Stack)).ToList();
+        w.WritePackedUInt32(2); w.WriteUInt16((ushort)changed.Count);
+        uint handle = 0;
+        foreach (var (attribute, value) in changed)
+        {
+            w.WritePackedUInt32(++handle); WriteText(w, attribute);
+            w.WritePackedUInt32(++handle); w.WriteBit(true); w.WriteInt32(0); WriteText(w, attribute); w.WriteInt32(0); w.WritePackedUInt64(b.Attributes);
+            w.WritePackedUInt32(++handle); w.WritePackedUInt64(b.Attributes);
+            WriteFloat(w, ++handle, value);
+        }
         w.WritePackedUInt32(0);
     }
 
@@ -803,6 +831,34 @@ internal static class AbilitySystem
             if (Same(w => WritePerfectDodge(w, version, previous, ended, id, effect, attributes, pawn, clock), official)) dodgesOk++;
         }
         log($"ability capture: perfect dodges {dodgesOk}/{dodges} equal bit by bit");
+        // Effects that change attributes (F-313): the client drops the whole effect if the number of changes is not that of its class.
+        int mods = 0, modsOk = 0;
+        var odd = new Dictionary<string, int>();
+        foreach (var row in json.RootElement.TryGetProperty("mods", out var changed) ? changed.EnumerateArray() : [])
+        {
+            mods++;
+            var official = Sample(row, 0);
+            var r = new BitReader(official.Data) { Position = 1 };
+            int version = r.ReadInt32(), previous = r.ReadInt32(), count = r.ReadInt32();
+            r.ReadInt32();
+            int[] ended = [.. Enumerable.Range(0, count).Select(_ => r.ReadInt32())];
+            int id = r.ReadInt32();
+            r.Position += 9;
+            ulong effect = r.ReadPackedUInt64();
+            r.Position = official.Bits - 74; // field 13: whether there is a key, no base key, the key, and then field 15
+            bool keyed = r.ReadPackedUInt32() == 13 && r.ReadBit();
+            r.ReadBit();
+            ushort? key = keyed ? r.ReadUInt16() : null;
+            r.Position = official.Bits - 40;
+            float clock = BitConverter.UInt32BitsToSingle(r.ReadUInt32());
+            string name = row[5].GetString()![..^2];
+            // The changes come from the tables of Mint, not from the sample.
+            var b = new Buff(id, effect, row[7].GetSingle(), row[8].GetInt32(), row[4].GetUInt64(), null, clock, key, data.Kits.Of(name)?.Mods, row[3].GetUInt64());
+            if (Same(w => WriteBuff(w, version, previous, ended, b), official)) modsOk++; else odd[name] = odd.GetValueOrDefault(name) + 1;
+        }
+        log($"ability capture: effects with changes {modsOk}/{mods} equal bit by bit (different: {string.Join(", ", odd.Select(o => $"{o.Value} x {o.Key}"))})");
+        bool kitMods = data.Kits.Of("GE_Nanally_WalkOnWall")?.Mods is [{ Attribute: "CritDamageBase", Value: 0.3f }] && data.Kits.Of("Buff_Shinku_RageMove")?.Mods is [{ Attribute: "JumpZVelocityMaxMult", Value: 0.3f }];
+        if (!kitMods) log("effects of Nanally and Shinku: WRONG");
         // Every character needs a cooldown: without it the ability could be used without pause.
         var missing = data.AbilityAssets.Values.SelectMany(a => a.Abilities.Where(n => n is "Skill" or "UltraSkill").Select(n => $"{a.Prefix}_{n}"))
             .Where(n => data.Abilities.Seconds(n) <= 0).ToList();
@@ -819,6 +875,6 @@ internal static class AbilitySystem
             t.CooldownSlot("GA_Nitsa", ["CoolDown.Player.Skill.Nitsa"]) == SkillInput && t.CooldownSlot("GA_Hathor", ["CoolDown.Player.Skill.Hathor.Skill2"]) >= OtherCooldowns &&
             t.CooldownTags("GA_Mint019_Melee", 0).Count == 0;
         log($"ability cooldowns: tags of each class {(own ? "ok" : "WRONG")}; official cooldowns that the table does not have: {(unknown.Count == 0 ? "none" : string.Join(", ", unknown))}");
-        return own && unknown.Count == 0 && values && tries > 0 && triesOk == tries && acks > 0 && acksOk == acks && coolsOk >= cools - 1 && dodges > 0 && dodgesOk == dodges; // one official sample carries another context
+        return own && unknown.Count == 0 && values && tries > 0 && triesOk == tries && acks > 0 && acksOk == acks && modsOk >= mods - 2 && kitMods && coolsOk >= cools - 1 && dodges > 0 && dodgesOk == dodges; // one official cooldown and two effects carry another context or level
     }
 }

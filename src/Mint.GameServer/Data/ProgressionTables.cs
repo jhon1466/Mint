@@ -10,11 +10,19 @@ public sealed record AvatarInfo(bool Automatic, bool NeedsSex, int Sex)
 }
 
 public sealed record ItemCost(string ItemId, long Amount);
+public enum CosmeticKind { Portrait, Frame, Card, Medal, Title, Theme, Shell }
+public enum ItemUseKind { Heal, Meal, Stamina, Affinity, Pack, Keepsake, Dye, Costume }
+/// <summary>One thing that an item does (a row of its ToolDatas). <paramref name="Target"/>: effect, stamina, drop or outfit.</summary>
+public sealed record ItemUse(ItemUseKind Kind, float Add = 0, float Mult = 0, float Seconds = 0, float Period = 0, string Target = "",
+    IReadOnlyList<(string Role, int Weight, int Min, int Max)>? Roles = null, IReadOnlyList<int>? Dyes = null);
+/// <summary>What an item unlocks when it arrives (F-321). <paramref name="Hours"/>: how long it lasts; 0, for ever.</summary>
+public sealed record CosmeticUnlock(CosmeticKind Kind, string Id, int Hours = 0);
 /// <param name="AutoUse">The client uses the item as soon as it is received: it never stays in the bag.</param>
 /// <param name="AutoUseDropId">Drop given instead of the item when it is used on pickup ("gold_1000").</param>
 public sealed record ItemInfo(string Type, long MaxAmount, int Exp, IReadOnlyList<ItemCost> ExpCost, string? AutoUseDropId,
     bool AutoUse = false, string? AppearanceId = null, string? MaleAppearanceId = null,
-    string Quality = "", IReadOnlyList<ItemCost>? Melt = null, bool CanDiscard = false);
+    string Quality = "", IReadOnlyList<ItemCost>? Melt = null, bool CanDiscard = false, CosmeticUnlock? Unlock = null,
+    IReadOnlyList<ItemUse>? Uses = null, double Cooldown = 0, bool Revives = false, bool Spent = true);
 public sealed record VehicleInfo(string ItemId, string VehicleId, string Name, string VehicleName, string VehicleType, string SourceType,
     string KeyType = "", bool SpawnNear = false, double Cooldown = 0);
 /// <summary>A part of a vehicle, including its paint. <paramref name="Needs"/> are the items that unlock it; null when Mint cannot check the condition.</summary>
@@ -60,6 +68,8 @@ public sealed class ProgressionTables
     public Dictionary<string, string> Decorations { get; } = new(Ids);
     /// <summary>Dice of the gacha; the item that gives one has the same id.</summary>
     public List<string> DiceSkins { get; } = [];
+    /// <summary>Effects of the items that change the look of the character for a while.</summary>
+    public HashSet<string> Costumes { get; } = new(Ids);
     /// <summary>Songs of the radio, in the order of the table (F-271).</summary>
     public List<SongInfo> Songs { get; } = [];
     /// <summary>Songs of each record or album of the bag.</summary>
@@ -101,6 +111,11 @@ public sealed class ProgressionTables
             vehicleData[id] = (label, Text(v, "VehicleType").Split("::")[^1], Text(v, "GetVehicleSourceType").Split("::")[^1],
                 Text(v, "VehicleKeyType").Split("::")[^1], Bool(v, "IsSpawnNear"));
         });
+        // The same field "ItemID" names a card or a medal: the table that has the row tells which.
+        var unlocks = new Dictionary<(CosmeticKind, string), CosmeticUnlock>();
+        foreach (var (kind, file) in new[] { (CosmeticKind.Portrait, "Avarta/AvatarDataTable"), (CosmeticKind.Frame, "Avarta/AvatarFrameDataTable"), (CosmeticKind.Card, "PlayerInfo/DT_BusinessCardConfig"),
+            (CosmeticKind.Medal, "PlayerInfo/DT_MedalConfig"), (CosmeticKind.Title, "PlayerInfo/DT_TitleSystemConfig"), (CosmeticKind.Theme, "MenuWallpaper/BP_MenuThemeData"), (CosmeticKind.Shell, "MenuWallpaper/DT_MobileShellData") })
+            Rows(directory, file, (id, v) => unlocks[(kind, id.ToLowerInvariant())] = new CosmeticUnlock(kind, id, Bool(v, "bLimitedtime") ? (int)Number(v, "Hour") : 0));
         foreach (string file in (string[])["Inventory/DT_ItemConfig", "Inventory/DT_CapitalItemConfig", "Character/DT_Character", "Fork/DT_ForkItemData", "Equipment/DT_Equipment", "Food/DT_FoodItemData"])
             Rows(directory, file, (id, v) =>
             {
@@ -110,10 +125,15 @@ public sealed class ProgressionTables
                 t.Names[id] = Text(name, "SourceString") is { Length: > 0 } text ? text : Text(name, "CultureInvariantString");
                 bool autoUse = Bool(v, "bAutoUseWhenAdd");
                 string? look = null, maleLook = null;
+                CosmeticUnlock? unlock = null;
+                var uses = Uses(v, autoUse);
                 if (autoUse && v.TryGetProperty("ToolDatas", out var tools) && tools.ValueKind == JsonValueKind.Array)
                 {
                     string? Look(string key) => tools.EnumerateArray().Select(d => Text(d, key)).FirstOrDefault(d => d is not ("" or "None"));
                     (look, maleLook) = (Look("AppearanceID"), Look("MaleAppearanceID"));
+                    foreach (var (field, kind) in new[] { ("AvatarID", CosmeticKind.Portrait), ("AvatarFrameID", CosmeticKind.Frame), ("ItemID", CosmeticKind.Card), ("ItemID", CosmeticKind.Medal),
+                        ("TitleConfigID", CosmeticKind.Title), ("ThemeID", CosmeticKind.Theme), ("ShellID", CosmeticKind.Shell) })
+                        if (unlock is null && !Text(v, "ItemType").EndsWith("::ITEM_TYPE_CHARACTER", StringComparison.Ordinal) && Look(field) is { } target) unlock = unlocks.GetValueOrDefault((kind, target.ToLowerInvariant()));
                     drop = tools.EnumerateArray().Where(d => d.ValueKind == JsonValueKind.Object && Text(d, "TreasureBoxType").EndsWith("_FiXED", StringComparison.Ordinal))
                         .Select(d => Text(d, "DropID")).FirstOrDefault(d => d is not ("" or "None"));
                 }
@@ -127,7 +147,9 @@ public sealed class ProgressionTables
                 t.Items[id] = new ItemInfo(Text(v, "ItemType").Split("::ITEM_TYPE_")[^1], Number(v, "MaxAmount"),
                     (int)Number(element, "EXP"), Costs(Text(element, "CostGold")), drop, autoUse, look, maleLook,
                     Text(v, "ItemQuality").Split("QUALITY_")[^1], melt.GetValueOrDefault(Text(v, "MeltPackID")),
-                    v.TryGetProperty("bCanDiscard", out var discard) && discard.ValueKind == JsonValueKind.True && Text(v, "DiscardDropID") is "" or "None");
+                    v.TryGetProperty("bCanDiscard", out var discard) && discard.ValueKind == JsonValueKind.True && Text(v, "DiscardDropID") is "" or "None", unlock,
+                    uses, Number(v, "ItemCD"), Text(v, "ItemType").EndsWith("_FOOD", StringComparison.Ordinal) && Text(Object(v, "UseContext"), "SourceString").StartsWith("复活", StringComparison.Ordinal), Number(v, "ItemUseCount") > 0);
+                t.Costumes.UnionWith(uses.Where(u => u.Kind == ItemUseKind.Costume).Select(u => u.Target));
             });
         Rows(directory, "Music/DT_PlayerMusic", (id, v) => t.Songs.Add(new SongInfo(id, Text(Object(v, "MusicTitle"), "SourceString"),
             Text(v, "SourceItemID") is "" or "None" && Text(v, "SourceQuestID") is "" or "None", Bool(v, "bIsListMusic"))));
@@ -224,6 +246,32 @@ public sealed class ProgressionTables
                 Named(Text(v, "UnLockID")) ? Text(v, "UnLockID") : "", Named(Text(v, "ProductId")), conditions);
         });
         return t;
+    }
+
+    static List<ItemUse> Uses(JsonElement item, bool autoUse)
+    {
+        var uses = new List<ItemUse>();
+        if (!item.TryGetProperty("ToolDatas", out var tools) || tools.ValueKind != JsonValueKind.Array) return uses;
+        foreach (var d in tools.EnumerateArray().Where(d => d.ValueKind == JsonValueKind.Object))
+        {
+            static float Real(JsonElement v, string name) => v.TryGetProperty(name, out var n) && n.ValueKind == JsonValueKind.Number ? n.GetSingle() : 0;
+            if (Real(d, "HPAdd") > 0 || Real(d, "HPMult") > 0) uses.Add(new(ItemUseKind.Heal, Real(d, "HPAdd"), Real(d, "HPMult")));
+            if (Object(d, "BuffData") is { ValueKind: JsonValueKind.Object } buff)
+            {
+                string effect = Text(Object(d, "BuffClass"), "AssetPathName").Split('.')[0].Split('/')[^1];
+                if (effect.StartsWith("Buff_Food_", StringComparison.Ordinal))
+                    uses.Add(new(ItemUseKind.Meal, Real(buff, "fStrengthAdd"), Real(buff, "fStrengthMult"), Real(buff, "fDuration"), Real(buff, "fPeriod"), effect["Buff_Food_".Length..]));
+                else if (Text(Object(d, "BuffClass"), "AssetPathName").Contains("/Ginger/", StringComparison.Ordinal)) uses.Add(new(ItemUseKind.Costume, Target: effect));
+            }
+            if (Real(d, "AddStaminaValue") > 0) uses.Add(new(ItemUseKind.Stamina, Real(d, "AddStaminaValue"), Target: Text(d, "StaminaName")));
+            if (autoUse && Text(d, "DropID") is not ("" or "None") and var drop && !Text(d, "TreasureBoxType").EndsWith("_RAND", StringComparison.Ordinal)) uses.Add(new(ItemUseKind.Pack, Target: drop));
+            if (d.TryGetProperty("AddValueInfos", out var infos) && infos.ValueKind == JsonValueKind.Array && infos.GetArrayLength() > 0)
+                uses.Add(new(ItemUseKind.Affinity, Roles: [.. infos.EnumerateArray().Select(i => (Text(i, "LikeabilityID"), (int)Number(i, "Height"), (int)Number(i, "Min"), (int)Number(i, "Max")))]));
+            if (d.TryGetProperty("FashionDyeIds", out var dyes) && dyes.ValueKind == JsonValueKind.Array)
+                foreach (string outfit in (string[])[Text(d, "FashionID"), Text(d, "MaleFashionID")])
+                    if (outfit is not ("" or "None")) uses.Add(new(ItemUseKind.Dye, Target: outfit, Dyes: [.. dyes.EnumerateArray().Select(n => n.GetInt32())]));
+        }
+        return uses;
     }
 
     /// <summary>"OverseaTime" of a dated field, in UTC.</summary>

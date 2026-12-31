@@ -26,7 +26,7 @@ internal static class LikeabilitySystem
     internal static PlayerLikeability State(PlayerProfile player) => player.Likeability ?? PlayerLikeability.Empty;
 
     /// <summary>Photos and mementos of a character: the phone album keeps them, they never reach the bag.</summary>
-    static bool IsKeepsake(GameDataManager data, string id) => id.StartsWith("Friendship_", Ids) && data.Progression.Items.GetValueOrDefault(id) is { AutoUse: true };
+    internal static bool IsKeepsake(GameDataManager data, string id) => id.StartsWith("Friendship_", Ids) && data.Progression.Items.GetValueOrDefault(id) is { AutoUse: true };
 
     // ---- affinity ----
 
@@ -64,7 +64,7 @@ internal static class LikeabilitySystem
     /// <summary>Counter of all the gifts given to someone; those of the day are in the role.</summary>
     public const string GiftsGiven = "Gift:";
 
-    static Outcome Give(GameDataManager data, PlayerProfile player, string roleId, string itemId, DateTimeOffset now)
+    internal static Outcome Give(GameDataManager data, PlayerProfile player, string roleId, string itemId, DateTimeOffset now)
     {
         player = NewDay(player, now);
         if (!data.Likeability.Gifts.TryGetValue(itemId, out var gift)) return Outcome.Refuse($"{itemId} is not a gift");
@@ -90,6 +90,17 @@ internal static class LikeabilitySystem
         return new Outcome(updated, $"{itemId} for {role.RoleId}: affinity {after.Level}, {after.Value} points", messages);
     }
 
+    public static bool Knows(GameDataManager data, PlayerProfile player, string roleId) => Roles(data, player).Any(r => Same(r.RoleId, roleId));
+
+    /// <summary>A keepsake goes to its album, never to the bag.</summary>
+    public static PlayerProfile Keep(PlayerProfile player, string itemId, List<Outgoing> messages)
+    {
+        var state = State(player);
+        if ((state.Keepsakes ?? []).Contains(itemId, StringComparer.OrdinalIgnoreCase)) return player;
+        messages.Add(Reply(KeepsakeReply, Wrapper.Name(itemId)));
+        return player with { Likeability = state with { Keepsakes = [.. state.Keepsakes ?? [], itemId] } };
+    }
+
     /// <summary>Affinity that does not come from a gift.</summary>
     public static (PlayerProfile Player, IReadOnlyList<Outgoing> Messages)? Gain(GameDataManager data, PlayerProfile player, string roleId, int points)
     {
@@ -105,7 +116,7 @@ internal static class LikeabilitySystem
         var info = data.Likeability.Roles[role.RoleId];
         if (level < 1 || level > role.Level || level > info.Levels.Count) return Outcome.Refuse($"{roleId} has not reached level {level}");
         if ((role.Rewards & 1 << level) != 0) return Outcome.Refuse($"{roleId}: reward of level {level} already taken");
-        if (info.Levels[level - 1].DropId is not { } drop || RewardSystem.Resolve(data, drop, player.RoleLevel, data.WorldLevel(player.RoleLevel), random) is not { } rewards)
+        if (info.Levels[level - 1].DropId is not { } drop || RewardSystem.Resolve(data, drop, player.RoleLevel, AppraisalSystem.Current(data, player), random) is not { } rewards)
             return Outcome.Refuse($"{roleId}: level {level} has no known reward");
 
         var after = role with { Rewards = role.Rewards | 1 << level };
@@ -131,6 +142,11 @@ internal static class LikeabilitySystem
     // ---- chats ----
 
     static LikeabilityChat? Chat(PlayerProfile player, string id) => State(player).Chats?.FirstOrDefault(c => Same(c.ChatId, id));
+
+    /// <summary>The player has read this sentence: it is before the last of its chat, or the last one and read.</summary>
+    public static bool WasRead(GameDataManager data, PlayerProfile player, string itemId) =>
+        data.Likeability.Items.TryGetValue(itemId, out var item) && Chat(player, item.ChatId) is { } chat && chat.Items.Contains(itemId, StringComparer.OrdinalIgnoreCase) &&
+        (chat.Read || !Same(chat.Items[^1], itemId));
 
     static PlayerProfile With(PlayerProfile player, LikeabilityChat chat)
     {
@@ -318,7 +334,7 @@ internal static class LikeabilitySystem
             player = Push(data, player, next, messages, now, notice: true);
         messages.Add(Reply(ReadReply, List(Contacts(data, player)), Wrapper.Name(chat.ChatId), Wrapper.Bool(announced), Wrapper.Bool(ended && marked), Wrapper.Name(item.Id),
             Wrapper.Name(data.Likeability.Groups.GetValueOrDefault(chat.ChatId, chat.ChatId)), One(chat)));
-        if (item.DropId is { } drop && RewardSystem.Resolve(data, drop, player.RoleLevel, data.WorldLevel(player.RoleLevel), random) is { Count: > 0 } rewards)
+        if (item.DropId is { } drop && RewardSystem.Resolve(data, drop, player.RoleLevel, AppraisalSystem.Current(data, player), random) is { Count: > 0 } rewards)
         {
             var paid = RewardSystem.Apply(data, player, rewards);
             messages.Add(ProgressionSystem.Popup(rewards));

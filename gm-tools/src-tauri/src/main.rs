@@ -217,13 +217,22 @@ fn manager_open_github() -> Result<(), String> {
     Command::new("explorer").arg(REPO_URL).spawn().map(|_| ()).map_err(e)
 }
 
-const OPERATIONS: [&str; 15] =
+/// The same list as `GmApi.cs`; a test compares both.
+const OPERATIONS: [&str; 28] =
     ["items", "remove-item", "forks", "characters", "all-characters", "character-level", "character-breakthrough", "character-awaken",
-     "fashions", "all-fashions", "vehicles", "all-vehicles", "role-level", "teleports", "finish-quest"];
+     "fashions", "all-fashions", "vehicles", "all-vehicles", "role-level", "teleports", "finish-quest",
+     "character-ability", "build", "equip-fork", "equip-module", "remove-module", "clear-modules", "fork-level", "module-level",
+     "modules", "bond", "gift", "team", "team-active"];
 
 fn allowed(method: &str, path: &str) -> bool {
+    let (path, query) = path.split_once('?').map_or((path, None), |(p, q)| (p, Some(q)));
     let parts: Vec<&str> = path.split('/').collect();
     let uid = |u: &str| !u.is_empty() && u.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-');
+    if let Some(query) = query {
+        // Only the sum of materials takes parameters.
+        return method == "GET" && matches!(parts.as_slice(), ["accounts", u, "needs"] if uid(u))
+            && query.chars().all(|c| c.is_ascii_alphanumeric() || "_-,%&=".contains(c));
+    }
     match (method, parts.as_slice()) {
         ("GET", ["status" | "catalog" | "accounts"]) => true,
         ("GET" | "DELETE", ["accounts", u]) => uid(u),

@@ -23,7 +23,14 @@ internal static class CloneSystem
     public const uint TakenHandle = 110;
     const string TransferId = "CloneTransform";
     static readonly string[] KindNames = ["Default", "Weekly_Clone", "AirCurtain_Clone", "Talent_Clone", "ArcDisk_Clone", "Trial_Clone", "Gold_Clone", "Trial_Player_Clone", "Abyss", "AdvVision",
-        "MultiVision", "SingleVision", "RobBank", "BreakThrough_Clone"];
+        "MultiVision", "SingleVision", "RobBank", "BreakThrough_Clone",
+        "WorldBoss_Display", "VehicleTrial", "DiyBossClone", "BidKing", "PropHunt", "Survival_Clone", "CanhongDatingClone", "Motorboat_Collect", "VolleyballPvp", CloneTables.HouseKind];
+
+    /// <summary>DA_PukalandHauntedHouse: one zone for each side, the room of the count and the pool of tasks, of which two are drawn.</summary>
+    internal static readonly string[] HouseZones = ["LeftGamePlay01", "RightGamePlay01"], HouseLayers = ["DL_Gameplay_Left_Random01", "DL_Gameplay_BossRoom_Random01", "DL_Gameplay_Right_Random01"],
+        HouseTasks = ["SIDE1", "SIDE2", "SIDE3", "SIDE4", "SIDE5", "SIDE6", "SIDE7", "SIDE8", "SIDE9", "SIDE10", "SIDE12"];
+    const int HouseTaskCount = 2;
+    public static bool InHouse(PlayerProfile player) => Of(player).Inside.Equals(CloneTables.House, StringComparison.OrdinalIgnoreCase);
 
     internal enum Step { Entering, Fighting, Changing, Won, Lost }
 
@@ -42,10 +49,14 @@ internal static class CloneSystem
         public double Ends { get; set; }
         public bool Paid { get; set; }
         public string Group => Second ? node.Second : node.Spawn;
+        public bool House => clone.Kind == CloneTables.HouseKind;
+        /// <summary>Side tasks drawn for this visit to the haunted house.</summary>
+        public IReadOnlyList<string> Tasks { get; set; } = [];
     }
 
     public static PlayerClones Of(PlayerProfile player) => EventSystem.Of(player).Clones ?? PlayerClones.Empty;
     static PlayerProfile With(PlayerProfile player, PlayerClones clones) => player with { Events = EventSystem.Of(player) with { Clones = clones } };
+    public static PlayerProfile From(PlayerProfile player, string place) => With(player, Of(player) with { Back = place });
     static int KindOf(CloneInfo clone) => Array.IndexOf(KindNames, clone.Kind);
 
     /// <summary>Rewards taken this week of a kind that has a limit.</summary>
@@ -61,7 +72,7 @@ internal static class CloneSystem
         .Text("None").Int(run is null ? 0 : 1).ToArray(), "FCloneSaveData"));
 
     /// <summary>The same as a property, for a level of its own: there the player state is new (official login format).</summary>
-    static StateRpc StateProperty(Run run) => EventSystem.Property(("CurCloneSaveData", w => WriteState(w, run)));
+    internal static StateRpc StateProperty(Run run) => EventSystem.Property(("CurCloneSaveData", w => WriteState(w, run)));
     internal static void WriteState(BitWriter w, Run? run)
     {
         void None() { w.WriteBit(true); w.WriteByte(0); } // NAME_None
@@ -109,6 +120,27 @@ internal static class CloneSystem
         raw.WriteBit(false);
     });
 
+    /// <summary>FPlayerCloneData with FPlayerCloneData_HauntedHouse inside: zones and side tasks.</summary>
+    static ObjectRpc HouseData(Run run, long role) => new(DataFn, TeachSystem.DataPackage, "PlayerCloneData_HauntedHouse", (w, guid) =>
+    {
+        var raw = w.Raw;
+        OpActivitySystem.HottaMessage(DataFn, Sync).Args(w);
+        raw.WriteBit(true);
+        raw.WriteUInt64(unchecked((ulong)role));
+        raw.WriteBit(true);
+        raw.WriteInt32(0);
+        raw.WriteUInt32(0);
+        raw.WriteBit(false);
+        raw.WriteBit(false);
+        raw.WriteBit(true); // FInstancedStruct with content
+        raw.WritePackedUInt64(guid);
+        raw.WriteUInt16((ushort)HouseZones.Length);
+        foreach (string zone in HouseZones) { raw.WriteInt32(zone.Length + 1); raw.WriteBytes(System.Text.Encoding.ASCII.GetBytes(zone + "\0")); }
+        raw.WriteUInt16((ushort)run.Tasks.Count);
+        foreach (string task in run.Tasks) RpcWriter.RawName(raw, task);
+        raw.WriteBit(false);
+    });
+
     static Outgoing[] Enemies(Run run) =>
     [
         new ControllerRpc(SpawnGroupFn, w =>
@@ -150,9 +182,10 @@ internal static class CloneSystem
             case Enter:
             {
                 CloneInfo? clone;
-                if (!data.Clones.Clones.TryGetValue(Word(0), out clone) && !data.Vision.Dungeons.TryGetValue(Word(0), out clone))
+                if (!data.Clones.TryGet(Word(0), out clone) && !data.Vision.Dungeons.TryGetValue(Word(0), out clone))
                     return No($"{Word(0)} is not a dungeon for one player");
-                if (clone.Nodes.FirstOrDefault(n => n.Level == Value(1)) is not { } node) return No($"{clone.Id} has no difficulty {Value(1)}");
+                var node = clone.Kind == CloneTables.HouseKind ? new CloneNode(Value(1), 0, "", 0, "", "") : clone.Nodes.FirstOrDefault(n => n.Level == Value(1));
+                if (node is null) return No($"{clone.Id} has no difficulty {Value(1)}");
                 string? closed = clone.Kind == "AdvVision" ? VisionSystem.AdvClosed(data, player, clone.Id, node.Level, now) : Closed(data, player, clone);
                 if (closed is { } why) return No(why);
                 var next = new Run(clone, node);
@@ -184,12 +217,19 @@ internal static class CloneSystem
     {
         string id = run?.Clone.Id ?? Of(player).Inside;
         CloneInfo? clone;
-        if (id.Length == 0 || (!data.Clones.Clones.TryGetValue(id, out clone) && !data.Vision.Dungeons.TryGetValue(id, out clone)))
+        if (id.Length == 0 || (!data.Clones.TryGet(id, out clone) && !data.Vision.Dungeons.TryGetValue(id, out clone)))
             return Outcome.Refuse("the player is in no dungeon");
         var outside = With(player, Of(player) with { Inside = "" });
         if (run is { Clone.Kind: "AdvVision", Step: not Step.Won }) outside = VisionSystem.Abandon(data, outside, run.Clone.Id, run.Node.Level, DateTimeOffset.UtcNow);
         var messages = new List<Outgoing> { State(null), Message(Left, Wrapper.Name(clone.Id), Wrapper.Enum(KindOf(clone))) };
-        if (TutorialSystem.Transfer(data, clone.Exit, LoadingType) is { } way) messages.Add(way);
+        if (clone.Kind == CloneTables.HouseKind)
+        {
+            if (Of(player).Back is { } back) messages.Add(new TransferOrder(TransferId, LoadingType, new TransferPoint(QuestSystem.BigWorld, back)));
+            var tidy = PukalandSystem.Leave(data, With(outside, Of(outside) with { Back = null }));
+            outside = tidy.Player!;
+            messages.InsertRange(0, tidy.Messages);
+        }
+        if (!messages.Any(m => m is TransferOrder) && TutorialSystem.Transfer(data, clone.Exit, LoadingType) is { } way) messages.Add(way);
         return new Outcome(outside, $"out of {clone.Id}", messages);
     }
 
@@ -197,8 +237,9 @@ internal static class CloneSystem
     public static PlayerProfile Out(GameDataManager data, PlayerProfile player)
     {
         if (Of(player).Inside is not { Length: > 0 } id) return player;
-        var outside = With(player, Of(player) with { Inside = "" });
-        return (data.Clones.Clones.TryGetValue(id, out var clone) || data.Vision.Dungeons.TryGetValue(id, out clone)) && data.World.Transfers.TryGetValue(clone.Exit, out var door)
+        var outside = With(player, Of(player) with { Inside = "", Back = null });
+        if (InHouse(player) && Of(player).Back is { } back) return PukalandSystem.Leave(data, outside with { Map = null, Transform = back }).Player!;
+        return (data.Clones.TryGet(id, out var clone) || data.Vision.Dungeons.TryGetValue(id, out clone)) && data.World.Transfers.TryGetValue(clone.Exit, out var door)
             ? outside with { Map = door.Level.Equals(QuestSystem.BigWorld, StringComparison.OrdinalIgnoreCase) ? null : door.Level, Transform = door.Transform } : outside;
     }
 
@@ -219,6 +260,12 @@ internal static class CloneSystem
         if (run.Step != Step.Entering) return null;
         run.Step = Step.Fighting;
         run.Ends = clock + run.Node.Seconds;
+        if (run.House)
+        {
+            run.Tasks = [.. HouseTasks.OrderBy(_ => Random.Shared.Next()).Take(HouseTaskCount)];
+            return new Outcome(player, $"{run.Clone.Id}: {string.Join(", ", run.Tasks)}",
+                [HouseData(run, role), .. HouseLayers.Where(data.World.LayerNames.ContainsKey).Select(l => QuestSystem.Layer(data.World.LayerNames[l], QuestSystem.LayerActive))]);
+        }
         int enemies = data.Clones.Enemies.GetValueOrDefault(run.Group);
         return new Outcome(player, $"{run.Clone.Id}: {enemies} enemies ({run.Group})", [Data(Sync, run, role, enemies), .. Enemies(run)]);
     }
@@ -240,6 +287,7 @@ internal static class CloneSystem
     /// <summary>Enemies that fell. Null: the group is not finished.</summary>
     public static Outcome? Defeated(GameDataManager data, PlayerProfile player, Run run, int count, long role, double clock, Random random)
     {
+        if (run.House) return null; // its ghosts only run away
         if (run.Step != Step.Fighting) return null;
         run.Fallen += count;
         int enemies = data.Clones.Enemies.GetValueOrDefault(run.Group);
@@ -297,7 +345,7 @@ internal static class CloneSystem
     /// <summary>The reward without the fight, of a dungeon that has been beaten.</summary>
     static Outcome PayAgain(GameDataManager data, PlayerProfile player, string id, int level, DateTimeOffset now, Random random)
     {
-        if (!data.Clones.Clones.TryGetValue(id, out var clone) || clone.Nodes.FirstOrDefault(n => n.Level == level) is not { } node) return Outcome.Refuse($"dungeon {id} {level} does not exist");
+        if (!data.Clones.TryGet(id, out var clone) || clone.Nodes.FirstOrDefault(n => n.Level == level) is not { } node) return Outcome.Refuse($"dungeon {id} {level} does not exist");
         if (!clone.Skip || !Of(player).Beaten.Contains(clone.Id, StringComparer.OrdinalIgnoreCase)) return Outcome.Refuse($"{clone.Id} has to be fought");
         return Reward(data, player, clone, node, false, now, random);
     }
@@ -314,7 +362,7 @@ internal static class CloneSystem
         if (node.Drop is not ("" or "None"))
             for (int i = 0; i < times; i++)
             {
-                if (RewardSystem.Resolve(data, node.Drop, player.RoleLevel, data.WorldLevel(player.RoleLevel), random) is not { } drop) return Outcome.Refuse($"drop {node.Drop} is not known");
+                if (RewardSystem.Resolve(data, node.Drop, player.RoleLevel, AppraisalSystem.Current(data, player), random) is not { } drop) return Outcome.Refuse($"drop {node.Drop} is not known");
                 rewards.AddRange(drop);
             }
         rewards = [.. rewards.GroupBy(r => r.ItemId, StringComparer.OrdinalIgnoreCase).Select(g => new RewardSystem.Reward(g.Key, g.Sum(r => r.Amount)))];

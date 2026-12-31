@@ -1,0 +1,149 @@
+[
+  {
+    "Type": "DataTable",
+    "Name": "DT_PukalandManualAtmosphere",
+    "Flags": "RF_Public | RF_Standalone | RF_Transactional | RF_WasLoaded | RF_LoadCompleted",
+    "Class": "UScriptClass'DataTable'",
+    "Package": "/Game/Blueprints/GameFeatures/Pukaland/Manual/DT_PukalandManualAtmosphere",
+    "Properties": {
+      "RowStruct": {
+        "ObjectName": "Class'HTPukalandManualAtmosphere'",
+        "ObjectPath": "/Script/HTGame"
+      }
+    },
+    "Rows": {
+      "FairyWheel_01": {
+        "PukalandGameId": "FairyWheel_01",
+        "DisplayName": {
+          "TableId": "/Game/Text/ST_WorldActor.ST_WorldActor",
+          "Key": "PukaLand_GameName_15",
+          "SourceString": "「噗卡奇迹之轮」",
+          "LocalizedString": "「噗卡奇迹之轮」"
+        },
+        "LockedImg": {
+          "AssetPathName": "/Game/UI/UI/Activity/PukaLand/qiyushoucangce/atmos/YH_UI_Park_Photo_MoTianLun_Locked.YH_UI_Park_Photo_MoTianLun_Locked",
+          "SubPathString": ""
+        },
+        "normalImg": {
+          "AssetPathName": "/Game/UI/UI/Activity/PukaLand/qiyushoucangce/atmos/YH_UI_Park_Photo_MoTianLun.YH_UI_Park_Photo_MoTianLun",
+          "SubPathString": ""
+        },
+        "IconImg": {
+          "AssetPathName": "/Game/UI/UI/Activity/PukaLand/qiyushoucangce/atmos/YH_UI_Park_Photo_MoTianLun_1.YH_UI_Park_Photo_MoTianLun_1",
+          "SubPathString": ""
+        },
+        "QuestId": "FairyWheel_01_Participate"
+      },
+      "Carousel_01": {
+        "PukalandGameId": "Carousel_01",
+        "DisplayName": {
+          "TableId": "/Game/Text/ST_WorldActor.ST_WorldActor",
+          "Key": "PukaLand_GameName_16",
+          "SourceString": "「梦游茶话会」",
+          "LocalizedString": "「梦游茶话会」"
+        },
+        "LockedImg": {
+          "AssetPathName": "/Game/UI/UI/Activity/PukaLand/qiyushoucangce/atmos/YH_UI_Park_Photo_MuMa_Locked.YH_UI_Park_Photo_MuMa_Locked",
+          "SubPathString": ""
+        },
+        "normalImg": {
+          "AssetPathName": "/Game/UI/UI/Activity/PukaLand/qiyushoucangce/atmos/YH_UI_Park_Photo_MuMa.YH_UI_Park_Photo_MuMa",
+          "SubPathString": ""
+        },
+        "IconImg": {
+          "AssetPathName": "/Game/UI/UI/Activity/PukaLand/qiyushoucangce/atmos/YH_UI_Park_Photo_MuMa_1.YH_UI_Park_Photo_MuMa_1",
+          "SubPathString": ""
+        },
+        "QuestId": "Carousel_01_Participate"
+      },
+      "HotAirBalloon_01": {
+        "PukalandGameId": "HotAirBalloon_01",
+        "DisplayName": {
+          "TableId": "/Game/Text/ST_WorldActor.ST_WorldActor",
+          "Key": "PukaLand_GameName_17",
+          "SourceString": "「云间观光号」",
+          "LocalizedString": "「云间观光号」"
+        },
+        "LockedImg": {
+          "AssetPathName": "/Game/UI/UI/Activity/PukaLand/qiyushoucangce/atmos/YH_UI_Park_Photo_ReQiQiu_Locked.YH_UI_Park_Photo_ReQiQiu_Locked",
+          "SubPathString": ""
+        },
+        "normalImg": {
+          "AssetPathName": "/Game/UI/UI/Activity/PukaLand/qiyushoucangce/atmos/YH_UI_Park_Photo_ReQiQiu.YH_UI_Park_Photo_ReQiQiu",
+          "SubPathString": ""
+        },
+        "IconImg": {
+          "AssetPathName": "/Game/UI/UI/Activity/PukaLand/qiyushoucangce/atmos/YH_UI_Park_Photo_ReQiQiu_1.YH_UI_Park_Photo_ReQiQiu_1",
+          "SubPathString": ""
+        },
+        "QuestId": "HotAirBalloon_01_Participate"
+      },
+      "Fireworks_01": {
+        "PukalandGameId": "Fireworks_01",
+        "DisplayName": {
+          "TableId": "/Game/Text/ST_WorldActor.ST_WorldActor",
+          "Key": "PukaLand_GameName_19",
+          "SourceString": "「烟火奇梦秀」",
+          "LocalizedString": "「烟火奇梦秀」"
+        },
+        "LockedImg": {
+          "AssetPathName": "/Game/UI/UI/Activity/PukaLand/qiyushoucangce/atmos/YH_UI_Park_Photo_YanHua_Locked.YH_UI_Park_Photo_YanHua_Locked",
+          "SubPathString": ""
+        },
+        "normalImg": {
+          "AssetPathName": "/Game/UI/UI/Activity/PukaLand/qiyushoucangce/atmos/YH_UI_Park_Photo_YunXiao.YH_UI_Park_Photo_YunXiao",
+          "SubPathString": ""
+        },
+        "IconImg": {
+          "AssetPathName": "/Game/UI/UI/Activity/PukaLand/qiyushoucangce/atmos/YH_UI_Park_Photo_YunXiao_1.YH_UI_Park_Photo_YunXiao_1",
+          "SubPathString": ""
+        },
+        "QuestId": "Fireworks_01_Participate"
+      },
+      "Niceboat_01": {
+        "PukalandGameId": "Niceboat_01",
+        "DisplayName": {
+          "TableId": "/Game/Text/ST_WorldActor.ST_WorldActor",
+          "Key": "PukaLand_GameName_20",
+          "SourceString": "「贝母号巡航记」",
+          "LocalizedString": "「贝母号巡航记」"
+        },
+        "LockedImg": {
+          "AssetPathName": "/Game/UI/UI/Activity/PukaLand/qiyushoucangce/atmos/YH_UI_Park_Photo_BeiMu_Locked.YH_UI_Park_Photo_BeiMu_Locked",
+          "SubPathString": ""
+        },
+        "normalImg": {
+          "AssetPathName": "/Game/UI/UI/Activity/PukaLand/qiyushoucangce/atmos/YH_UI_Park_Photo_ZhuaWaWa.YH_UI_Park_Photo_ZhuaWaWa",
+          "SubPathString": ""
+        },
+        "IconImg": {
+          "AssetPathName": "/Game/UI/UI/Activity/PukaLand/qiyushoucangce/atmos/YH_UI_Park_Photo_ZhuaWaWa_1.YH_UI_Park_Photo_ZhuaWaWa_1",
+          "SubPathString": ""
+        },
+        "QuestId": "Niceboat_01_Participate"
+      },
+      "MagicSpin_01": {
+        "PukalandGameId": "MagicSpin_01",
+        "DisplayName": {
+          "TableId": "/Game/Text/ST_WorldActor.ST_WorldActor",
+          "Key": "PukaLand_GameName_14",
+          "SourceString": "「魔法幸运盘」",
+          "LocalizedString": "「魔法幸运盘」"
+        },
+        "LockedImg": {
+          "AssetPathName": "/Game/UI/UI/Activity/PukaLand/qiyushoucangce/atmos/YH_UI_Park_Photo_ZhuanPan_Locked.YH_UI_Park_Photo_ZhuanPan_Locked",
+          "SubPathString": ""
+        },
+        "normalImg": {
+          "AssetPathName": "/Game/UI/UI/Activity/PukaLand/qiyushoucangce/atmos/YH_UI_Park_Photo_ZhuanPan.YH_UI_Park_Photo_ZhuanPan",
+          "SubPathString": ""
+        },
+        "IconImg": {
+          "AssetPathName": "/Game/UI/UI/Activity/PukaLand/qiyushoucangce/atmos/YH_UI_Park_Photo_ZhuanPan_1.YH_UI_Park_Photo_ZhuanPan_1",
+          "SubPathString": ""
+        },
+        "QuestId": "MagicSpin_FirstClear"
+      }
+    }
+  }
+]

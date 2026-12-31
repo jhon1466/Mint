@@ -1,0 +1,115 @@
+[
+  {
+    "Type": "DataTable",
+    "Name": "DT_PukalandAtmosphereGameDefinition",
+    "Flags": "RF_Public | RF_Standalone | RF_Transactional | RF_WasLoaded | RF_LoadCompleted",
+    "Class": "UScriptClass'DataTable'",
+    "Package": "/Game/Blueprints/GameFeatures/Pukaland/DT_PukalandAtmosphereGameDefinition",
+    "Properties": {
+      "RowStruct": {
+        "ObjectName": "Class'HTPukalandAtmosphereGameDefinition'",
+        "ObjectPath": "/Script/HTGame"
+      }
+    },
+    "Rows": {
+      "Carousel_01": {
+        "bEnabled": true,
+        "FonsCost": 1000,
+        "RewardItems": [
+          {
+            "UniqueID": {
+              "solt": 0,
+              "serial": 0
+            },
+            "ItemID": "Pukaland_atmosphere_ticket_02",
+            "Amount": 1,
+            "bHiddenAmount": false,
+            "bIsReplaceItem": false,
+            "ExtraItemNetInfo": {
+              "RandomBaseModifyData": [],
+              "RandomModifyData": []
+            },
+            "AwardItemType": "EItemType::ITEM_TYPE_NONE"
+          }
+        ],
+        "DisplayName": {
+          "TableId": "/Game/Text/ST_WorldActor.ST_WorldActor",
+          "Key": "PukaLand_GameName_16",
+          "SourceString": "「梦游茶话会」",
+          "LocalizedString": "「梦游茶话会」"
+        }
+      },
+      "FairyWheel_01": {
+        "bEnabled": true,
+        "FonsCost": 1000,
+        "RewardItems": [
+          {
+            "UniqueID": {
+              "solt": 0,
+              "serial": 0
+            },
+            "ItemID": "Pukaland_atmosphere_ticket_01",
+            "Amount": 1,
+            "bHiddenAmount": false,
+            "bIsReplaceItem": false,
+            "ExtraItemNetInfo": {
+              "RandomBaseModifyData": [],
+              "RandomModifyData": []
+            },
+            "AwardItemType": "EItemType::ITEM_TYPE_NONE"
+          }
+        ],
+        "DisplayName": {
+          "TableId": "/Game/Text/ST_WorldActor.ST_WorldActor",
+          "Key": "PukaLand_GameName_15",
+          "SourceString": "「噗卡奇迹之轮」",
+          "LocalizedString": "「噗卡奇迹之轮」"
+        }
+      },
+      "HotAirBalloon_01": {
+        "bEnabled": true,
+        "FonsCost": 1000,
+        "RewardItems": [],
+        "DisplayName": {
+          "TableId": "/Game/Text/ST_WorldActor.ST_WorldActor",
+          "Key": "PukaLand_GameName_17",
+          "SourceString": "「云间观光号」",
+          "LocalizedString": "「云间观光号」"
+        }
+      },
+      "Fireworks_01": {
+        "bEnabled": true,
+        "FonsCost": 1000,
+        "RewardItems": [],
+        "DisplayName": {
+          "TableId": "/Game/Text/ST_WorldActor.ST_WorldActor",
+          "Key": "PukaLand_GameName_19",
+          "SourceString": "「烟火奇梦秀」",
+          "LocalizedString": "「烟火奇梦秀」"
+        }
+      },
+      "MagicSpin_01": {
+        "bEnabled": true,
+        "FonsCost": 1000,
+        "RewardItems": [],
+        "DisplayName": {
+          "TableId": "/Game/Text/ST_WorldActor.ST_WorldActor",
+          "Key": "PukaLand_GameName_14",
+          "SourceString": "「魔法幸运盘」",
+          "LocalizedString": "「魔法幸运盘」"
+        }
+      },
+      "Niceboat_01": {
+        "bEnabled": true,
+        "FonsCost": 1000,
+        "RewardItems": [],
+        "DisplayName": {
+          "TableId": "/Game/Text/ST_WorldActor.ST_WorldActor",
+          "Key": "PukaLand_GameName_20",
+          "SourceString": "「贝母号巡航记」",
+          "LocalizedString": "「贝母号巡航记」"
+        }
+      }
+    }
+  }
+]

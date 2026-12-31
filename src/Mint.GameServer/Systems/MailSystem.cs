@@ -81,7 +81,7 @@ internal static class MailSystem
     }
 
     static IReadOnlyList<RewardSystem.Reward>? Attachments(GameDataManager data, PlayerProfile player, MailInfo info, Random random) =>
-        RewardSystem.Resolve(data, info.DropId, player.RoleLevel, data.WorldLevel(player.RoleLevel), random);
+        RewardSystem.Resolve(data, info.DropId, player.RoleLevel, AppraisalSystem.Current(data, player), random);
 
     public static List<RecordValue[]> Rows(PlayerProfile player, GameDataManager data) =>
         [NoticeSystem.Row(player.Mails?.Any(m => m.MailId == NoticeSystem.MailId) == true, DateTimeOffset.UtcNow), .. Own(player, data)];

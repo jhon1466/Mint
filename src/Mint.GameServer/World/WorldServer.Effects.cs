@@ -19,7 +19,7 @@ public sealed partial class WorldServer
 
     /// <summary>Level of what an effect gives: the one of the ability of the character that uses the same button, or 1.</summary>
     int GrantLevel(string characterId, string effect, int input) =>
-        VehicleSystem.WeaponEffects.Contains(effect) ? 1 : _replicationOptions.GameData?.CharacterAbilities.GetValueOrDefault(characterId)?.FirstOrDefault(a => InputTags.Any(t => t.Input == input && t.Tag == a.SkillTag)) is { } ability
+        VehicleSystem.WeaponEffects.Contains(effect) || PukalandSystem.IsTool(effect) ? 1 : _replicationOptions.GameData?.CharacterAbilities.GetValueOrDefault(characterId)?.FirstOrDefault(a => InputTags.Any(t => t.Input == input && t.Tag == a.SkillTag)) is { } ability
             ? Math.Max(1, _replicationOptions.GetCharacterAbilityLevel(characterId, ability.SkillId)) : 1;
 
     /// <summary>A pawn asks for an effect, or to lose it.</summary>
@@ -154,8 +154,14 @@ public sealed partial class WorldServer
     async Task PutEffectAsync(WorldSession session, ulong component, AbilitySystem.State state, CharacterKits.Effect kit, int stack, float clock)
     {
         ulong effect = session.PlacedGuid(kit.Path);
-        (string, string)[] exports = session.MustExport(-1, effect) ? [(kit.Package, kit.Object)] : [];
-        var (buff, write) = state.Put(kit.Name, effect, kit.Seconds, stack, null, clock);
+        List<(string, string)> exports = session.MustExport(-1, effect) ? [(kit.Package, kit.Object)] : [];
+        ulong attributes = 0;
+        if (kit.Mods.Count > 0)
+        {
+            attributes = session.PlacedGuid(AbilitySystem.AttributesPackage + "." + AbilitySystem.AttributesObject);
+            if (session.MustExport(-1, attributes)) exports.Add((AbilitySystem.AttributesPackage, AbilitySystem.AttributesObject));
+        }
+        var (buff, write) = state.Put(kit.Name, effect, kit.Seconds, stack, null, clock, null, kit.Mods, attributes);
         await SendAbilityFieldsAsync(session, component, state, w => AbilitySystem.WriteEffectsField(w, write), exports);
         if (kit.Seconds >= 0) _ = EndEffectAsync(session, component, state, kit, buff);
     }

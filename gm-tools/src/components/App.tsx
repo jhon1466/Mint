@@ -1,6 +1,12 @@
-import { For, Show, createEffect, createMemo, createSignal, on, onCleanup, onMount } from 'solid-js';
+import { For, Show, createEffect, createMemo, createSignal, on, onCleanup, onMount, Match, Switch } from 'solid-js';
 import { invoke } from '@tauri-apps/api/core';
-import { Check, ChevronDown, Gift, Globe, LayoutDashboard, RefreshCw, Server, TriangleAlert, UserRound, Users } from 'lucide-solid';
+import { Check, ChevronDown, Gift, Globe, LayoutDashboard, RefreshCw, Server, TriangleAlert, UserRound, Users, Disc3, Heart, ListOrdered, Swords, Target, Wand2 } from 'lucide-solid';
+import BondsPanel from './BondsPanel';
+import BuildsPanel from './BuildsPanel';
+import GearPanel from './GearPanel';
+import PlannerPanel from './PlannerPanel';
+import TeamsPanel from './TeamsPanel';
+import TierPanel from './TierPanel';
 import { gm, type Account, type Batch, type Catalog, type GmOperation, type GmStatus, type Status, type Summary } from '../api';
 import { loadGameMeta, type GameMeta } from '../game';
 import { LANGUAGES, lang, setLang, t, type Lang, type MessageKey } from '../i18n';
@@ -13,6 +19,12 @@ const tabs = [
   { id: 'overview', nameKey: 'tab.overview' as MessageKey, icon: LayoutDashboard, subKey: 'tab.overview.sub' as MessageKey },
   { id: 'server', nameKey: 'tab.server' as MessageKey, icon: Server, subKey: 'tab.server.sub' as MessageKey },
   { id: 'accounts', nameKey: 'tab.accounts' as MessageKey, icon: Users, subKey: 'tab.accounts.sub' as MessageKey },
+  { id: 'builds', nameKey: 'tab.builds' as MessageKey, icon: Wand2, subKey: 'tab.builds.sub' as MessageKey },
+  { id: 'gear', nameKey: 'tab.gear' as MessageKey, icon: Disc3, subKey: 'tab.gear.sub' as MessageKey },
+  { id: 'plan', nameKey: 'tab.plan' as MessageKey, icon: Target, subKey: 'tab.plan.sub' as MessageKey },
+  { id: 'teams', nameKey: 'tab.teams' as MessageKey, icon: Swords, subKey: 'tab.teams.sub' as MessageKey },
+  { id: 'bonds', nameKey: 'tab.bonds' as MessageKey, icon: Heart, subKey: 'tab.bonds.sub' as MessageKey },
+  { id: 'tiers', nameKey: 'tab.tiers' as MessageKey, icon: ListOrdered, subKey: 'tab.tiers.sub' as MessageKey },
   { id: 'gifts', nameKey: 'tab.gifts' as MessageKey, icon: Gift, subKey: 'tab.gifts.sub' as MessageKey },
 ] as const;
 
@@ -110,7 +122,7 @@ export default function App() {
   async function order(operation: string, body: object = {}) {
     try {
       const done = await gm<{ message: string; live: boolean }>('POST', `accounts/${uid()}/${operation}`, body);
-      notify(t('toast.done', { message: done.message, where: done.live ? t('toast.live') : t('toast.nextLogin') }));
+      notify(t('toast.done', { where: done.live ? t('toast.live') : t('toast.nextLogin') }));
       return true;
     } catch (e) { notify(String(e), true); return false; }
     finally { await loadAccounts(); }
@@ -286,7 +298,16 @@ export default function App() {
                 <p>{t('empty.noAccounts.desc')}</p></div>}>
                 {(a) => (
                   <Show when={tab() === 'accounts'} fallback={
-                    <Show when={catalog()}>{(c) => <GiftPanel account={a()} catalog={c()} meta={meta()} order={order} batch={batch} notify={notify} />}</Show>
+                    <Show when={catalog()}>{(c) => (
+                      <Switch fallback={<GiftPanel account={a()} catalog={c()} meta={meta()} order={order} batch={batch} notify={notify} />}>
+                        <Match when={tab() === 'builds'}><BuildsPanel account={a()} catalog={c()} meta={meta()} order={order} batch={batch} /></Match>
+                        <Match when={tab() === 'gear'}><GearPanel account={a()} catalog={c()} meta={meta()} order={order} /></Match>
+                        <Match when={tab() === 'plan'}><PlannerPanel account={a()} catalog={c()} meta={meta()} batch={batch} notify={notify} openBuilds={() => setTab('builds')} /></Match>
+                        <Match when={tab() === 'teams'}><TeamsPanel account={a()} catalog={c()} meta={meta()} order={order} /></Match>
+                        <Match when={tab() === 'bonds'}><BondsPanel account={a()} catalog={c()} meta={meta()} order={order} /></Match>
+                        <Match when={tab() === 'tiers'}><TierPanel catalog={c()} meta={meta()} /></Match>
+                      </Switch>
+                    )}</Show>
                   }>
                     <AccountPanel account={a()} catalog={catalog()} meta={meta()} order={order} batch={batch} reload={loadAccounts} notify={notify} />
                   </Show>

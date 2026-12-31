@@ -62,7 +62,7 @@ public static class ActorPropertyPacket
         int jitterClockMs = 0, byte frameTime = 50,
         IReadOnlyList<(ulong ObjectGuid, ulong PackageGuid, string ObjectName, string PackagePath)>? extraExports = null,
         Action<BitWriter>? writeAfterRepLayout = null,
-        Action<BitWriter>? fieldStreamOnly = null)
+        Action<BitWriter>? fieldStreamOnly = null, IReadOnlyList<ulong>? mustBeMapped = null)
     {
         ArgumentNullException.ThrowIfNull(basisPacket);
         ArgumentNullException.ThrowIfNull(fields);
@@ -116,6 +116,13 @@ public static class ActorPropertyPacket
             block.WriteBytes(objBytes);
         }
 
+        // After the exports, as in ActorSpawnPacket: the client loads these before it reads the rest.
+        if (mustBeMapped is { Count: > 0 })
+        {
+            block.WriteUInt16((ushort)mustBeMapped.Count);
+            foreach (ulong guid in mustBeMapped) block.WritePackedUInt64(guid);
+        }
+
         block.WriteBit(fieldStreamOnly is null); // has RepLayout
         block.WriteBit(false); // subobject content block
         block.WritePackedUInt64(subobjectGuid);
@@ -138,7 +145,7 @@ public static class ActorPropertyPacket
         body.WriteBit(true);  // reliable
         body.WritePackedUInt32((uint)channelIndex);
         body.WriteBit(true);  // has package-map exports
-        body.WriteBit(false); // no must-be-mapped GUID list
+        body.WriteBit(mustBeMapped is { Count: > 0 }); // bHasMustBeMappedGUIDs
         body.WriteBit(false); // not partial
         body.WriteBits((uint)reliableSequence & 0x3FF, 10);
         body.WriteBit(true);  // hardcoded EName.Actor

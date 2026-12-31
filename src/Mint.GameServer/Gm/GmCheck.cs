@@ -70,6 +70,16 @@ internal static class GmCheck
             Expect(catalog.GetProperty("items").GetArrayLength() > 1000 && catalog.GetProperty("forks").GetArrayLength() > 50 &&
                 catalog.GetProperty("characters").GetArrayLength() > 15 && catalog.GetProperty("fashions").GetArrayLength() > 50 &&
                 catalog.GetProperty("vehicles").GetArrayLength() == 35, "catalog");
+            // The missions of the journal, not their steps.
+            var missions = MissionBook.Build(data);
+            string MissionState(string id, IEnumerable<string> done, params string[] doing) => MissionBook.State(missions.First(m => m.Id == id),
+                new PlayerProfile(1, 1, "", "", CompletedQuests: [.. done], Quests: [.. doing.Select(q => new PlayerQuest(q, [], 0))]));
+            var prologue = missions.First(m => m.Id == "MP01");
+            Expect(catalog.GetProperty("missions").GetArrayLength() == missions.Count && missions.Count is > 200 and < 260 && missions.All(m => m.Name.Length > 0 && m.Last.Count > 0) &&
+                MissionState("MP01", ["q110027"]) == "done" && MissionState("MP01", prologue.Steps.Where(s => s != "q110027")) == "doing" && MissionState("MP01", [], "q100001") == "doing" &&
+                MissionState("MP02", ["q110027"]) == "" && MissionState("MU01_02", ["q110088", "q110150"], "q110154") == "doing", "missions of the journal");
+            log("missions: " + string.Join(", ", missions.GroupBy(m => m.Kind).Select(g => $"{g.Key} {g.Count()} ({g.Count(m => m.Doubts.Count > 0)} in doubt)")) +
+                "; no way to the end: " + string.Join(",", missions.Where(m => !m.Reachable).Select(m => m.Id)));
             Expect(catalog.GetProperty("characters").EnumerateArray().All(c =>
                 c.GetProperty("maxBreakthrough").GetInt32() > 0 && c.GetProperty("maxAwaken").GetInt32() > 0), "character limits");
             string other = catalog.GetProperty("characters").EnumerateArray().First(c => !c.GetProperty("protagonist").GetBoolean()).GetProperty("id").GetString()!;
@@ -93,6 +103,32 @@ internal static class GmCheck
             await Refuses("a", "character-breakthrough", new { id = "1051", breakthrough = 99 });
             await Does("a", "character-awaken", new { id = "1051", awaken = 6 }, p => p.Characters![0].AwakenLevel == 6);
             await Refuses("a", "character-awaken", new { id = "1051", awaken = 7 });
+            // The sheet of a character: abilities are raised as when playing, and its numbers are those of the game.
+            string Skill(string part) => data.Progression.Abilities.Keys.First(k => k.Character == "1051" && k.Ability.Contains(part)).Ability;
+            db.Update("a", p => p with { Characters = [p.Characters![0] with { SkillLevel = 1, Abilities = null, BreakthroughLevel = 2 }, .. p.Characters.Skip(1)] });
+            await Refuses("a", "character-ability", new { id = "1051", ability = Skill("Melee"), level = 10 }); // needs more ascension
+            await Does("a", "character-breakthrough", new { id = "1051", breakthrough = 6 }, p => p.Characters![0].BreakthroughLevel == 6);
+            await Does("a", "character-ability", new { id = "1051", ability = Skill("Melee"), level = 10 }, p => p.Characters![0].AbilityLevel(Skill("Melee")) == 10);
+            await Does("a", "character-ability", new { id = "1051", ability = Skill("Passive"), level = 1 }, p => p.Characters![0].AbilityLevel(Skill("Passive")) == 1);
+            foreach (int level in new[] { 0, 5, 10, 11 }) await Refuses("a", "character-ability", new { id = "1051", ability = Skill("Melee"), level });
+            await Refuses("a", "character-ability", new { id = "1051", ability = "GA_Nobody", level = 2 });
+            await Refuses("a", "character-ability", new { id = other, ability = Skill("Melee"), level = 2 });
+            string drive = data.Equipment.Modules.Values.First(m => !m.Core && m.Cells.Count == 3).Id, core = data.Equipment.Modules.Values.First(m => m.Core).Id;
+            var board = data.Equipment.Board("1051")!;
+            var shape = data.Equipment.Modules[drive].Cells;
+            var spot = (from r in Enumerable.Range(0, board.Cells.Length) from c in Enumerable.Range(0, board.Cells[0].Length)
+                        where shape.All(x => r + x.Row < board.Cells.Length && c + x.Column < board.Cells[0].Length && board.Cells[r + x.Row][c + x.Column] >= 0) select (Row: r, Column: c)).First();
+            db.Update("a", p => p with { Modules = [ModuleSystem.Create(data.Equipment, drive, 9001, 0, new Random(1)) with { CharacterId = "1051", Row = spot.Row, Column = spot.Column, Level = 10 },
+                ModuleSystem.Create(data.Equipment, core, 9002, 0, new Random(1)) with { CharacterId = "1051" }] });
+            var sheet = (await http.GetFromJsonAsync<JsonElement>("accounts/a")).GetProperty("characters")[0];
+            var saved = db.FindPlayer("a")!;
+            var expected = AttributeSystem.Total(data, "1051", data.GetCharacterStats("1051", saved.Characters![0].Level, 6)!, saved.Forks!.FirstOrDefault(f => f.CharacterId == "1051"), saved.Modules!, HomeSystem.Attributes(data, saved));
+            Expect(sheet.GetProperty("stats").GetProperty("hp").GetDouble() == Math.Round(expected.Hp) && sheet.GetProperty("stats").GetProperty("atk").GetDouble() == Math.Round(expected.Atk), "sheet: totals");
+            Expect(sheet.GetProperty("board").EnumerateArray().SelectMany(r => r.EnumerateArray()).Count(c => c.GetInt64() == 9001) == 3, "sheet: the module takes its three cells");
+            Expect(sheet.GetProperty("modules").GetArrayLength() == 2 && sheet.GetProperty("modules")[0].GetProperty("core").GetBoolean() &&
+                sheet.GetProperty("modules")[1].GetProperty("main").GetArrayLength() == 2 && sheet.GetProperty("modules")[1].GetProperty("extra").GetArrayLength() == ModuleSystem.OpenAttributes(data.Equipment.Modules[drive], 10), "sheet: modules and open attributes");
+            Expect(sheet.GetProperty("effects").GetArrayLength() == 6 && sheet.GetProperty("abilities").GetProperty(Skill("Melee")).GetProperty("max").GetInt32() == 10, "sheet: awakening and abilities");
+            db.Update("a", p => p with { Modules = null });
             await Refuses("a", "character-breakthrough", new { id = other, breakthrough = 1 });
             await Refuses("a", "character-level", new { id = other, level = 10 });
             await Does("a", "fashions", new { id = fashion }, p => Has(p, fashion) == 1);
@@ -118,12 +154,105 @@ internal static class GmCheck
             await Refuses("zz", "items", new { id = "Gold", amount = 1 });
             Expect(db.FindPlayer("zz") is null, "unknown account created");
 
+            // Whole builds: the board that the game recommends fits for every character, and a second time nothing is made again.
+            await Does("a", "all-characters", new { }, p => p.Characters!.Count == data.PlayableCharacters.Count - 1);
+            var untouched = db.FindPlayer("a")!;
+            foreach (var c in untouched.Characters!)
+            {
+                string who = c.CharacterId;
+                if (!data.Cultivation.Guides.TryGetValue(who, out var guide)) { await Refuses("a", "build", new { id = who }); continue; }
+                await Does("a", "build", new { id = who }, p =>
+                {
+                    var now = p.Characters!.First(x => x.CharacterId == who);
+                    var on = ModuleSystem.Fitted(p, who);
+                    var pieces = on.Where(m => !data.Equipment.Modules[m.ItemId].Core).ToList();
+                    foreach (var (key, levels) in data.Progression.Abilities.Where(a => a.Key.Character == who && a.Value.Count > 0)) // none is left out (E-79)
+                    {
+                        int max = ProgressionSystem.MaxAbility(levels), have = now.AbilityLevel(key.Ability);
+                        if (have == max) continue;
+                        bool blocked = levels.TryGetValue(have, out var next) && (now.BreakthroughLevel < next.Breakthrough || now.AwakenLevel < next.Awaken);
+                        Expect(blocked, $"build {who}: {key.Ability} stays at {have}/{max}");
+                        log($"build {who}: {key.Ability} {have}/{max}, needs ascension {next?.Breakthrough} and awakening {next?.Awaken}");
+                    }
+                    return now.Level == guide.Level && guide.Forks.Count > 0 && p.Forks!.Count(f => f.CharacterId == who) == 1 && p.Forks!.Single(f => f.CharacterId == who) is var fork &&
+                        fork.ForkId.Equals(guide.Forks[0], StringComparison.OrdinalIgnoreCase) && fork.Level == guide.ForkLevel && on.Count == guide.Pieces.Count + 1 &&
+                        pieces.All(m => guide.Pieces.Contains(new(m.ItemId, m.Row, m.Column)) && m.Level == Math.Min(guide.ModuleLevel, data.Equipment.Modules[m.ItemId].MaxLevel)) &&
+                        guide.CoreMain.Contains(on.Single(m => data.Equipment.Modules[m.ItemId].Core).Base[0], StringComparer.OrdinalIgnoreCase);
+                });
+                int modules = db.FindPlayer("a")!.Modules!.Count, forks = db.FindPlayer("a")!.Forks!.Count;
+                await Does("a", "build", new { id = who, parts = new[] { "modules" } }, p => p.Modules!.Count == modules && p.Forks!.Count == forks && ModuleSystem.Fitted(p, who).Count == guide.Pieces.Count + 1);
+                await Refuses("a", "build", new { id = who, parts = new[] { "level", "fork" } });
+            }
+            var built = db.FindPlayer("a")!;
+            Expect(built.Modules!.Select(m => m.Serial).Distinct().Count() == built.Modules!.Count && built.Forks!.Select(f => f.Serial).Distinct().Count() == built.Forks!.Count, "build: repeated serials");
+            await Refuses("a", "build", new { id = "0000" });
+
+            // One piece at a time, weapons and levels.
+            var single = ModuleSystem.Fitted(built, "1051").First(m => !data.Equipment.Modules[m.ItemId].Core);
+            var cartridge = ModuleSystem.Fitted(built, "1051").First(m => data.Equipment.Modules[m.ItemId].Core);
+            PlayerModule Module(PlayerProfile p, uint serial) => p.Modules!.First(m => m.Serial == serial);
+            await Does("a", "remove-module", new { serial = single.Serial }, p => Module(p, single.Serial).CharacterId is null);
+            await Refuses("a", "remove-module", new { serial = single.Serial });
+            await Does("a", "equip-module", new { id = "1051", serial = single.Serial }, p => Module(p, single.Serial).CharacterId == "1051" && ModuleSystem.Fitted(p, "1051").Count == ModuleSystem.Fitted(built, "1051").Count);
+            await Refuses("a", "equip-module", new { id = "1051", serial = single.Serial });
+            await Refuses("a", "equip-module", new { id = "1051", serial = single.Serial, row = 0, column = 0 });
+            await Refuses("a", "equip-module", new { id = "1051", serial = 4_000_000_000 });
+            string second51 = built.Characters!.First(c => c.CharacterId != "1051" && data.Cultivation.Guides.ContainsKey(c.CharacterId)).CharacterId;
+            await Does("a", "equip-module", new { id = second51, serial = cartridge.Serial }, p => Module(p, cartridge.Serial).CharacterId == second51 && ModuleSystem.Fitted(p, second51).Count(m => data.Equipment.Modules[m.ItemId].Core) == 1);
+            await Does("a", "module-level", new { serial = single.Serial, level = 5 }, p => Module(p, single.Serial).Level == 5);
+            foreach (int level in new[] { -1, 5, 99 }) await Refuses("a", "module-level", new { serial = single.Serial, level });
+            await Does("a", "clear-modules", new { id = "1051" }, p => ModuleSystem.Fitted(p, "1051").Count == 0);
+            await Refuses("a", "clear-modules", new { id = "1051" });
+            await Does("a", "modules", new { id = drive, amount = 2, level = 10 }, p => p.Modules!.Count(m => m.ItemId == drive && m.Level == 10) >= 2);
+            foreach (var wrong in new object[] { new { id = "none" }, new { id = drive, amount = 21 }, new { id = drive, level = 99 } }) await Refuses("a", "modules", wrong);
+            var hers = built.Forks!.First(f => f.CharacterId == second51);
+            await Does("a", "equip-fork", new { id = "1051", serial = hers.Serial }, p => p.Forks!.First(f => f.Serial == hers.Serial).CharacterId == "1051" && p.Forks!.Count(f => f.CharacterId == second51) == 1);
+            await Refuses("a", "equip-fork", new { id = "1051", serial = hers.Serial });
+            await Does("a", "fork-level", new { serial = hers.Serial, level = 25 }, p => p.Forks!.First(f => f.Serial == hers.Serial) is { Level: 25, Breakthrough: 1 });
+            foreach (int level in new[] { 0, 25, 999 }) await Refuses("a", "fork-level", new { serial = hers.Serial, level });
+
+            // Teams.
+            string[] four = [.. built.Characters!.Take(4).Select(c => c.CharacterId)];
+            await Does("a", "team", new { index = 2, characters = four, name = "Prueba" }, p => p.Formations![2] is { Name: "Prueba" } f && f.Characters.SequenceEqual(four));
+            await Does("a", "team-active", new { index = 2 }, p => p.ActiveFormation == 2 && p.Formation!.SequenceEqual(four));
+            await Refuses("a", "team-active", new { index = 1 });
+            await Refuses("a", "team", new { index = 2, characters = Array.Empty<string>() });
+            await Refuses("a", "team", new { index = 0, characters = new[] { four[0], four[0] } });
+            await Refuses("a", "team", new { index = 0, characters = new[] { "9999" } });
+            await Refuses("a", "team", new { index = 6, characters = four });
+
+            // Affinity: the points of the tables, and the limits of the game for real gifts.
+            var bond = LikeabilitySystem.Roles(data, built).First(r => data.Likeability.Roles[r.RoleId].Levels.Count > r.Level);
+            await Does("a", "bond", new { id = bond.RoleId, amount = 10 }, p => LikeabilitySystem.Roles(data, p).First(r => r.RoleId == bond.RoleId) is var r && (r.Value == bond.Value + 10 || r.Level > bond.Level));
+            foreach (int amount in new[] { 0, -5, 1_000_001 }) await Refuses("a", "bond", new { id = bond.RoleId, amount });
+            string present = data.Likeability.Gifts.First(g => !g.Value.Unlimited && catalog.GetProperty("giftItems").EnumerateArray().Any(i => i.GetProperty("canGive").GetBoolean() && i.GetProperty("id").GetString()!.Equals(g.Key, StringComparison.OrdinalIgnoreCase))).Key;
+            db.Update("a", p => p with { Items = [.. p.Items!.Where(i => !i.ItemId.Equals(present, StringComparison.OrdinalIgnoreCase))] });
+            await Refuses("a", "gift", new { id = bond.RoleId, item = present });
+            await Does("a", "items", new { id = present, amount = 1 }, p => Has(p, present) == 1);
+            await Does("a", "gift", new { id = bond.RoleId, item = present }, p => Has(p, present) == 0 && LikeabilitySystem.Roles(data, p).First(r => r.RoleId == bond.RoleId).Gifts == 1);
+
+            // Materials: once given, nothing is missing, and they are exactly what the game takes for an ascension.
+            db.Update("a", p => p with { Characters = [new PlayerCharacter("1051", 20) with { BreakthroughLevel = 0, SkillLevel = 1 }, .. p.Characters!.Where(c => c.CharacterId != "1051")] });
+            var step = data.Progression.Breakthroughs[$"{data.Progression.Characters["1051"].BreakthroughPack}_1"].Cost;
+            var needs = (await http.GetFromJsonAsync<JsonElement>("accounts/a/needs?ids=1051&level=21")).EnumerateArray().ToDictionary(n => n.GetProperty("id").GetString()!, n => n.GetProperty("need").GetInt64(), StringComparer.OrdinalIgnoreCase);
+            Expect(step.Count > 0 && step.All(c => needs.GetValueOrDefault(c.ItemId) >= c.Amount) && needs.Keys.Any(k => k.StartsWith("CharacterUpMaterial")), $"needs of one ascension: {string.Join(", ", needs)}");
+            var all = await http.GetFromJsonAsync<JsonElement>($"accounts/a/needs?ids={string.Join(',', built.Characters!.Select(c => c.CharacterId))}&level=80&ability=10&fork=80&module=20&extras=true");
+            var offeredNow = catalog.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("id").GetString()!).ToHashSet();
+            var ungivable = all.EnumerateArray().Select(n => n.GetProperty("id").GetString()!).Where(id => !offeredNow.Contains(id)).ToList();
+            Expect(all.GetArrayLength() > 10 && ungivable.Count == 0, $"materials that cannot be given: {string.Join(", ", ungivable)}");
+            Expect((await http.GetFromJsonAsync<JsonElement>("accounts/a/needs?ids=1051&level=1&ability=1")).GetArrayLength() == 0, "needs when there is nothing to raise");
+            Expect(!(await http.GetAsync("accounts/zz/needs?ids=1051&level=80")).IsSuccessStatusCode, "needs of an unknown account");
+            var full = await http.GetFromJsonAsync<JsonElement>("accounts/a");
+            Expect(full.GetProperty("teams").GetArrayLength() == 3 && full.GetProperty("activeTeam").GetInt32() == 2 && full.GetProperty("bonds").GetArrayLength() > 20 &&
+                full.GetProperty("modules").GetArrayLength() == db.FindPlayer("a")!.Modules!.Count, "detail: teams, affinity and modules");
+            Expect(catalog.GetProperty("guides").EnumerateArray().All(g => g.GetProperty("board").EnumerateArray().SelectMany(r => r.EnumerateArray()).Select(c => c.GetInt64()).Where(c => c > 0).Distinct().Count() == g.GetProperty("pieces").GetArrayLength()), "catalog: boards of the guides");
+
             // Automatic items: packs are opened, the ones Mint cannot use are neither listed nor accepted.
             var offered = catalog.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("id").GetString()!).ToList();
-            Expect(offered.All(id => data.Progression.Items[id] is { AutoUse: false } or { AutoUseDropId: not null } || id.Equals(RewardSystem.RoleExpItem, StringComparison.OrdinalIgnoreCase)), "catalog offers items that would be lost");
+            Expect(offered.All(id => data.Progression.Items[id] is { AutoUse: false } or { AutoUseDropId: not null } or { Unlock: not null } or { Uses.Count: > 0 } || id.Equals(RewardSystem.RoleExpItem, StringComparison.OrdinalIgnoreCase)), "catalog offers items that would be lost");
             foreach (string pack in offered.Where(id => data.Progression.Items[id].AutoUseDropId is not null).Take(5))
                 await Does("a", "items", new { id = pack, amount = 1 }, p => Has(p, pack) == 0);
-            await Refuses("a", "items", new { id = data.Progression.Items.First(i => i.Value is { AutoUse: true, AutoUseDropId: null, AppearanceId: null } && !i.Key.Equals(RewardSystem.RoleExpItem, StringComparison.OrdinalIgnoreCase)).Key, amount = 1 });
+            await Refuses("a", "items", new { id = data.Progression.Items.First(i => i.Value is { AutoUse: true, AutoUseDropId: null, AppearanceId: null, Unlock: null } && i.Value.Uses is not { Count: > 0 } && !i.Key.Equals(RewardSystem.RoleExpItem, StringComparison.OrdinalIgnoreCase)).Key, amount = 1 });
 
             // The account that is in the world gets every change at once.
             options.SetPlayerRoleId(db.FindPlayer("b")!.EntityId);
@@ -173,12 +302,25 @@ internal static class GmCheck
             Expect(await Drain() > 0, "live characters not sent");
             await Does("b", "role-level", new { level = 20 }, p => p.RoleLevel == 20, live: true);
             Expect(await Drain() > 0, "live account level not sent");
+            // Builds, modules, teams and affinity while playing.
+            string player2 = db.FindPlayer("b")!.Characters!.First(c => c.CharacterId != "1051" && data.Cultivation.Guides.ContainsKey(c.CharacterId)).CharacterId;
+            await Does("b", "build", new { id = player2 }, p => ModuleSystem.Fitted(p, player2).Count == data.Cultivation.Guides[player2].Pieces.Count + 1, live: true);
+            Expect(await Drain() > 3, "live build not sent");
+            uint live2 = ModuleSystem.Fitted(db.FindPlayer("b")!, player2)[0].Serial;
+            await Does("b", "remove-module", new { serial = live2 }, p => p.Modules!.First(m => m.Serial == live2).CharacterId is null, live: true);
+            Expect(await Drain() > 0, "live module not sent");
+            // The story lends characters here: the team is not touched.
+            await Refuses("b", "team", new { index = 1, characters = new[] { player2, "1051" } });
+            string friend = LikeabilitySystem.Roles(data, db.FindPlayer("b")!)[0].RoleId;
+            await Does("b", "bond", new { id = friend, amount = 5 }, p => p.Likeability?.Roles?.Any(r => r.RoleId == friend) == true, live: true);
+            Expect(await Drain() > 0, "live affinity not sent");
             await Does("a", "items", new { id = "Gold", amount = 1 }, p => Has(p, "Gold") >= 3001);
 
             // The client reconnects: gifts go to the new connection, not to the one it left behind.
             using (var second = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0)))
             {
                 second.Client.ReceiveBufferSize = 4 << 20;
+                db.Update("b", p => p with { Quests = null }); // out of the part of the story that lends characters
                 await world.EnterForCheckAsync(udp, (IPEndPoint)second.Client.LocalEndPoint!);
                 await Task.Delay(150);
                 var entry = new List<int>();
@@ -195,6 +337,12 @@ internal static class GmCheck
                 await Does("b", "items", new { id = "Gold", amount = 5 }, p => Has(p, "Gold") >= 15, live: true);
                 await Task.Delay(150);
                 Expect(second.Available > 0 && sink.Available == 0, "gift sent to the old connection");
+                async Task<int> Sent() { await Task.Delay(150); int n = 0; for (; second.Available > 0; n++) await second.ReceiveAsync(); return n; }
+                await Sent();
+                await Does("b", "team", new { index = 1, characters = new[] { player2, "1051" }, name = "Dos" }, p => p.Formations![1].Characters.Count == 2 && p.ActiveFormation == 0, live: true);
+                Expect(await Sent() > 0, "live team not sent");
+                await Does("b", "team-active", new { index = 1 }, p => p.ActiveFormation == 1 && p.Formation!.SequenceEqual(new[] { player2, "1051" }), live: true);
+                Expect(await Sent() > 0, "live active team not sent");
             }
             Expect((await http.DeleteAsync("accounts/b")).StatusCode == HttpStatusCode.Conflict && db.FindPlayer("b") is not null, "deleted while playing");
 

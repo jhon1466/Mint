@@ -457,7 +457,7 @@ internal static class StoreOnlineSystem
         for (int i = 0; i < section.Awards.Count; i++)
         {
             if (stars < section.Awards[i].Stars || (bits >> i & 1) != 0) continue;
-            if (RewardSystem.Resolve(data, section.Awards[i].Drop, player.RoleLevel, data.WorldLevel(player.RoleLevel), random) is not { Count: > 0 } content) return (Outcome.Refuse($"unknown content {section.Awards[i].Drop}"), game);
+            if (RewardSystem.Resolve(data, section.Awards[i].Drop, player.RoleLevel, AppraisalSystem.Current(data, player), random) is not { Count: > 0 } content) return (Outcome.Refuse($"unknown content {section.Awards[i].Drop}"), game);
             rewards.AddRange(content);
             bits |= 1 << i;
         }

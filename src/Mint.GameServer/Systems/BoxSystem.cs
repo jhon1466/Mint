@@ -58,7 +58,7 @@ internal static class BoxSystem
         else
             for (long i = 0; i < amount; i++)
             {
-                if (RewardSystem.Resolve(data, box.Drop, player.RoleLevel, data.WorldLevel(player.RoleLevel), random) is not { Count: > 0 } drop) return Outcome.Refuse($"what {item.ItemId} has is not known ({box.Drop})");
+                if (RewardSystem.Resolve(data, box.Drop, player.RoleLevel, AppraisalSystem.Current(data, player), random) is not { Count: > 0 } drop) return Outcome.Refuse($"what {item.ItemId} has is not known ({box.Drop})");
                 rewards.AddRange(drop);
             }
         rewards = ProgressionSystem.Merge(rewards.Select(r => new ItemCost(r.ItemId, r.Amount)));

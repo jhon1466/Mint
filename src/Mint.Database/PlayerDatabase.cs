@@ -63,9 +63,41 @@ public sealed record PlayerEvents(IReadOnlyList<int>? Levels = null, int Path = 
     IReadOnlyList<VehicleTuning>? Vehicles = null, PlayerTycoon? Tycoon = null, IReadOnlyList<PlayerStamina>? Staminas = null, PlayerTaxi? Taxi = null, PlayerOrders? Orders = null, PlayerFishing? Fishing = null,
     PlayerModuleLottery? Modules = null, PlayerHome? Home = null, PlayerMapView? MapView = null, PlayerNetFishing? NetFishing = null, PlayerStore? Store = null, PlayerRacing? Racing = null, PlayerClones? Clones = null, PlayerAbyss? Abyss = null,
     IReadOnlyList<int>? Seen = null, PlayerTeach? Teach = null, IReadOnlyList<string>? Guides = null, IReadOnlyList<string>? Songs = null, IReadOnlyList<string>? LikedSongs = null,
-    PlayerVisions? Visions = null, bool FirstLevel = false, IReadOnlyList<PlayerDoll>? Claw = null)
+    PlayerVisions? Visions = null, bool FirstLevel = false, IReadOnlyList<PlayerDoll>? Claw = null, PlayerAppraisal? Appraisal = null, PlayerPukaland? Pukaland = null,
+    PlayerPhone? Phone = null, PlayerCard? Card = null, IReadOnlyDictionary<string, int>? Dyes = null)
 {
     public static readonly PlayerEvents Empty = new();
+}
+
+/// <summary>Appraiser level, "world level" in the game files (F-314).</summary>
+/// <param name="TrialsFrom">Account level of the first ascension trial that this account has to pass; 0 for accounts that went past it before Mint had trials.</param>
+/// <param name="Reduced">The player lowered it by one.</param>
+/// <param name="ChangedTicks">UTC ticks of the last change made by hand.</param>
+public sealed record PlayerAppraisal(int TrialsFrom = 0, bool Reduced = false, long ChangedTicks = 0);
+
+/// <summary>The amusement park (F-315).</summary>
+/// <param name="Records">Best result of each game, and the tickets it has given on the day <see cref="PukalandRecord.Day"/>.</param>
+/// <param name="Punches">Progress of each stamp of the album.</param>
+/// <param name="Opened">The page of its event was opened.</param>
+public sealed record PlayerPukaland(IReadOnlyList<PukalandRecord> Records, IReadOnlyDictionary<string, int> Punches, bool Opened = false)
+{
+    public static readonly PlayerPukaland Empty = new([], new Dictionary<string, int>());
+}
+/// <param name="Grade">1 S, 2 A, 3 B, 4 C; 0 none.</param>
+public sealed record PukalandRecord(string Game, long Day = 0, int Tickets = 0, bool Cleared = false, int Best = 0, int Grade = 0);
+
+/// <remarks>PlayerEvents.Dyes: dye of each outfit, by "character/outfit".</remarks>
+/// <summary>Wallpaper of the phone and the case of each character (F-321).</summary>
+public sealed record PlayerPhone(IReadOnlyDictionary<string, string> Shells, string? Theme = null)
+{
+    public static readonly PlayerPhone Empty = new(new Dictionary<string, string>());
+}
+
+/// <summary>What the player chose for the profile besides the portrait; null is the default one (F-321).</summary>
+/// <param name="Medals">One for each place of the card, "None" where there is none.</param>
+public sealed record PlayerCard(string? Frame = null, string? Background = null, string? Title = null, IReadOnlyList<string>? Medals = null)
+{
+    public static readonly PlayerCard Empty = new();
 }
 
 /// <summary>A doll won in a claw machine (ClawMachineHistoryRecord).</summary>
@@ -201,7 +233,8 @@ public sealed record PlayerRacing(IReadOnlyList<RacerResult> Results, IReadOnlyD
 /// <param name="Beaten">Dungeons won at least once.</param>
 /// <param name="Week">Start of the week of <paramref name="Taken"/>.</param>
 /// <param name="Taken">Rewards taken that week, by kind of dungeon.</param>
-public sealed record PlayerClones(string Inside, IReadOnlyList<string> Beaten, long Week, IReadOnlyDictionary<string, int> Taken)
+/// <param name="Back">Where the player was before entering the haunted house.</param>
+public sealed record PlayerClones(string Inside, IReadOnlyList<string> Beaten, long Week, IReadOnlyDictionary<string, int> Taken, string? Back = null)
 {
     public static readonly PlayerClones Empty = new("", [], 0, new Dictionary<string, int>());
 }

@@ -6,10 +6,66 @@ namespace Mint.GameServer.World;
 /// <summary>What a fight needs besides the hits: weapons (F-224) and the balance of the enemies (F-223).</summary>
 public sealed partial class WorldServer
 {
-    async Task OpenWeaponAsync(WorldSession session, FormationPawnEntry pawn, CancellationToken ct)
+    /// <summary>What the park has put on a character: it goes away with the game (F-315).</summary>
+    async Task FitParkAsync(WorldSession session)
     {
-        if (_replicationOptions.GameData?.Weapons.GetValueOrDefault(pawn.CharacterId) is not { } name || session.Weapons.ContainsKey(pawn.ActorGuid)) return;
-        string package = WeaponSystem.Folder + name;
+        await session.ParkGate.WaitAsync();
+        try
+        {
+            var game = session.Pukaland is { Over: false } playing ? playing : null;
+            var (lent, wore, armed) = session.ParkLent;
+            if (lent != 0 && (game is null || !ReferenceEquals(game.Token, session.ParkToken)))
+            {
+                await ChangeParkEffectsAsync(session, lent, wore, give: false);
+                if (armed && session.FormationPawns.FirstOrDefault(p => p.ActorGuid == lent) is { } back)
+                {
+                    await CloseWeaponAsync(session, back, CancellationToken.None);
+                    await OpenWeaponAsync(session, back, CancellationToken.None);
+                }
+                session.ParkLent = (0, [], false);
+                (lent, wore, armed) = session.ParkLent;
+            }
+            if (game is null) return;
+            if (lent == 0)
+            {
+                if (session.FormationPawns.FirstOrDefault(p => p.ActorGuid == session.ActivePawnGuid) is not { } pawn) return;
+                lent = pawn.ActorGuid;
+                session.ParkToken = game.Token;
+                wore = PukalandSystem.EffectsOf(game.Info);
+                session.ParkLent = (lent, wore, false);
+                await ChangeParkEffectsAsync(session, lent, wore, give: true);
+            }
+            if (game.Armed && !armed && PukalandSystem.ToolOf(game.Info) is { } tool && session.FormationPawns.FirstOrDefault(p => p.ActorGuid == lent) is { } hand)
+            {
+                session.ParkLent = (lent, [.. wore, tool.Effect], true);
+                await CloseWeaponAsync(session, hand, CancellationToken.None);
+                await OpenWeaponAsync(session, hand, CancellationToken.None, tool.Weapon);
+                await SendActorFieldsAsync(session, hand.ChannelIndex, [(WeaponSystem.HoldStateHandle, w => w.WriteBits(WeaponSystem.HoldState(true), 3))], CancellationToken.None);
+                await ChangeParkEffectsAsync(session, lent, [tool.Effect], give: true);
+            }
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException) { log($"[{session.Endpoint}] park: {ex.Message}"); }
+        finally { session.ParkGate.Release(); }
+    }
+
+    async Task ChangeParkEffectsAsync(WorldSession session, ulong pawn, IReadOnlyList<string> names, bool give)
+    {
+        if (names.Count == 0 || session.Abilities.FirstOrDefault(a => a.Value.Pawn == pawn) is not { Value: { } state } found) return;
+        await state.Gate.WaitAsync();
+        try
+        {
+            foreach (string name in names)
+                if (!give) await RemoveEffectAsync(session, found.Key, state, name, -1, timeOut: false, 0);
+                else if (_replicationOptions.GameData?.Kits.Of(name) is { } kit && state.BuffOf(name) is null) await GiveEffectAsync(session, found.Key, state, kit, 1, chained: false, 0);
+        }
+        finally { state.Gate.Release(); }
+    }
+
+    /// <param name="lent">Package of a weapon that is not the one of the character.</param>
+    async Task OpenWeaponAsync(WorldSession session, FormationPawnEntry pawn, CancellationToken ct, string? lent = null)
+    {
+        if (session.Weapons.ContainsKey(pawn.ActorGuid) || (lent ?? _replicationOptions.GameData?.Weapons.GetValueOrDefault(pawn.CharacterId)) is not { } own) return;
+        string package = lent ?? WeaponSystem.Folder + own, name = package[(package.LastIndexOf('/') + 1)..];
         int channel = session.AllocateChannel();
         ulong actor = session.AllocateDynamicGuid(), mesh = session.AllocateDynamicGuid();
         var place = session.Position is { } at ? new ActorSpawnTransform(at.X, at.Y, at.Z, 0, 0, 0) : _replicationOptions.PawnPlace;
@@ -70,6 +126,7 @@ public sealed partial class WorldServer
 
     async Task UnbalanceAsync(WorldSession session, IReadOnlyList<CombatSystem.Hit> hits, IReadOnlyList<CombatSystem.Result> results)
     {
+        await TakeOffCostumesAsync(session);
         if (_replicationOptions.GameData?.Balance is not { } tables) return;
         string[]? quests = null;
         foreach (var hit in hits.Where(h => !h.Heal && h.Target.CharacterId is null && h.Source.CharacterId is not null))

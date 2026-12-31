@@ -313,7 +313,7 @@ internal static class InventorySystem
         var city = (progress.Abilities ?? NoAbilities).Where(a => a.Value > 0 && PlayerCharacter.IsCityAbility(a.Key)).ToList();
         w.WriteUInt16((ushort)city.Count); // [26..27] CityAbilityLevelData
         foreach (var (id, level) in city) { WriteFName(w, id); w.WriteInt32(level); }
-        AppearanceSystem.WriteEquipped(w, progress.Outfit, progress.Glide); // [28..31] AppearanceEquipData, FashionDyeDataArray (F-185)
+        AppearanceSystem.WriteEquipped(w, progress.Outfit, progress.Glide, progress.Dye); // [28..31] AppearanceEquipData, FashionDyeDataArray (F-185)
         AppearanceSystem.WriteDecorations(w, progress.Decorations); // [32..33] DecorationEquipData, DecorationEmojiEquipData (1.6.0)
         w.WriteUInt16((ushort)(progress.BreakRewards?.Count ?? 0)); // [34..35] BreakRewardGetLevels
         foreach (int level in progress.BreakRewards ?? []) w.WriteInt32(level);
@@ -329,7 +329,7 @@ internal static class InventorySystem
         w.WriteUInt16(0);          // [16..17] RandomModifyData
         w.WriteDouble(0.0);        // [18] ShortcutUseTimer
         w.WriteUInt64(0ul);        // [19] CanUseUtcTimeTicks
-        w.WriteBit(false);         // [20] bIsTemporary
+        w.WriteBit(progress.Lent); // [20] bIsTemporary: 1 in every lent character of the official captures (F-317)
         w.WriteInt32(isEquipped ? 1 : 0); // [21] IsEquiped
         w.WriteInt32(0);           // [22] ExtraJsonData ("")
     }
@@ -437,7 +437,7 @@ internal static class InventorySystem
         uint? ForkSerial = null, float HpMax = 10000f, int SkillLevel = 10,
         IReadOnlyDictionary<string, int>? Abilities = null, IReadOnlyList<int>? BreakRewards = null,
         string? Outfit = null, string? Glide = null, IReadOnlyList<WornDecoration>? Decorations = null, ModuleGrid? Grid = null,
-        IReadOnlyList<int>? EffectSlots = null)
+        IReadOnlyList<int>? EffectSlots = null, bool Lent = false, int Dye = -1)
     {
         public IReadOnlyList<(bool Unlocked, string Id)> Effects => AwakenEffectData(Awaken, EffectSlots);
 

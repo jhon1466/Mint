@@ -255,7 +255,7 @@ internal static class VisionSystem
         if (row.State == 4) return Outcome.Refuse($"{visionId} was already completed");
         if (row.State != 3) return Outcome.Refuse($"{visionId} is not active (state {row.State})");
         if (vision.DropId.Length == 0 || vision.DropId == "None") return Outcome.Refuse($"{visionId}: its reward {vision.DropId} is not in the game tables");
-        if (RewardSystem.Resolve(data, vision.DropId, player.RoleLevel, data.WorldLevel(player.RoleLevel), random) is not { } rewards)
+        if (RewardSystem.Resolve(data, vision.DropId, player.RoleLevel, AppraisalSystem.Current(data, player), random) is not { } rewards)
             return Outcome.Refuse($"{visionId}: reward {vision.DropId} is not in the game tables");
         var rows = state.Rows.ToList();
         rows[index] = row with { State = 4, Ticks = Ticks(now) };
@@ -374,7 +374,7 @@ internal static class VisionSystem
         int completed = state.Rows.Count(r => r.State == 4);
         if (completed < info.Amount) return Outcome.Refuse($"{id} needs {info.Amount} completed anomalies; there are {completed}");
         if (info.DropId.Length == 0 || info.DropId == "None") return Outcome.Refuse($"{id}: its reward {info.DropId} is not in the game tables");
-        if (RewardSystem.Resolve(data, info.DropId, player.RoleLevel, data.WorldLevel(player.RoleLevel), random) is not { } rewards)
+        if (RewardSystem.Resolve(data, info.DropId, player.RoleLevel, AppraisalSystem.Current(data, player), random) is not { } rewards)
             return Outcome.Refuse($"{id}: reward {info.DropId} is not in the game tables");
         var awards = state.Awards.Select(a => Ids.Equals(a.Id, id) ? a with { State = 2 } : a).ToList();
         var before = player;
@@ -398,7 +398,7 @@ internal static class VisionSystem
         if (row.Claimed) return Outcome.Refuse($"{id} was already taken");
         var rewards = new List<RewardSystem.Reward>();
         if (soul.ItemId.Length > 0) rewards.Add(new(soul.ItemId, 1));
-        if (soul.DropId.Length > 0 && RewardSystem.Resolve(data, soul.DropId, player.RoleLevel, data.WorldLevel(player.RoleLevel), Random.Shared) is { } drop)
+        if (soul.DropId.Length > 0 && RewardSystem.Resolve(data, soul.DropId, player.RoleLevel, AppraisalSystem.Current(data, player), Random.Shared) is { } drop)
             rewards.AddRange(drop);
         if (rewards.Count == 0) return Outcome.Refuse($"{id}: the tables give it no item");
         var left = souls.ToList();
@@ -459,7 +459,7 @@ internal static class VisionSystem
         if (row.First != 0) return new Outcome(player, $"{advId} {level}: its first-clear reward was already taken", []);
         string drop = adv.ClearDrops.ElementAtOrDefault(level - 1) ?? "";
         if (drop.Length == 0 || drop == "None") return Outcome.Refuse($"{advId} {level}: no first-clear reward in the tables");
-        if (RewardSystem.Resolve(data, drop, player.RoleLevel, data.WorldLevel(player.RoleLevel), random) is not { } rewards)
+        if (RewardSystem.Resolve(data, drop, player.RoleLevel, AppraisalSystem.Current(data, player), random) is not { } rewards)
             return Outcome.Refuse($"{advId} {level}: reward {drop} is not in the game tables");
         list[index] = row with { First = 1 };
         var before = player;

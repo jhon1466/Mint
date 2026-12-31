@@ -46,7 +46,8 @@ internal static class AccountSystem
 
     public static Outcome AfterChange(GameDataManager data, PlayerProfile before, Outcome outcome, Random random)
     {
-        outcome = FollowLevels(data, before, QuestSystem.FollowItems(data, before, outcome, random), random);
+        outcome = ItemUseSystem.Absorb(data, before, outcome, DateTimeOffset.UtcNow, random);
+        outcome = FollowLevels(data, before, QuestSystem.FollowItems(data, before, QuestSystem.FollowChats(data, outcome, random), random), random);
         if (outcome.Player is not { Sandbox: false }) return AppearanceSystem.AfterChange(data, before, outcome);
         outcome = LikeabilitySystem.AfterChange(data, before, outcome, DateTimeOffset.Now);
         var after = outcome.Player!;
@@ -57,6 +58,7 @@ internal static class AccountSystem
         after = PassSystem.Track(data, before, after, now);
         after = TycoonSystem.Track(data, before, after, messages, random);
         EventSystem.Follow(data, before, after, messages);
+        AppraisalSystem.Follow(data, before, after, messages);
         OpActivitySystem.Follow(data, before, after, messages, now);
         return AppearanceSystem.AfterChange(data, before, outcome with { Player = MailSystem.Deliver(data, after, now), Messages = messages });
     }
@@ -71,6 +73,7 @@ internal static class AccountSystem
         after = EventSystem.KeepPaidLevels(before, after); // the reward of a level is claimed in its own page (F-231)
         foreach (string function in FunctionUnlockSystem.UnlockedFunctions(data, after).Except(FunctionUnlockSystem.UnlockedFunctions(data, before)))
             messages.Add(new StateRpc(FunctionUnlockSystem.ClientFunctionUnlockFn, w => w.Name(function)));
+        after = QuestSystem.StartTrial(data, after, messages);
         after = JoinTeam(before, after);
         if (!levelUp) return outcome with { Player = after, Messages = messages };
         after = QuestSystem.StartPending(data, after, messages);

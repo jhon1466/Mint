@@ -26,7 +26,8 @@ internal sealed class GmApi(GameDataManager data, PlayerDatabase database, World
     const int MinToken = 24, MaxForks = 20;
     const long MaxItems = 999_999_999;
 
-    public sealed record Request(string? Id = null, long? Amount = null, int? Level = null, int? Breakthrough = null, int? Awaken = null);
+    public sealed record Request(string? Id = null, long? Amount = null, int? Level = null, int? Breakthrough = null, int? Awaken = null, string? Ability = null,
+        uint Serial = 0, int? Row = null, int? Column = null, string? Item = null, string[]? Parts = null, int? Index = null, string[]? Characters = null, string? Name = null);
 
     readonly DateTime _started = DateTime.UtcNow;
     readonly byte[] _token = Encoding.UTF8.GetBytes(token);
@@ -76,6 +77,13 @@ internal sealed class GmApi(GameDataManager data, PlayerDatabase database, World
         api.MapGet("/catalog", () => Results.Json(Catalog()));
         api.MapGet("/accounts", () => Results.Json(database.ListPlayers().Select(p => Summary(p.Key, p.Value))));
         api.MapGet("/accounts/{uid}", (string uid) => database.FindPlayer(uid) is { } p ? Results.Json(Detail(uid, p)) : Fail(404, "esa cuenta no existe"));
+        api.MapGet("/accounts/{uid}/needs", (string uid, string? ids, int? level, int? ability, int? fork, int? module, bool? extras) =>
+        {
+            if (database.FindPlayer(uid) is not { } p) return Fail(404, "esa cuenta no existe");
+            var goal = new BuildSystem.Goal(level ?? 0, ability ?? 0, fork ?? 0, module ?? 0, extras ?? false);
+            return Results.Json(BuildSystem.Missing(data, p, (ids ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries), goal)
+                .Select(n => new { id = n.ItemId, name = Name(n.ItemId), need = n.Amount, owned = n.Owned }));
+        });
         api.MapDelete("/accounts/{uid}", (string uid) =>
         {
             if (world.OnlinePlayer == uid) return Fail(409, "la cuenta está jugando: cierra el juego antes de borrarla");
@@ -84,6 +92,11 @@ internal sealed class GmApi(GameDataManager data, PlayerDatabase database, World
         api.MapPost("/accounts/{uid}/{operation}", async (string uid, string operation, HttpContext http) =>
         {
             var body = await http.Request.ReadFromJsonAsync<Request>() ?? new();
+            if (Teams(operation, body) is { } teams)
+            {
+                var team = await world.ChangeTeamsAsync(uid, teams);
+                return team.Ok ? Results.Json(new { message = team.Text, live = team.Live }) : Fail(409, team.Text);
+            }
             if (Operation(operation, body) is not { } decide) return Fail(404, "operación desconocida");
             var (ok, text, live) = await world.ChangeAccountAsync(uid, $"GM {operation}", decide);
             return ok ? Results.Json(new { message = text, live }) : Fail(409, text);
@@ -99,11 +112,82 @@ internal sealed class GmApi(GameDataManager data, PlayerDatabase database, World
         return http.Response.WriteAsJsonAsync(new { error });
     }
 
-    Func<PlayerProfile, Outcome>? Operation(string name, Request r)
+    const int TeamCount = 6, MaxTeamName = 64;
+    static Func<FormationSystem.State, (FormationSystem.State?, string)>? Teams(string name, Request r) => name switch
+    {
+        "team" => state =>
+        {
+            if (r.Index is not (>= 0 and < TeamCount) || r.Name is { Length: > MaxTeamName }) return (null, "ese equipo no existe");
+            int index = r.Index.Value;
+            var teams = state.Formations.ToList();
+            while (teams.Count <= index) teams.Add(new PlayerFormation("", []));
+            teams[index] = teams[index] with { Characters = r.Characters is null ? teams[index].Characters : [.. r.Characters], Name = r.Name ?? teams[index].Name };
+            return (new FormationSystem.State(teams, state.Active), $"equipo {index + 1}: {string.Join(", ", teams[index].Characters)}");
+        },
+        "team-active" => state => r.Index is >= 0 && r.Index < state.Formations.Count && state.Formations[r.Index.Value].Characters.Count > 0
+            ? (state with { Active = r.Index.Value }, $"equipo {r.Index + 1} activado") : (null, "ese equipo está vacío"),
+        _ => null,
+    };
+
+    Outcome GiveBond(PlayerProfile p, string id, long points)
+    {
+        if (points is < 1 or > 1_000_000) return Outcome.Refuse("los puntos deben estar entre 1 y 1000000");
+        if (LikeabilitySystem.Roles(data, p).FirstOrDefault(r => r.RoleId.Equals(id, StringComparison.OrdinalIgnoreCase)) is not { } role) return Outcome.Refuse("ese personaje no tiene vínculo");
+        if (role.Level >= data.Likeability.Roles[role.RoleId].Levels.Count) return Outcome.Refuse("ya está en el último nivel de vínculo");
+        return LikeabilitySystem.Gain(data, p, id, (int)points) is { } done ? new Outcome(done.Player, $"{id}: {points} puntos de vínculo", done.Messages) : Outcome.Refuse("ese personaje no tiene vínculo");
+    }
+
+    /// <summary>A gift from the bag, with the rules and the daily limit of the game.</summary>
+    Outcome GiveGift(PlayerProfile p, string id, string item)
+    {
+        var done = LikeabilitySystem.Give(data, p, id, item, DateTimeOffset.Now);
+        return done.Player is not null ? done : Outcome.Refuse(done.Description switch
+        {
+            "no gifts left today" => "hoy ya no se pueden dar más regalos a ese personaje",
+            var why when why.EndsWith("is not owned") => "no tiene ese regalo en la mochila",
+            var why when why.EndsWith("last level") => "ya está en el último nivel de vínculo",
+            _ => "ese objeto no se le puede regalar",
+        });
+    }
+
+    const int MaxModules = 20;
+    Outcome GiveModule(PlayerProfile p, string id, long amount, int level)
+    {
+        if (!data.Equipment.Modules.TryGetValue(id, out var info)) return Outcome.Refuse($"el módulo {id} no existe");
+        if (amount is < 1 or > MaxModules) return Outcome.Refuse($"la cantidad debe estar entre 1 y {MaxModules}");
+        if (level < 0 || level > info.MaxLevel) return Outcome.Refuse($"el nivel debe estar entre 0 y {info.MaxLevel}");
+        uint next = p.NextItemSerial;
+        var added = Enumerable.Range(0, (int)amount).Select(_ => ModuleSystem.Create(data.Equipment, id, next++, DateTimeOffset.UtcNow.ToUnixTimeSeconds(), Random.Shared) with { Level = level }).ToList();
+        var after = p with { Modules = [.. p.Modules ?? [], .. added], NextItemSerial = next };
+        var messages = new List<Outgoing>();
+        ProgressionSystem.AddStacks(messages, p, after, Reason, toast: true);
+        return new Outcome(after, $"{amount} x {id}", messages);
+    }
+
+    Func<PlayerProfile, Func<string, uint>, Outcome>? Operation(string name, Request r)
+    {
+        string id = r.Id?.Trim() ?? "";
+        switch (name)
+        {
+            case "build": return (p, serialOf) => BuildSystem.Apply(data, p, id, r.Parts ?? [], serialOf, DateTimeOffset.UtcNow.ToUnixTimeSeconds(), Random.Shared);
+            case "equip-fork": return (p, serialOf) => ProgressionSystem.EquipFork(p, id, r.Serial, serialOf);
+            case "equip-module": return (p, serialOf) => ModuleSystem.Fit(data, p, id, r.Serial, r.Row, r.Column, serialOf);
+            case "remove-module": return (p, serialOf) => ModuleSystem.TakeOff(data, p, r.Serial, serialOf);
+            case "clear-modules": return (p, serialOf) => ModuleSystem.Empty(data, p, id, serialOf);
+        }
+        return Simple(name, r) is { } simple ? (p, _) => simple(p) : null;
+    }
+
+    Func<PlayerProfile, Outcome>? Simple(string name, Request r)
     {
         string id = r.Id?.Trim() ?? "";
         return name switch
         {
+            "fork-level" => p => ProgressionSystem.SetForkLevel(data.Progression, p, r.Serial, r.Level ?? 0),
+            "module-level" => p => ModuleSystem.SetLevel(data, p, r.Serial, r.Level ?? -1),
+            "modules" => p => GiveModule(p, id, r.Amount ?? 1, r.Level ?? 0),
+            "bond" => p => GiveBond(p, id, r.Amount ?? 0),
+            "gift" => p => GiveGift(p, id, r.Item?.Trim() ?? ""),
             "items" => p => GiveItem(p, id, r.Amount ?? 1),
             "remove-item" => p => RemoveItem(p, id, r.Amount ?? 1),
             "forks" => p => GiveFork(p, id, r.Amount ?? 1),
@@ -112,6 +196,7 @@ internal sealed class GmApi(GameDataManager data, PlayerDatabase database, World
             "character-level" => p => ProgressionSystem.SetLevel(data.Progression, p, id, r.Level ?? 0),
             "character-breakthrough" => p => ProgressionSystem.SetBreakthrough(data.Progression, p, id, r.Breakthrough ?? 0),
             "character-awaken" => p => ProgressionSystem.SetAwaken(data, p, id, r.Awaken ?? 0),
+            "character-ability" => p => ProgressionSystem.SetAbility(data.Progression, p, id, r.Ability?.Trim() ?? "", r.Level ?? 0),
             "fashions" => p => GiveFashions(p, [id]),
             "all-fashions" => p => GiveFashions(p, FashionIds().Where(f => !OwnsFashion(p, f)).ToList()),
             "vehicles" => p => GiveVehicles(p, [id]),
@@ -166,7 +251,7 @@ internal sealed class GmApi(GameDataManager data, PlayerDatabase database, World
     /// items at once (stickers, frames, titles...) and Mint does not know their effect: they would be lost, so they are not offered (F-188).
     /// </summary>
     bool IsStack(string id, ItemInfo item) => item.Type != "FORK" && item.Type != "VEHICLE_KEY" && !ShopSystem.Unsupported.Contains(item.Type) &&
-        (!item.AutoUse || item.AutoUseDropId is { } drop && Opens(drop) || id.Equals(RewardSystem.RoleExpItem, StringComparison.OrdinalIgnoreCase));
+        (!item.AutoUse || item.Unlock is not null || item.AutoUseDropId is { } drop && Opens(drop) || item.Uses?.Any(u => u.Kind is ItemUseKind.Affinity or ItemUseKind.Dye or ItemUseKind.Stamina || u.Kind == ItemUseKind.Pack && Opens(u.Target)) == true || id.Equals(RewardSystem.RoleExpItem, StringComparison.OrdinalIgnoreCase));
     /// <summary>Some packs have no content in the tables of the game.</summary>
     bool Opens(string drop) => RewardSystem.Resolve(data, drop, 60, data.WorldLevel(60), Random.Shared) is { Count: > 0 };
     const int MaxPacks = 1000;
@@ -181,7 +266,7 @@ internal sealed class GmApi(GameDataManager data, PlayerDatabase database, World
             var content = new List<RewardSystem.Reward>();
             for (long i = 0; i < amount; i++)
             {
-                if (RewardSystem.Resolve(data, drop, p.RoleLevel, data.WorldLevel(p.RoleLevel), Random.Shared) is not { Count: > 0 } pack)
+                if (RewardSystem.Resolve(data, drop, p.RoleLevel, AppraisalSystem.Current(data, p), Random.Shared) is not { Count: > 0 } pack)
                     return Outcome.Refuse($"Mint no conoce el contenido de {id}");
                 content.AddRange(pack);
             }
@@ -282,9 +367,26 @@ internal sealed class GmApi(GameDataManager data, PlayerDatabase database, World
         }),
         fashions = FashionIds().Select(id => new { id, name = Name(id), characterId = FashionCharacter(id) }),
         vehicles = VehicleIds().Select(id => new { id, name = Name(id), vehicleId = data.Progression.Vehicles[id].VehicleId }),
+        modules = data.Equipment.Modules.Values.Select(m => new { id = m.Id, core = m.Core, quality = m.Quality, maxLevel = m.MaxLevel, cells = m.Cells.Count }),
+        guides = data.Cultivation.Guides.Values.Where(g => data.PlayableCharacters.Any(c => c.CharacterId == g.CharacterId)).Select(g => new
+        {
+            id = g.CharacterId, forks = g.Forks.Where(data.Progression.Forks.ContainsKey), core = g.Core, coreMain = g.CoreMain, attributes = g.Attributes,
+            pieces = g.Pieces.Select(x => x.Id), board = GuideBoard(g), level = g.Level, forkLevel = g.ForkLevel, moduleLevel = g.ModuleLevel,
+            abilities = BuildSystem.Abilities(data.Progression, g),
+        }),
+        giftItems = data.Likeability.Gifts.Where(g => Name(g.Key).Length > 0).Select(g => new
+        {
+            id = data.Progression.ItemId(g.Key), name = Name(g.Key), points = g.Value.Points, special = g.Value.Special, unlimited = g.Value.Unlimited,
+            canGive = data.Progression.Items.TryGetValue(g.Key, out var item) && IsStack(g.Key, item),
+        }),
         maxRoleLevel = data.RoleLevels.Keys.DefaultIfEmpty(0).Max(),
         teleports = data.BigWorldTeleports.Count,
+        missions = _missions.Value.Select(m => new { id = m.Id, name = m.Name, kind = m.Kind, played = m.Played, doubts = m.Doubts, reachable = m.Reachable }),
     };
+
+    /// <summary>Same rows as the board of a character; each piece has its number in the list, from 1.</summary>
+    IEnumerable<IEnumerable<long>>? GuideBoard(CharacterGuide g) => ModuleSystem.Grid(data.Equipment, g.CharacterId,
+        [.. g.Pieces.Select((x, i) => new PlayerModule(x.Id, (uint)i + 1, [], [], Row: x.Row, Column: x.Column))])?.Rows.Select(row => row.Select(slot => slot.State > 0 ? slot.Serial : (long)slot.State));
 
     int MaxBreakthrough(string characterId)
     {
@@ -294,6 +396,8 @@ internal sealed class GmApi(GameDataManager data, PlayerDatabase database, World
         return max;
     }
     int MaxAwaken(string characterId) => data.Progression.Characters.GetValueOrDefault(characterId)?.MaxAwaken ?? 0;
+
+    readonly Lazy<IReadOnlyList<Mission>> _missions = new(() => MissionBook.Build(data));
 
     string Name(string id) => data.Progression.Names.GetValueOrDefault(id, "");
     /// <summary>"Ability_004_Lacrimosa" -> Lacrimosa.</summary>
@@ -308,17 +412,51 @@ internal sealed class GmApi(GameDataManager data, PlayerDatabase database, World
     object Detail(string uid, PlayerProfile p) => new
     {
         summary = Summary(uid, p), exp = p.RoleExp,
-        characters = (p.Characters ?? []).Select(c => new { id = c.CharacterId, name = CharacterName(c.CharacterId), level = c.Level, breakthrough = c.BreakthroughLevel, awaken = c.AwakenLevel }),
+        characters = (p.Characters ?? []).Select(c => new { id = c.CharacterId, name = CharacterName(c.CharacterId), level = c.Level, breakthrough = c.BreakthroughLevel, awaken = c.AwakenLevel,
+            effects = c.EffectSlots().Take(Math.Clamp(c.AwakenLevel, 0, PlayerCharacter.EffectCount)),
+            abilities = data.Progression.Abilities.Where(a => a.Key.Character == c.CharacterId).ToDictionary(a => a.Key.Ability, a => new
+            {
+                level = c.AbilityLevel(a.Key.Ability), max = ProgressionSystem.MaxAbility(a.Value),
+            }),
+            stats = Stats(p, c), modules = Modules(ModuleSystem.Fitted(p, c.CharacterId)), board = Board(p, c.CharacterId) }),
         items = (p.Items ?? []).Where(i => !IsFashion(i.ItemId) && !IsVehicleItem(i.ItemId)).Select(i => new { id = i.ItemId, name = Name(i.ItemId), amount = i.Amount }),
         fashions = (p.Items ?? []).Where(i => IsFashion(i.ItemId)).Select(i => new { id = i.ItemId, name = Name(i.ItemId), characterId = FashionCharacter(i.ItemId) }),
         vehicles = (p.Items ?? []).Where(i => IsVehicleItem(i.ItemId)).Select(i => new
         {
             id = i.ItemId, name = Name(i.ItemId), vehicleId = data.Progression.Vehicles.GetValueOrDefault(i.ItemId)?.VehicleId ?? "",
         }),
-        forks = (p.Forks ?? []).Select(f => new { id = f.ForkId, name = Name(f.ForkId), serial = f.Serial, level = f.Level, owner = f.CharacterId }),
-        quests = (p.Quests ?? []).Select(q => new { id = q.QuestId, tracked = q.QuestId.Equals(p.TrackedQuest, StringComparison.OrdinalIgnoreCase) }),
-        completedQuests = p.CompletedQuests?.Count ?? 0, teleports = p.Teleports?.Count(t => t.Unlocked != 0) ?? 0,
+        forks = (p.Forks ?? []).Select(f => new { id = f.ForkId, name = Name(f.ForkId), serial = f.Serial, level = f.Level, star = f.Star, breakthrough = f.Breakthrough, owner = f.CharacterId }),
+        modules = Modules(p.Modules ?? []),
+        teams = (p.Formations is { Count: > 0 } teams ? teams : [new PlayerFormation("", [.. p.Formation ?? []])]).Select(f => new { name = f.Name, characters = f.Characters }), activeTeam = p.ActiveFormation,
+        bonds = LikeabilitySystem.Roles(data, p).Select(r => (Role: r, Levels: data.Likeability.Roles[r.RoleId].Levels)).Select(b => new
+        {
+            id = b.Role.RoleId, level = b.Role.Level, maxLevel = b.Levels.Count, value = b.Role.Value, need = b.Role.Level < b.Levels.Count ? b.Levels[b.Role.Level].Needed : 0,
+            blocked = b.Role.Level < b.Levels.Count && b.Role.Value >= b.Levels[b.Role.Level].Needed,
+        }),
+        quests = (p.Quests ?? []).Select(q => new { id = q.QuestId, name = data.World.MissionNames.GetValueOrDefault(data.World.Quests.GetValueOrDefault(q.QuestId)?.Mission ?? "", ""), tracked = q.QuestId.Equals(p.TrackedQuest, StringComparison.OrdinalIgnoreCase) }),
+        missions = _missions.Value.Select(m => (m.Id, State: MissionBook.State(m, p))).Where(m => m.State.Length > 0).ToDictionary(m => m.Id, m => m.State), teleports = p.Teleports?.Count(t => t.Unlocked != 0) ?? 0,
     };
+
+    /// <summary>What the game shows on the sheet of a character: its level, weapon, modules and furniture of the home.</summary>
+    object? Stats(PlayerProfile p, PlayerCharacter c)
+    {
+        if (data.GetCharacterStats(c.CharacterId, c.Level, c.BreakthroughLevel) is not { } own) return null;
+        var total = AttributeSystem.Total(data, c.CharacterId, own, p.Forks?.FirstOrDefault(f => f.CharacterId == c.CharacterId), ModuleSystem.Fitted(p, c.CharacterId), HomeSystem.Attributes(data, p));
+        return new { hp = Math.Round(total.Hp), atk = Math.Round(total.Atk), def = Math.Round(total.Def), added = total.Added };
+    }
+
+    IEnumerable<object> Modules(IEnumerable<PlayerModule> modules) => modules
+        .Where(m => data.Equipment.Modules.ContainsKey(m.ItemId)).Select(m => (Module: m, Info: data.Equipment.Modules[m.ItemId])).OrderByDescending(m => m.Info.Core).ThenByDescending(m => m.Info.Cells.Count)
+        .Select(m => new
+        {
+            id = m.Module.ItemId, serial = m.Module.Serial, owner = m.Module.CharacterId, core = m.Info.Core, level = m.Module.Level, maxLevel = m.Info.MaxLevel,
+            main = m.Module.Base.Select(name => new { name, value = data.Equipment.BaseValue(name, m.Info, m.Module.Level) ?? 0 }),
+            extra = m.Module.Random.Take(ModuleSystem.OpenAttributes(m.Info, m.Module.Level)).Select(a => new { name = a.Name, value = a.Value }),
+        });
+
+    /// <summary>Rows of the board: -1 is no cell, 0 a free one, otherwise the serial of the module on it.</summary>
+    IEnumerable<IEnumerable<long>>? Board(PlayerProfile p, string characterId) => ModuleSystem.Grid(data.Equipment, characterId, ModuleSystem.Fitted(p, characterId))?.Rows
+        .Select(row => row.Select(slot => slot.State > 0 ? slot.Serial : (long)slot.State));
 
     public async ValueTask DisposeAsync() { if (_app is not null) await _app.DisposeAsync(); }
 }

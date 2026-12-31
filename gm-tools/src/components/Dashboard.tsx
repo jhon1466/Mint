@@ -130,7 +130,7 @@ export default function Dashboard(props: Props) {
                       <div class="kv-label">{t('dash.accountLevel')}</div>
                       <div class="level-number">{a().summary.level}<span>/ {maxLevel()}</span></div>
                     </div>
-                    <div class="level-progress"><div class="progress-track"><div class="progress-fill" style={{ width: `${progress()}%` }} /></div><div class="progress-caption"><span>{t('dash.exp', { n: formatNumber(a().exp) })}</span><span>{t('dash.questsDone', { n: a().completedQuests })}</span></div></div>
+                    <div class="level-progress"><div class="progress-track"><div class="progress-fill" style={{ width: `${progress()}%` }} /></div><div class="progress-caption"><span>{t('dash.exp', { n: formatNumber(a().exp) })}</span></div></div>
                   </div>
                   <div class="character-strip">
                     <For each={a().characters.slice(0, 6)}>{(c) => (

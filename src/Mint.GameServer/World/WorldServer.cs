@@ -209,13 +209,13 @@ public sealed partial class WorldServer(int port, Action<string> log, WorldRepli
                         // bOpen=true spawn bunch so UniqueId=(1,1) (which has rep=None, no OnRep_) is already set
                         // BEFORE BeginPlay()/PostNetInit() registers the pawn's PawnItemNetID!
                         (94u, w => w.WriteBit(true)),                        // ServerReadyFlag
-                        (AppearanceSystem.OutfitHandle, w => WriteFName(w, leaderProgress.Outfit ?? AppearanceSystem.DefaultOutfit)), // FashionDyeData.FashionID
+                        (AppearanceSystem.OutfitHandle, w => WriteFName(w, leaderProgress.Outfit ?? AppearanceSystem.DefaultOutfit)), .. (leaderProgress.Dye != -1 ? new (uint, Action<BitWriter>)[] { (AppearanceSystem.DyeHandle, w => w.WriteInt32(leaderProgress.Dye)) } : []), // FashionDyeData.FashionID
                         ..(AppearanceSystem.ActiveDecorations(leaderId, leaderProgress.Outfit, leaderProgress.Decorations) is { Count: > 0 } leaderDecs
                             ? new (uint, Action<BitWriter>)[] { (AppearanceSystem.DecorationHandle, w => AppearanceSystem.WritePawnDecorations(w, leaderDecs)) }
                             : []),
                         (100u, w => w.WriteUInt32(1)),                       // UniqueId.solt (1.6.0 handle)
                         (101u, w => w.WriteUInt32(1)),                       // UniqueId.serial
-                        (AppearanceSystem.GlideHandle, w => WriteFName(w, leaderProgress.Glide ?? AppearanceSystem.DefaultGlide)), // GlideFashionID (official default, F-137)
+                        ..GlideOf(leaderProgress.Glide), // GlideFashionID
                         (103u, w => WriteFName(w, leaderForkId)),            // ForkId (equipped Fork, F-137)
                         (105u, w => w.WritePackedUInt64(psActor.ActorGuid)), // SavedPlayerState
                     ],
@@ -362,9 +362,11 @@ public sealed partial class WorldServer(int port, Action<string> log, WorldRepli
                     .. account is not null && _replicationOptions.GameData is { } tables ? new (uint, Action<BitWriter>)[]
                     {
                         (ProfileSystem.AvatarHandle, w => WriteFName(w, ProfileSystem.Avatar(tables, account))),
-                        (ProfileSystem.FrameHandle, w => WriteFName(w, ProfileSystem.DefaultFrame)),
-                        (ProfileSystem.BackgroundHandle, w => WriteFName(w, ProfileSystem.DefaultBackground)),
+                        (ProfileSystem.FrameHandle, w => WriteFName(w, ProfileSystem.Frame(tables, account))),
+                        (ProfileSystem.BackgroundHandle, w => WriteFName(w, ProfileSystem.Background(tables, account))),
                     } : [],
+                    .. account is not null && _replicationOptions.GameData is { } titles && ProfileSystem.Title(titles, account) is { } title
+                        ? new (uint, Action<BitWriter>)[] { (ProfileSystem.TitleHandle, w => WriteFName(w, title)) } : [],
                 ];
                 var packet = ActorPropertyPacket.Create(state.BasisPacket, outgoing.Sequence,
                     outgoing.ClientAck, outgoing.ClientHistory, actor.ChannelIndex,
@@ -564,6 +566,7 @@ public sealed partial class WorldServer(int port, Action<string> log, WorldRepli
             _sessions[endpoint] = session;
             // The client already asks to hide levels while the first actors are being sent.
             await ReadEarlyPacketsAsync(session);
+            await SendOutgoingAsync(session, PlaceState(session), ct);
 
             log($"[{endpoint}] world initial state sent ({5 + benchActors.Count} actors, {1 + initialActiveDataLayers.Length + initialRemovedLoadedDataLayers.Length} DataLayer RPCs, {ownedCharacters.Count} chars, {formationCount}-char formation, {functionIds.Count} functions)");
 
@@ -586,7 +589,7 @@ public sealed partial class WorldServer(int port, Action<string> log, WorldRepli
                 _replicationOptions.GameData?.CharacterAbilities,
                 _replicationOptions.GetCharacterProgress,
                 _replicationOptions.GetPlayerProfile()?.Forks,
-                _replicationOptions.GameData is { } itemTables ? _replicationOptions.GetPlayerProfile()?.Items?.Where(i => !AppearanceSystem.IsAppearanceItem(itemTables, i.ItemId)).ToList() : null,
+                _replicationOptions.GameData is { } itemTables ? _replicationOptions.GetPlayerProfile()?.Items?.Where(i => !CosmeticSystem.Hidden(itemTables, i.ItemId)).ToList() : null,
                 _replicationOptions.GetPlayerProfile()?.Modules);
 
             // Replicate subobject "AttributeSet" (100% bit-exact verified in official 1.5.5 capture pkt#57/76/111/133)
@@ -861,16 +864,19 @@ public sealed partial class WorldServer(int port, Action<string> log, WorldRepli
         (53u, w => w.WriteInt32(_replicationOptions.GetCharacterProgress(characterId).Level)), // AHTCharacter::CharacterLevel
         (91u, w => w.WriteBit(false)),                         // AHTPlayerCharacter::bIsControlledCharacter = false
         (94u, w => w.WriteBit(true)),                          // ServerReadyFlag
-        (AppearanceSystem.OutfitHandle, w => WriteFName(w, _replicationOptions.GetCharacterProgress(characterId).Outfit ?? AppearanceSystem.DefaultOutfit)), // FashionDyeData.FashionID
+        (AppearanceSystem.OutfitHandle, w => WriteFName(w, _replicationOptions.GetCharacterProgress(characterId).Outfit ?? AppearanceSystem.DefaultOutfit)), .. (_replicationOptions.GetCharacterProgress(characterId).Dye is not -1 and var dye ? new (uint, Action<BitWriter>)[] { (AppearanceSystem.DyeHandle, w => w.WriteInt32(dye)) } : []), // FashionDyeData.FashionID
         ..(AppearanceSystem.ActiveDecorations(characterId, _replicationOptions.GetCharacterProgress(characterId).Outfit, _replicationOptions.GetCharacterProgress(characterId).Decorations) is { Count: > 0 } memberDecs
             ? new (uint, Action<BitWriter>)[] { (AppearanceSystem.DecorationHandle, w => AppearanceSystem.WritePawnDecorations(w, memberDecs)) }
             : []),
         (100u, w => w.WriteUInt32(1)),                         // UniqueId.solt (1.6.0 handle)
         (101u, w => w.WriteUInt32(serial)),                    // UniqueId.serial
-        (AppearanceSystem.GlideHandle, w => WriteFName(w, _replicationOptions.GetCharacterProgress(characterId).Glide ?? AppearanceSystem.DefaultGlide)), // GlideFashionID (official default, F-137)
+        ..GlideOf(_replicationOptions.GetCharacterProgress(characterId).Glide), // GlideFashionID
         (103u, w => WriteFName(w, _replicationOptions.GetFork(characterId)?.ForkId ?? InventorySystem.DefaultForkId)), // ForkId (equipped Fork, F-137)
         (105u, w => w.WritePackedUInt64(CharacterSystem.PlayerStateGuid)),   // SavedPlayerState
     ];
+
+    /// <summary>The glider is only named when the character wears one that is not the default, as the official server does (F-314).</summary>
+    internal static (uint, Action<BitWriter>)[] GlideOf(string? glide) => glide is null ? [] : [(AppearanceSystem.GlideHandle, w => WriteFName(w, glide))];
 
     async Task SendReliableAsync(IPEndPoint endpoint, ControlSessionState state, int packetSeq, byte[] packet, CancellationToken ct)
     {

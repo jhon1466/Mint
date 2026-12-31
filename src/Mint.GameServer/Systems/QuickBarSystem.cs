@@ -24,7 +24,8 @@ internal static class QuickBarSystem
     internal const int UsedFn = 9;
     // EVehicleModifySendMsgCToS and SToC
     const int PartEnduranceRequest = 11, PartEnduranceReply = 13, SummonReply = 7;
-    const int CooldownNotice = 15, UseReason = 2001;
+    internal const int CooldownNotice = 15;
+    internal const int UseReason = 2001;
     const int FirstSlot = 1, MaxSlots = 64;
     /// <summary>Slots filled by the official bar that was captured.</summary>
     const int KnownSlots = 4;
@@ -51,7 +52,8 @@ internal static class QuickBarSystem
 
     /// <param name="clock">Clock of the fight, in seconds: the client measures the wait of an item with it.</param>
     /// <param name="ready">Moment when each item can be used again.</param>
-    public static Outcome? Handle(GameDataManager data, PlayerProfile player, int channel, int function, RpcReader args, double clock, IDictionary<string, double> ready)
+    public static Outcome? Handle(GameDataManager data, PlayerProfile player, int channel, int function, RpcReader args, double clock, IDictionary<string, double> ready, PukalandSystem.Game? playing = null,
+        Func<PlayerItem, long, IReadOnlyList<Wrapper>, Outcome?>? onCharacter = null)
     {
         if (channel == VehicleChannel) return FromVehicle(data, player, function, args);
         if (channel != 4) return null;
@@ -82,6 +84,10 @@ internal static class QuickBarSystem
                 return data.Progression.Vehicles.TryGetValue(item.ItemId, out var key) && key.VehicleId.Length > 0
                     ? Call(player, item, key, amount, parameters, clock, ready)
                     : BoxSystem.Use(data, player, item, amount, parameters, Random.Shared) ?? MusicSystem.Use(data, player, item, amount, parameters)
+                        ?? ItemUseSystem.Use(data, player, item, amount, parameters, DateTimeOffset.UtcNow, Random.Shared) ?? onCharacter?.Invoke(item, amount, parameters)
+                        ?? CosmeticSystem.Use(data, player, item, amount, parameters)
+                        ?? PukalandSystem.Use(player, item, amount, parameters, playing)
+                        ?? (ItemUseSystem.Missing(data.Progression.Items.GetValueOrDefault(item.ItemId)?.Type ?? "", item.ItemId) is { } missing ? Outcome.Refuse($"{item.ItemId}: Mint does not have {missing}") : null)
                         ?? Outcome.Refuse($"use of {item.ItemId} x{amount} is not known ({string.Join(", ", parameters.Select(p => p.Type))})");
             }
             default: return null;

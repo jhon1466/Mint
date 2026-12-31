@@ -56,6 +56,15 @@ internal static class CityStaminaSystem
         Events = EventSystem.Of(player) with { Staminas = [.. (EventSystem.Of(player).Staminas ?? []).Where(s => s.Name != stamina.Name), stamina] },
     };
 
+    /// <summary>Points that an item gives; they can go over the limit, as with a potion.</summary>
+    public static PlayerProfile Give(GameDataManager data, PlayerProfile player, string name, int points, DateTimeOffset now, List<Outgoing> messages)
+    {
+        var s = Now(data, player, data.City.Stamina[name].Name, now);
+        s = s with { Value = checked(s.Value + points) };
+        messages.Add(State(s));
+        return With(player, s);
+    }
+
     static long Ticks(long unix) => unix == 0 ? 0 : DateTimeOffset.FromUnixTimeSeconds(unix).UtcTicks;
 
     public static StateRpc State(PlayerStamina s) => new(ReplyFn, w => w.Int32(0).Wrappers(Wrapper.Name(s.Name), new Wrapper(38, new Bytes().Text(s.Name)

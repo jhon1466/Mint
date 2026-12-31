@@ -189,7 +189,7 @@ internal static class ProgressionSystem
             !t.Breakthroughs.TryGetValue($"{info.BreakthroughPack}_{c.BreakthroughLevel + 1}", out var next))
             return Outcome.Refuse("no further breakthrough");
         if (c.Level < current.MaxLevel) return Outcome.Refuse($"needs level {current.MaxLevel}");
-        if (data.WorldLevel(player.RoleLevel) < next.WorldLevel) return Outcome.Refuse($"needs world level {next.WorldLevel}");
+        if (AppraisalSystem.Highest(data, player) < next.WorldLevel) return Outcome.Refuse($"needs world level {next.WorldLevel}");
         if (Pay(player, next.Cost) is not { } paid) return Outcome.Refuse("not enough gold or materials");
 
         var updated = c with { BreakthroughLevel = c.BreakthroughLevel + 1 };
@@ -270,6 +270,52 @@ internal static class ProgressionSystem
         return new Outcome(With(player, updated), $"{characterId}: despertar {c.AwakenLevel} -> {awaken}", messages, characterId);
     }
 
+    public static int MaxAbility(IReadOnlyDictionary<int, AbilityLevelInfo> levels) => levels.Count == 0 ? 0 : levels.Keys.Max() + 1;
+
+    /// <summary>Highest level up to <paramref name="target"/> that the ascension and the awakening allow.</summary>
+    public static int ReachableAbility(IReadOnlyDictionary<int, AbilityLevelInfo> levels, PlayerCharacter c, int target)
+    {
+        for (int l = 0; l < target; l++) // passive and city abilities start at 0
+            if (levels.TryGetValue(l, out var row) && (c.BreakthroughLevel < row.Breakthrough || c.AwakenLevel < row.Awaken)) return l;
+        return target;
+    }
+
+    /// <summary>GM: gives an owned weapon to a character.</summary>
+    public static Outcome EquipFork(PlayerProfile player, string characterId, uint serial, Func<string, uint> serialOf)
+    {
+        if (player.Characters?.FirstOrDefault(x => x.CharacterId == characterId) is not { } c) return Outcome.Refuse("la cuenta no tiene ese personaje");
+        if (player.Forks?.FirstOrDefault(f => f.Serial == serial) is not { } fork) return Outcome.Refuse("la cuenta no tiene ese disco");
+        return fork.CharacterId == characterId ? Outcome.Refuse("ya lleva ese disco") : ChangeFork(player, c, fork, serialOf);
+    }
+
+    /// <summary>GM: sets the level of a weapon, with the breakthrough that the level needs.</summary>
+    public static Outcome SetForkLevel(ProgressionTables t, PlayerProfile player, uint serial, int level)
+    {
+        if (player.Forks?.FirstOrDefault(f => f.Serial == serial) is not { } fork) return Outcome.Refuse("la cuenta no tiene ese disco");
+        if (!t.Forks.TryGetValue(fork.ForkId, out var info)) return Outcome.Refuse("ese disco no tiene datos de mejora");
+        int stage = 0;
+        while (t.Breakthroughs.TryGetValue($"{info.BreakthroughPack}_{stage}", out var row) && row.MaxLevel < level) stage++;
+        if (level < 1 || stage > info.MaxBreakthrough || !t.Breakthroughs.ContainsKey($"{info.BreakthroughPack}_{stage}")) return Outcome.Refuse($"el nivel {level} no existe");
+        if (fork.Level == level) return Outcome.Refuse($"ya está en el nivel {level}");
+        var updated = fork with { Level = level, Exp = 0, Breakthrough = stage };
+        return new Outcome(With(player, updated), $"{fork.ForkId}: nivel {fork.Level} -> {level}",
+            [new ItemNotice(ForkStage, updated, Wrapper.Int32(stage)), new ItemNotice(ForkLevel, updated, Wrapper.Int32(level)), new ItemNotice(ForkExp, updated, Wrapper.Int32(0))], fork.CharacterId);
+    }
+
+    /// <summary>GM: raises an ability without its cost, with the same notices as when playing. Its ascension and awakening are still needed.</summary>
+    public static Outcome SetAbility(ProgressionTables t, PlayerProfile player, string characterId, string ability, int target)
+    {
+        if (player.Characters?.FirstOrDefault(x => x.CharacterId == characterId) is not { } c) return Outcome.Refuse("la cuenta no tiene ese personaje");
+        if (!t.Abilities.TryGetValue((characterId, ability), out var levels)) return Outcome.Refuse("ese personaje no tiene esa habilidad");
+        int level = c.AbilityLevel(ability), max = MaxAbility(levels);
+        if (target < 1 || target > max) return Outcome.Refuse($"el nivel debe estar entre 1 y {max}");
+        if (target <= level) return Outcome.Refuse($"la habilidad ya es nivel {level}; solo se puede subir");
+        for (int l = level; l < target; l++)
+            if (levels.TryGetValue(l, out var row) && (c.BreakthroughLevel < row.Breakthrough || c.AwakenLevel < row.Awaken))
+                return Outcome.Refuse($"el nivel {l + 1} necesita ascenso {row.Breakthrough}" + (row.Awaken > 0 ? $" y despertar {row.Awaken}" : ""));
+        return RaiseAbility(player, player, c, ability, level, target);
+    }
+
     static Outcome ClaimStage(GameDataManager data, PlayerProfile player, PlayerCharacter c, int stage)
     {
         if (stage < 1 || stage > c.BreakthroughLevel || c.BreakthroughRewards?.Contains(stage) == true ||
@@ -318,7 +364,7 @@ internal static class ProgressionSystem
         var updated = c.WithAwakening(next, [.. active, chosen]);
         IReadOnlyList<RewardSystem.Reward> rewards = [];
         if (info.AwakenDrops.TryGetValue(next, out var drop))
-            rewards = RewardSystem.Resolve(data, drop, player.RoleLevel, data.WorldLevel(player.RoleLevel), random) ?? [];
+            rewards = RewardSystem.Resolve(data, drop, player.RoleLevel, AppraisalSystem.Current(data, player), random) ?? [];
         var after = With(paid, updated);
         if (rewards.Count > 0) after = RewardSystem.Apply(data, after, rewards);
         var messages = new List<Outgoing>
@@ -345,6 +391,11 @@ internal static class ProgressionSystem
             cost.AddRange(row.Cost);
         }
         if (Pay(player, cost) is not { } paid) return Outcome.Refuse("not enough gold or materials");
+        return RaiseAbility(player, paid, c, ability, level, target);
+    }
+
+    static Outcome RaiseAbility(PlayerProfile player, PlayerProfile paid, PlayerCharacter c, string ability, int level, int target)
+    {
         var updated = c with { Abilities = new Dictionary<string, int>(c.Abilities ?? []) { [ability] = target } };
         var messages = new List<Outgoing>();
         AddStacks(messages, player, paid, UpgradeReason);

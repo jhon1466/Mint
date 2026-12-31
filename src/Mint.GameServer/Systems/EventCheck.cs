@@ -105,7 +105,16 @@ internal static class EventCheck
             }
             log($"limited now: {string.Join(" | ", OpActivitySystem.Current(data, fresh, Now).Select(e => $"{e.State} {e.Type} {e.Title}"))}");
             CityCheck.Run(data, Expect);
-            Expect(OpActivitySystem.Login(data, fresh, Now).Count == 0, "limited events while the menu is locked");
+            // The official server tells every event to an account that is in its first tutorial quest (first login of 27/12), E-90.
+            Expect(fresh.RoleLevel <= 1 && !EventSystem.Unlocked(data, fresh, "Activity") && !EventSystem.Unlocked(data, fresh, "Lottery"), "the new account has its menus locked");
+            for (int day = 0; day < 400; day += 7)
+            {
+                var told = OpActivitySystem.Offered(data, fresh, Now.AddDays(day)).Where(e => e.State == OpActivitySystem.Running).ToList();
+                var boards = told.Where(e => e.Type == "MonopolyLottery").ToList();
+                Expect(boards.Count > 0 && told.Any(e => e.Type == "ForkLottery") && boards.All(b => data.Lottery.Cells.Values.Any(c => c.Prizes.ContainsKey(data.Lottery.Module(b.Custom)!.Id))),
+                    $"limited boards of a new account on day {day}: {string.Join(" ", told.Select(e => e.Custom))}");
+            }
+            Expect(OpActivitySystem.Login(data, fresh, Now).Count == (OpActivitySystem.Current(data, fresh, Now).Count + 4) / 5, "limited events at the first login");
 
             // --- account levels
             Expect(Marks() is [var only] && only.EndsWith(NoticeSystem.MailId, StringComparison.Ordinal), $"new account with marks: {string.Join(" ", Marks())}");
@@ -126,6 +135,59 @@ internal static class EventCheck
                 var first1 = Call(start, EventSystem.LevelFn, w => w.Int32(2).Wrappers(Wrapper.Int32(1)));
                 Expect(first1?.Player is { } got && (got.Items ?? []).Sum(i => (long)i.Amount) > (start.Items ?? []).Sum(i => (long)i.Amount) && EventSystem.ClaimedLevels(got).Contains(1), "level 1 is paid");
                 Expect(first1?.Player is { } again && Call(again, EventSystem.LevelFn, w => w.Int32(2).Wrappers(Wrapper.Int32(1)))?.Player is null, "level 1 twice");
+            }
+
+            // --- appraiser level (F-314): trials of levels 20, 40 and 50, and the change by hand
+            {
+                PlayerProfile Raise(PlayerProfile p, int level)
+                {
+                    long exp = -p.RoleExp;
+                    for (int l = p.RoleLevel; l < level; l++) exp += data.RoleLevels[l].UpgradeExp;
+                    return AccountSystem.AfterChange(data, p, new Outcome(RewardSystem.AddRoleExp(data, p, exp), "test", []), new Random(1)).Player!;
+                }
+                PlayerProfile Pass(PlayerProfile p, string trial) => AccountSystem.AfterChange(data, p,
+                    new Outcome(p with { Quests = [.. p.Quests!.Where(q => q.QuestId != trial)], CompletedQuests = [.. p.CompletedQuests ?? [], trial] }, "test", []), new Random(1)).Player!;
+                int High(PlayerProfile p) => AppraisalSystem.Highest(data, p);
+                bool Trial(PlayerProfile p, string id) => p.Quests?.Any(q => q.QuestId == id) == true;
+                Expect(High(Raise(fresh, 9)) == 0 && High(Raise(fresh, 10)) == 1 && High(Raise(fresh, 19)) == 1, "appraiser level before the first trial");
+                var p20 = Raise(fresh, 20);
+                Expect(High(p20) == 1 && Trial(p20, "Sy100001"), $"level 20 waits for its trial: {High(p20)}");
+                Expect(High(Raise(p20, 45)) == 1, "nothing rises without the trial");
+                var p20b = Pass(p20, "Sy100001");
+                Expect(High(p20b) == 2, "first trial passed");
+                var p40 = Raise(p20b, 40);
+                Expect(High(p40) == 3 && Trial(p40, "Sy100002") && High(Pass(p40, "Sy100002")) == 4, $"second trial: {High(p40)}");
+                var jump = Pass(Raise(fresh, 60), "Sy100001");
+                Expect(High(jump) == 3 && Trial(jump, "Sy100002") && High(Pass(Pass(jump, "Sy100002"), "Sy100003")) == 7, $"three trials in a row: {High(jump)}");
+                var old = fresh with { RoleLevel = 25 };
+                Expect(High(old) == 2 && High(Raise(old, 39)) == 3 && Raise(old, 40) is var old40 && High(old40) == 3 && Trial(old40, "Sy100002"), "an old account keeps what it had");
+
+                Outcome Change(PlayerProfile p, int type, DateTimeOffset at)
+                {
+                    var w = new BitWriter(); new RpcWriter(w).Int32(type).EmptyArray();
+                    return EventSystem.Handle(data, p, 4, EventSystem.LevelFn, new RpcReader(new BitReader(w.ToRawBytes()), w.Position), at, new Random(1))!;
+                }
+                byte[] Reply(Outcome o, int type)
+                {
+                    foreach (var rpc in o.Messages.OfType<StateRpc>().Where(r => r.Function == EventSystem.LevelReply))
+                    {
+                        var w = new BitWriter(); rpc.Args(new RpcWriter(w));
+                        var r = new RpcReader(new BitReader(w.ToRawBytes()), w.Position);
+                        if (r.Int32() == type && r.Bool()) return CombatSystem.ReadWrappers(r.Raw, r.Raw.Position + r.Left).Single().Data;
+                    }
+                    return [];
+                }
+                var grown = Raise(p20b, 30);
+                Expect(Change(grown, 4, Now).Player == grown && Reply(Change(grown, 4, Now), 9) is { Length: 8 } none && BitConverter.ToInt64(none) == 0, "time left with no change");
+                Expect(Change(Raise(fresh, 10), 0, Now).Player is null && Change(grown, 1, Now).Player is null, "changes that are not possible");
+                var lowered = Change(grown, 0, Now);
+                Expect(lowered.Player is { } low && AppraisalSystem.Current(data, low) == 2 && High(low) == 3 && Reply(lowered, 5) is { Length: 4 } now2 && BitConverter.ToInt32(now2) == 2, "lowered by one");
+                Expect(Reply(Change(lowered.Player!, 4, Now.AddHours(1)), 9) is { Length: 8 } left && BitConverter.ToInt64(left) == TimeSpan.FromHours(23).Ticks, "time left after an hour");
+                Expect(Change(lowered.Player!, 1, Now.AddHours(23)).Player is null && Change(lowered.Player!, 0, Now.AddHours(25)).Player is null, "changed twice");
+                Expect(Change(lowered.Player!, 1, Now.AddHours(25)).Player is { } back && AppraisalSystem.Current(data, back) == 3, "raised back");
+                string[] Sent(PlayerProfile p) => [.. AppraisalSystem.Properties(data, p).Select(x => { var w = new BitWriter(); x.Item2(w); return $"{x.Item1}={Convert.ToHexString(w.ToRawBytes().AsSpan(0, (w.Position + 7) / 8))}"; })];
+                Expect(Sent(p20b).SequenceEqual(["MaxWorldLevel=02000000", "LastAjustWorldLevelTime=0000000000000000"]), $"login of the appraiser level: {string.Join(" ", Sent(p20b))}"); // as in the official login
+                log("appraiser level: trials, limits, change by hand and waiting time");
             }
 
             // --- achievements

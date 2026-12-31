@@ -44,7 +44,8 @@ public sealed record RoleLevelConfig(
     int UpgradeExp,
     int UpgradeLevelLimit,
     int UpgradeWorldLevel,
-    string AwardDropId);
+    string AwardDropId,
+    string TrialQuest = "");
 
 /// <summary>Base attributes shown by the client: pack base + level row + breakthrough row (F-153).</summary>
 /// <param name="Hp">Final value; without weapon and modules it is also the base.</param>
@@ -109,6 +110,7 @@ public sealed class GameDataManager
     public OrderTables Orders { get; private init; } = new();
     public FishTables Fishing { get; private init; } = new();
     public ClawTables Claw { get; private init; } = new();
+    public PukalandTables Pukaland { get; private init; } = new();
     public NetFishingTables NetFishing { get; private init; } = new();
     public StoreTables Store { get; private init; } = new();
     public RacingTables Racing { get; private init; } = new();
@@ -122,6 +124,7 @@ public sealed class GameDataManager
     /// <summary>Playable characters whose CharGenderType is male.</summary>
     public IReadOnlySet<string> MaleCharacters { get; private init; } = new HashSet<string>();
     public EquipmentTables Equipment { get; private init; } = new();
+    public CultivationTables Cultivation { get; private init; } = new();
     public CraftTables Crafts { get; private init; } = new();
     public HomeTables Homes { get; private init; } = new();
     public MapIconTables MapIcons { get; private init; } = MapIconTables.Empty;
@@ -153,7 +156,7 @@ public sealed class GameDataManager
     public Systems.BalanceTables Balance { get; private init; } = new();
     /// <summary>Weapon blueprint of each character (/Game/Blueprints/Weapon/Player). 1020 has none in the game files.</summary>
     public IReadOnlyDictionary<string, string> Weapons { get; private init; } = new Dictionary<string, string>();
-    /// <summary>World level that belongs to an account level (DT_RoleLevel).</summary>
+    /// <summary>World level that belongs to an account level (DT_RoleLevel), without trials nor changes: AppraisalSystem has that of an account.</summary>
     public int WorldLevel(int roleLevel) => RoleLevels.GetValueOrDefault(roleLevel)?.UpgradeWorldLevel ?? 0;
 
     GameDataManager(
@@ -243,6 +246,7 @@ public sealed class GameDataManager
             Orders = OrderTables.Load(configDir),
             Fishing = FishTables.Load(configDir),
             Claw = ClawTables.Load(configDir),
+            Pukaland = PukalandTables.Load(configDir),
             NetFishing = NetFishingTables.Load(configDir),
             Store = StoreTables.Load(configDir),
             Racing = RacingTables.Load(configDir),
@@ -255,6 +259,7 @@ public sealed class GameDataManager
             Abyss = AbyssTables.Load(configDir),
             MaleCharacters = LoadMaleCharacters(configDir),
             Equipment = EquipmentTables.Load(configDir),
+            Cultivation = CultivationTables.Load(configDir),
             Crafts = CraftTables.Load(configDir),
             Homes = HomeTables.Load(configDir),
             MapIcons = MapIconTables.Load(configDir),
@@ -417,7 +422,8 @@ public sealed class GameDataManager
                     GetInt(v, "UpgradeExp"),
                     GetInt(v, "UpgradeLevelLimit"),
                     GetInt(v, "UpgradeWorldLevel"),
-                    GetString(v, "AwardDropID"));
+                    GetString(v, "AwardDropID"),
+                    GetString(v, "BrokenQuestID") is var trial && trial != "None" ? trial : "");
             }
         }
         return result;

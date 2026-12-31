@@ -92,6 +92,15 @@ internal static class AppearanceCheck
         Expect(Ask(player, Request("1019", "Fashion_1036_3")).Player is null, "outfit of another character worn");
         Expect(Ask(player, Request("1019", "Fashion_Glide_all_3")).Player?.Characters![1].Glide is not null, "glider not used");
 
+        // The default glider is the one of the game table, nobody gets another one as a gift, and the pawn does not name it (F-314).
+        Expect(!AppearanceSystem.Unlocked(data, bare).Any() && names.Contains("Fashion_Glide_1075"), "a glider is unlocked without owning it");
+        Expect(Ask(bare, Request("1019", "Fashion_Glide_1075")).Player is null, "glider worn without owning it");
+        var gliding = Ask(player, Request("1019", "Fashion_Glide_all_3")).Player!;
+        var basic = Ask(gliding, Request("1019", "Glide_all_Default"));
+        Expect(basic.Player is { } p2 && p2.Characters![1].Glide is null && basic.Messages.OfType<PawnLook>().Single().Appearance == "Glide_all_Default", "back to the default glider");
+        Expect(WorldServer.GlideOf(null).Length == 0 && WorldServer.GlideOf("Fashion_Glide_all_3") is [(AppearanceSystem.GlideHandle, _)], "glider of the pawn");
+        Expect(AppearanceSystem.DefaultGlide("1019") == "Glide_all_Default" && AppearanceSystem.DefaultGlide("1070") == "Fashion_Glide_1070", "default gliders"); // the two rows with IsDefault
+
         // What a character wears is stored.
         string folder = Directory.CreateTempSubdirectory("mint-look-").FullName, file = Path.Combine(folder, "players.db");
         try
