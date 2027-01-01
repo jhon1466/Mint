@@ -13,7 +13,8 @@ namespace Mint.GameServer.Systems;
 internal static class WorldFlagSystem
 {
     public const int SetFlagFn = 174, CommonFn = 614;
-    const int PickUpRandomType = 110, OpenSafeType = 130, FlagReason = 43, RandomReason = 86;
+    internal const int OpenSafeType = 130;
+    const int PickUpRandomType = 110, FlagReason = 43, RandomReason = 86;
     const string Spawn = "spawn/", Picked = "picked/", Count = "count/", Safe = "safe/";
     /// <summary>The official record stores the reset in server time, UTC-5 for this region.</summary>
     const long ServerOffsetSeconds = -5 * 3600;
@@ -28,6 +29,7 @@ internal static class WorldFlagSystem
             string point = args.HottaText(out int type, 15);
             if (type == PickUpRandomType) return PickUp(data, player, point, now, random);
             if (type == OpenSafeType) return OpenSafe(data, player, point, now, random);
+            if (ExplorationSystem.HandleCommon(data, player, type, args, random) is { } opened) return opened;
             if (ShopTheft.Handle(data, player, type, now) is { } theft) return theft;
         }
         catch (InvalidDataException) { }

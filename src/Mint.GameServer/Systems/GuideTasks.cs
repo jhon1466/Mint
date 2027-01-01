@@ -32,6 +32,7 @@ internal static class GuideTasks
                 ? task.VisionIds.Count(id => VisionSystem.IsCompleted(data, player, id, DateTimeOffset.UtcNow))
                 : VisionSystem.CompletedCount(data, player, DateTimeOffset.UtcNow)),
             "FinishedTrialTeach" => TeachSystem.Of(player).Finished.Count,
+            "Kill" when task.WorldBoss => (int)Math.Min(task.Amount, TycoonSystem.Count(player, WorldBossSystem.Kills)),
             "CityTycoonLevel" => TycoonSystem.Level(player),
             "AbyssCompleted" => AbyssSystem.Passed(player, task.Target, task.Level) ? task.Amount : 0,
             "AbilityUpgrade" => characters.Count(c => (c.Abilities ?? []).Count(a => a.Value >= task.Level) >= task.AbilityCount),

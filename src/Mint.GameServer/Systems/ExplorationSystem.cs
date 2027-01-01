@@ -1,6 +1,7 @@
 using Mint.Database;
 using Mint.GameServer.Data;
 using Mint.GameServer.World;
+using Mint.Protocol.World;
 
 namespace Mint.GameServer.Systems;
 
@@ -13,6 +14,8 @@ internal static class ExplorationSystem
     const int PlayerControllerChannel = 3, PlayerStateChannel = 4;
     public const int ActivateTeleportFn = 161, SetCurrentTeleportFn = 172, UnlockChestFn = 183, InteractFn = 203, AddDropItemFn = 562, LeaveDropItemFn = 757, EnemyLootFn = 242, ChestOpenedFn = 105, ChestUnlockedFn = 106;
     public const int FinishViewPointFn = 668;
+    internal const int OpenChestType = 170, TurnEndType = 173, CaseInteractState = 14;
+    internal const int InteractAnimationFn = 170, PickUpAnimation = 2; // of the character
     internal const int ConfirmInteractFn = 128, InteractFinishedFn = 135, CommonToClientFn = 257, RemoveStoneIconFn = 400;
     const int RoleExpFn = 352, ExploreTipFn = 376, StoneTakenType = 83;
     internal const int UnlockFogFn = 476;
@@ -70,9 +73,14 @@ internal static class ExplorationSystem
                 if (VisionSystem.PockmonOf(data, actor) is { } vision)
                     return VisionSystem.Interact(data, player, vision, args.Target, option, [confirm, .. finished], DateTimeOffset.UtcNow, random);
                 if (data.World.ByActor.TryGetValue(actor, out var target))
+                {
+                    var notice = args.Target;
+                    if (target.Kind != "OracleStone" && SceneSeconds(actor) is > 0 and var seconds && Collect(data, player, target, random, finished) is { Player: not null })
+                        return new Outcome(player, $"{target.Id}: scene of {seconds} s", [confirm, new SceneOrder(actor, seconds, p => Open(data, p, target, notice, random))]);
                     return target.Kind == "OracleStone" ? TakeStone(data, player, target, args.Target, session, random, [.. finished, confirm])
-                        : Collect(data, player, target, random, [.. OpenNotice(args.Target), .. finished]) is { Player: not null } opened ? opened
+                        : Collect(data, player, target, random, [.. OpenNotice(args.Target), .. finished], args.Target) is { Player: not null } opened ? opened
                         : new Outcome(player, $"{target.Id} not opened: {Collect(data, player, target, random, finished).Description}", [confirm]);
+                }
                 if (WorldFlagSystem.CouponOf(actor) is { } coupon)
                 {
                     var taken = WorldFlagSystem.Set(data, player, coupon, true, DateTimeOffset.UtcNow, random);
@@ -85,9 +93,15 @@ internal static class ExplorationSystem
                     return new Outcome(player, $"photo view {actor} (option {option})", [.. finished, confirm]);
                 // A weekly safe asks to be opened (common message 130) when its interaction finishes.
                 if (actor.StartsWith("BP_WorldSafeBox_", StringComparison.OrdinalIgnoreCase))
-                    return new Outcome(player, $"safe {actor} forced", [.. finished, confirm]);
+                {
+                    // Its blueprint shows the helper that forces it for five seconds; then it asks to be opened.
+                    string safe = actor;
+                    return new Outcome(player, $"safe {actor} forced", [confirm, new SceneOrder(safe, SceneSeconds(safe), p => new Outcome(p, $"safe {safe} finished without asking", finished))]);
+                }
                 if (QuestSystem.WaitsForInteraction(data, player, actor))
-                    return new Outcome(player, $"story interaction {actor} (option {option})", [.. finished, confirm]);
+                    return new Outcome(player, $"story interaction {actor} (option {option})", [.. finished, confirm,
+                        // Petting this one is also a "pick up" in its blueprint (E-133).
+                        .. args.Target is { } pet && actor.StartsWith("BP_Scaled_TwiTwi_Collection", StringComparison.OrdinalIgnoreCase) ? (Outgoing[])[new PawnActorReply(InteractAnimationFn, pet, WritePickUp)] : []]);
                 return new Outcome(player, $"interaction without a system: {actor} (option {option})", [confirm]);
             }
             case (PlayerStateChannel, AddDropItemFn):
@@ -159,7 +173,14 @@ internal static class ExplorationSystem
             : given with { Messages = [new StateRpc(ExploreTipFn, w => w.Name(stone.AreaId).Name("OracleStone")), .. leave, .. given.Messages] };
     }
 
-    static Outcome Collect(GameDataManager data, PlayerProfile player, Collectible target, Random random, Outgoing[] finished)
+    /// <summary>
+    /// ClientTryStartInteractAnim(object, PickUp) to the character in play: each one has its own way to pick things up (E-133).
+    /// Official capture 27/12: HunterBox (262.95) and CharacterUpBox (1275.06), in the same instant as the confirmation; never for ravens
+    /// or the big chests. The blueprints say which objects use it: every box of the kind "Envir" inherits PickUp.
+    /// </summary>
+    internal static void WritePickUp(RpcWriter w, ulong guid) => w.Object(guid).Enum(PickUpAnimation, 3);
+
+    static Outcome Collect(GameDataManager data, PlayerProfile player, Collectible target, Random random, Outgoing[] finished, ActorRef? actor = null, bool confirm = true)
     {
         if ((player.Collected ?? []).Contains(target.Id, StringComparer.OrdinalIgnoreCase)) return Outcome.Refuse($"{target.Id} already collected");
         if (target.NeedUnlock && !IsUnlocked(player, target)) return Outcome.Refuse($"{target.Id} is still locked");
@@ -175,10 +196,51 @@ internal static class ExplorationSystem
         }
         AddRoleExp(data, messages, player, after);
         messages.AddRange(finished); // official order: opened, finished, confirmed and then the items
-        if (!stone) messages.Add(new ControllerRpc(ConfirmInteractFn, _ => { }));
+        if (!stone && confirm) messages.Add(new ControllerRpc(ConfirmInteractFn, _ => { }));
+        if (target.Kind == "Envir" && actor is not null) messages.Add(new PawnActorReply(InteractAnimationFn, actor, WritePickUp));
         ProgressionSystem.AddStacks(messages, player, after, stone ? OracleStoneReason : ChestReason, toast: true);
         return new Outcome(after, $"{target.Id} collected", messages);
     }
+
+    /// <summary>
+    /// InteractDuration of the blueprints: the dice chests (Lv2, Lv3 and Lv4_TreasureBox_Base) take six seconds while the character throws the
+    /// die; the safes (Once_WorldSafeBox_Base, BP_WorldSafeBox_Base) five. The rest opens at once.
+    /// </summary>
+    public static float SceneSeconds(string actor) =>
+        System.Text.RegularExpressions.Regex.IsMatch(actor, @"^Lv[234]_TreasureBox_", System.Text.RegularExpressions.RegexOptions.IgnoreCase) ? 6
+        : System.Text.RegularExpressions.Regex.IsMatch(actor, @"^(BP_|Lv[234]_|Once_)WorldSafeBox_", System.Text.RegularExpressions.RegexOptions.IgnoreCase) ? 5 : 0;
+
+    /// <summary>
+    /// SendEnterStateRequestToClient(CaseInteract): [int32 0][float seconds][bool 0]. Official capture 27/12, 1312.19: the client plays the scene,
+    /// says that the turn is over (common message 173) and asks to open the chest (170) 5.7 s after the interaction.
+    /// </summary>
+    public static void WriteScene(BitWriter w, float seconds, float time)
+    {
+        w.WriteBit(true);
+        w.WriteBits(CaseInteractState, 7);
+        w.WriteInt32(3);
+        w.WriteByte(4); w.WriteInt32(0);
+        w.WriteByte(10); w.WriteUInt32(BitConverter.SingleToUInt32Bits(seconds));
+        w.WriteByte(1); w.WriteInt32(0);
+        w.WriteInt32(0);  // no wrapped parameters
+        w.WriteUInt32(BitConverter.SingleToUInt32Bits(time));
+        w.WriteBits(1, 2); // decided by the server
+        w.WriteBits(0, 2); // no prediction key
+        w.WriteBit(true);
+    }
+
+    /// <summary>Common messages 170 (open this chest) and 173 (the die has stopped).</summary>
+    public static Outcome? HandleCommon(GameDataManager data, PlayerProfile player, int type, RpcReader args, Random random)
+    {
+        if (type == TurnEndType) return new Outcome(player, "the turn of the scene is over", []);
+        if (type != OpenChestType) return null;
+        string actor = args.Actor();
+        return data.World.ByActor.TryGetValue(actor, out var chest) && chest.Kind != "OracleStone" ? Open(data, player, chest, args.Target, random) : Outcome.Refuse($"chest {actor} is unknown");
+    }
+
+    /// <summary>End of the scene: opened, finished and the items. The confirmation was given when it began.</summary>
+    static Outcome Open(GameDataManager data, PlayerProfile player, Collectible chest, ActorRef? actor, Random random) =>
+        Collect(data, player, chest, random, [.. OpenNotice(actor), .. actor is null ? (Outgoing[])[] : [new ActorReply(PlayerControllerChannel, InteractFinishedFn, actor, (w, guid) => w.Object(guid).Int32(0))]], actor, confirm: false);
 
     static Outcome ActivateTeleport(GameDataManager data, PlayerProfile player, string id)
     {

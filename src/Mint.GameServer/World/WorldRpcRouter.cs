@@ -189,6 +189,7 @@ internal sealed class WorldRpcRouter(
                                 log($"[{session.Endpoint}] state {id} {(entered ? "enter" : "break")} pawn={statePawn}{(selfie ? " selfie" : "")}");
                                 if (id == TutorialSystem.VehicleCombatState && onVehicleCombat is not null) await onVehicleCombat(session, statePawn, entered);
                                 if (selfie && onSelfieDrone is not null) await onSelfieDrone(session, statePawn, entered, id);
+                                if (!entered && id == ExplorationSystem.CaseInteractState) session.SceneBroken(Environment.TickCount64);
                                 if (!entered && id == TutorialSystem.LevelTransferState)
                                 {
                                     session.Arrivals++;

@@ -16,6 +16,10 @@ internal sealed record StateField(uint Handle, Action<BitWriter> Write) : Outgoi
 internal sealed record ControllerRpc(int Function, Action<RpcWriter> Args) : Outgoing { readonly bool _noted = RpcAudit.Note(3, Function, Args); }
 /// <summary>A PlayerController (3) or PlayerState (4) RPC about a placed actor, given to the writer as its NetGUID.</summary>
 internal sealed record ActorReply(int Channel, int Function, ActorRef Target, Action<RpcWriter, ulong> Args) : Outgoing;
+/// <summary>An RPC of the character in play about a placed actor, given to the writer as its NetGUID.</summary>
+internal sealed record PawnActorReply(int Function, ActorRef Target, Action<RpcWriter, ulong> Args) : Outgoing;
+/// <summary>The character in play begins the scene of an object that takes time to open (E-134).</summary>
+internal sealed record SceneOrder(string Actor, float Seconds, Func<PlayerProfile, Outcome> Finish) : Outgoing;
 /// <summary>An RPC of the AchievementComponent.</summary>
 internal sealed record ComponentRpc(int Function, Action<RpcWriter> Args) : Outgoing;
 /// <param name="Item">PlayerCharacter, BoardedCharacter, PlayerFork, PlayerModule, PlayerItem or null (notification without items).</param>

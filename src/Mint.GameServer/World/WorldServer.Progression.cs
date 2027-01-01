@@ -124,6 +124,8 @@ public sealed partial class WorldServer
             else if (function == RestoreFromDroneFn) await CloseDroneAsync(session, CancellationToken.None);
             return true;
         }
+        if (channel == PlayerStateChannel && function == WorldBossSystem.CommonFn && await ClaimBoxAsync(session, data, args)) return true;
+        if (channel == PlayerStateChannel && function == WorldFlagSystem.CommonFn) EndScenes(session, args);
         return await ApplyAsync(session, RpcNames.Describe(channel, function), player =>
             WorldFlagSystem.Handle(data, player, channel, function, args, DateTimeOffset.UtcNow, Random.Shared)
             ?? (channel == PlayerStateChannel
@@ -276,8 +278,16 @@ public sealed partial class WorldServer
 
     Outcome? RunVision(WorldSession session, GameDataManager data, PlayerProfile player, int channel, int function, RpcReader args)
     {
-        if (VisionSystem.Handle(data, player, channel, function, args, session.VisionGameplay, DateTimeOffset.UtcNow, Random.Shared) is not { } step) return null;
+        var now = DateTimeOffset.UtcNow;
+        if (WorldBossSystem.Handle(data, player, channel, function, args, session.Visits, [.. session.Layers.Keys], now) is { } door)
+        {
+            if (function == WorldBossSystem.EnterFn && door.Player is not null && session.Visits.Inside is { } id) session.VisionGameplay = new(id, Guid.NewGuid());
+            return door;
+        }
+        if (VisionSystem.Handle(data, player, channel, function, args, session.VisionGameplay, now, Random.Shared) is not { } step) return null;
         session.VisionGameplay = step.State;
+        if (channel == 4 && function == VisionSystem.ExitGameplayFn && step.Outcome.Player is not null && WorldBossSystem.Left(data, player, session.Visits, now) is { Count: > 0 } gone)
+            return step.Outcome with { Messages = [.. step.Outcome.Messages, .. gone] };
         return step.Outcome;
     }
 
@@ -698,7 +708,10 @@ public sealed partial class WorldServer
         {
             if (fallen.Count > 0) await ApplyAsync(session, "vision", player => VisionSystem.Defeated(visionData, player, fallen, DateTimeOffset.UtcNow, Random.Shared));
             foreach (string guid in fallen.Select(f => f.Spawner).Where(g => g.Length > 0).Distinct())
+            {
+                if (visionData.World.BossBoxes.TryGetValue(guid, out var box)) await LeaveBoxAsync(session, box);
                 if (visionData.World.GuardedBy.TryGetValue(guid, out var chest) && session.Battle.Fallen(guid) >= chest.GuardCount) await UnlockChestAsync(session, chest);
+            }
         }
         // What they leave on the ground (F-348); dungeons and the abyss pay at their end.
         if (_replicationOptions.GameData is { } lootData && _clone is null && session.Abyss is null)
@@ -711,7 +724,7 @@ public sealed partial class WorldServer
             }
         await ApplyAsync(session, "defeat", player =>
         {
-            var counted = DailySystem.Defeated(_replicationOptions.GameData!, player, dead, DateTimeOffset.UtcNow);
+            var counted = WorldBossSystem.Defeated(_replicationOptions.GameData!, DailySystem.Defeated(_replicationOptions.GameData!, player, dead, DateTimeOffset.UtcNow), fallen);
             return (targets == 0 ? null : QuestSystem.Defeated(_replicationOptions.GameData!, counted, fallen, Random.Shared))
                 ?? (ReferenceEquals(counted, player) ? null : new Outcome(counted, "daily task: enemies", []));
         });
@@ -937,6 +950,18 @@ public sealed partial class WorldServer
                     session.NextReliableSequence(PlayerStateChannel), named.Function, CharacterSystem.PlayerStateFunctionCount, w => named.Args(new RpcWriter(w), guid), JitterClock(), o.FrameTime,
                     firstPresenceBit: false, pathExport: export ? w => WriteObjectPath(w, session, path) : null), ct);
             }
+            else if (message is SceneOrder scene) await BeginSceneAsync(session, scene, ct);
+            else if (message is PawnActorReply act)
+            {
+                if (session.FormationPawns.FirstOrDefault(p => p.ActorGuid == session.ActivePawnGuid) is not { } pawn) continue;
+                ulong guid = act.Target.Guid != 0 ? act.Target.Guid : session.PlacedGuid(act.Target.Key(act.Target.Path.Count));
+                bool export = act.Target.Path.Count > 0 && session.MustExport(pawn.ChannelIndex, guid);
+                var o = session.Control.ReserveActorPacket();
+                await SendReliableAsync(session.Endpoint, session.Control, o.Sequence, ActorRpcPacket.Create(session.Control.BasisPacket, o.Sequence, o.ClientAck, o.ClientHistory,
+                    pawn.ChannelIndex, session.NextReliableSequence(pawn.ChannelIndex), act.Function, CharacterSystem.PawnFunctionCount,
+                    w => act.Args(new RpcWriter(w), guid), JitterClock(), o.FrameTime, firstPresenceBit: false,
+                    pathExport: export ? w => act.Target.Export(w, session.PlacedGuid) : null), ct);
+            }
             else if (message is ActorReply about)
             {
                 ulong guid = about.Target.Guid != 0 ? about.Target.Guid : session.PlacedGuid(about.Target.Key(about.Target.Path.Count));
@@ -1026,6 +1051,8 @@ public sealed partial class WorldServer
     /// <summary>The order goes to the state component of the pawn that the player controls, which gets its NetGUID with the first one.</summary>
     async Task SendTransferAsync(WorldSession session, TransferOrder order, CancellationToken ct)
     {
+        if (_replicationOptions is { GameData: { } doors } && _replicationOptions.GetPlayerProfile() is { } traveller && WorldBossSystem.Sent(doors, traveller, session.Visits, order.Id, DateTimeOffset.UtcNow) is { Count: > 0 } gone)
+            await SendOutgoingAsync(session, gone, ct);
         bool leaving = Leaves(order);
         if (!leaving && !order.Silent)
             lock (session.HeldTransfers)
@@ -1080,15 +1107,58 @@ public sealed partial class WorldServer
             log($"[{session.Endpoint}] transfer to {order.Id} not sent: no character in control");
             return;
         }
+        await SendStateAsync(session, pawn, w => TutorialSystem.WriteOrder(w, order, (float)FightClock(session)), ct);
+        log($"[{session.Endpoint}] sent to {order.Id} ({order.Point.Transform.Split('|')[0]})");
+    }
+
+    /// <summary>The client has asked to open a chest (170) or a safe (130): nobody has to do it for it.</summary>
+    static void EndScenes(WorldSession session, RpcReader args)
+    {
+        int start = args.Raw.Position;
+        try
+        {
+            args.HottaText(out int type, 15);
+            if (type == ExplorationSystem.OpenChestType && args.Actor() is var actor) session.Scenes.TryRemove(actor, out _);
+            else if (type == WorldFlagSystem.OpenSafeType) foreach (string safe in session.Scenes.Keys.Where(k => k.StartsWith("BP_WorldSafeBox_", StringComparison.OrdinalIgnoreCase))) session.Scenes.TryRemove(safe, out _);
+        }
+        catch (InvalidDataException) { }
+        args.Raw.Position = start;
+    }
+
+    /// <summary>Scene of a chest. If the client never asks to open it, it opens anyway: a chest must not stay shut.</summary>
+    async Task BeginSceneAsync(WorldSession session, SceneOrder scene, CancellationToken ct)
+    {
+        if (session.FormationPawns.FirstOrDefault(p => p.ActorGuid == session.ActivePawnGuid) is { } pawn)
+            await SendStateAsync(session, pawn, w => ExplorationSystem.WriteScene(w, scene.Seconds, (float)FightClock(session)), ct);
+        var entry = new WorldSession.Scene(Environment.TickCount64, scene.Seconds);
+        session.Scenes[scene.Actor] = entry;
+        _ = EndSceneAsync(session, scene, entry);
+    }
+
+    async Task EndSceneAsync(WorldSession session, SceneOrder scene, WorldSession.Scene entry)
+    {
+        try
+        {
+            await Task.Delay((int)(scene.Seconds * 1000) + SceneMarginMs);
+            if (!session.Scenes.TryRemove(new KeyValuePair<string, WorldSession.Scene>(scene.Actor, entry)) || !IsConnected(session)) return;
+            await ApplyAsync(session, "end of a scene", scene.Finish);
+        }
+        catch (Exception ex) { log($"[{session.Endpoint}] scene of {scene.Actor} failed: {ex.GetType().Name}: {ex.Message}"); }
+    }
+
+    /// <summary>How long the server waits for the request after the scene (shorter in the checks).</summary>
+    internal int SceneMarginMs { get; set; } = 2500;
+
+    async Task SendStateAsync(WorldSession session, FormationPawnEntry pawn, Action<BitWriter> write, CancellationToken ct)
+    {
         bool known = session.StateComponents.TryGetValue(pawn.ActorGuid, out ulong component);
         if (!known) session.StateComponents[pawn.ActorGuid] = component = session.AllocateDynamicGuid();
         var o = session.Control.ReserveActorPacket();
         var packet = ActorRpcPacket.Create(session.Control.BasisPacket, o.Sequence, o.ClientAck, o.ClientHistory,
             pawn.ChannelIndex, session.NextReliableSequence(pawn.ChannelIndex), TutorialSystem.EnterStateToClientFn, TutorialSystem.StateFunctionCount,
-            w => TutorialSystem.WriteOrder(w, order, (float)FightClock(session)), JitterClock(), o.FrameTime, subobjectGuid: component,
+            write, JitterClock(), o.FrameTime, subobjectGuid: component,
             subobjectExport: known ? null : (component, pawn.ActorGuid, TutorialSystem.StateComponentName), firstPresenceBit: false);
         await SendReliableAsync(session.Endpoint, session.Control, o.Sequence, packet, ct);
-        log($"[{session.Endpoint}] sent to {order.Id} ({order.Point.Transform.Split('|')[0]})");
     }
 
     /// <summary>The component gets its NetGUID with the first message (an empty popup): without it the client cannot claim.</summary>

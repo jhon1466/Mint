@@ -50,6 +50,10 @@ internal static class ExplorationProgress
                 if (row.State == 4 && data.Vision.Visions.TryGetValue(row.Id, out var vision) && vision.Area.Length > 0)
                     yield return (vision.Area, "Vision", visionValue);
 
+        // Bosses of the world whose box was taken: "003Boss_15_BP_WorldBoss" in the official record (F-362).
+        foreach (var (box, _) in WorldBossSystem.Boxes(data, player))
+            if (Known(box.Id) is { } boss) yield return (box.Area, WorldBossSystem.RecordId(box), data.World.ExploreValues[boss]);
+
         // "异闻录" (MapExploreCustom): the nine Record_009xx markers of area 009. They are YaHaHa
         // flags in the BigWorld record; the official count key is "009Custom".
         if (data.World.ExploreValues.TryGetValue("Custom", out int customValue))

@@ -100,6 +100,8 @@ public sealed record GuideTask(string Id, string Objective, string Target, int A
     public IReadOnlyList<string> VisionIds { get; init; } = [];
     /// <summary>Difficulty asked by an advanced anomaly task (0: any).</summary>
     public int CloneLevel { get; init; }
+    /// <summary>Only the bosses of the world count.</summary>
+    public bool WorldBoss { get; init; }
 }
 
 /// <param name="Condition">Single condition of the table (tag, item type or value); null if there are several.</param>
@@ -153,6 +155,10 @@ public sealed class WorldTables
 
     /// <summary>Exploration points by kind and the areas that have them (MapExplore/).</summary>
     public Dictionary<string, int> ExploreValues { get; } = new(StringComparer.Ordinal);
+    /// <summary>Places that open when the player comes near their door (DT_GameplayEntrance).</summary>
+    public Dictionary<string, GameplayEntrance> Gameplays { get; } = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Boxes of the bosses of the world, by the point where the boss comes out as the fight names it.</summary>
+    public Dictionary<string, BossBox> BossBoxes { get; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>Sightseeing spots: WP id -> area. They are completed by a photo at the spot (ServerFinishViewPoint).</summary>
     public Dictionary<string, string> ViewAreas { get; } = new(StringComparer.Ordinal);
     public List<string> ExploreAreas { get; } = [];
@@ -344,6 +350,20 @@ public sealed class WorldTables
             t.Scenes.Add(new SceneLayer(id, [.. Items(v, "DataLayerAssets").Select(a => Text(a, "AssetPathName").Split('.')[^1])
                 .SelectMany(a => names.Where(m => m.Value.ContainsKey(a)).Select(m => (m.Key, m.Value[a])))], Condition("ActiveCondition"), Condition("UnLoadCondition"), Bool(v, "bOnlyLoadNotActive")));
         });
+        Rows(Path.Combine(directory, "DT_GameplayEntrance.json"), (id, v) => t.Gameplays[id] = new GameplayEntrance(id,
+            [.. Items(v, "DataLayerAssets").Select(a => Text(a, "AssetPathName").Split('.')[^1]).SelectMany(a => names.Where(m => m.Value.ContainsKey(a)).Select(m => (m.Key, m.Value[a])))],
+            [.. Items(v, "ActiveCondition").Where(c => c.ValueKind == JsonValueKind.Object && (Named(Text(c, "YaHahaID")) || Named(Text(c, "VisionID"))))
+                .Select(c => Named(Text(c, "YaHahaID")) ? new SceneCondition(Text(c, "YaHahaID"), false, Bool(c, "bNeedComplete")) : new SceneCondition(Text(c, "VisionID"), true, Bool(c, "bNeedComplete")))],
+            Named(Text(v, "EntryTeleportID")) ? Text(v, "EntryTeleportID") : ""));
+        Rows(Path.Combine(directory, "Monster", "DT_MonsterDropBox.json"), (id, v) =>
+        {
+            if (!v.TryGetProperty("BoxStartTransform", out var at) || !at.TryGetProperty("Translation", out var p) || !at.TryGetProperty("Rotation", out var q) || !v.TryGetProperty("DropBoxTemplate", out var body)) return;
+            string point = Text(v, "AISpawnManagerGuid"), spawner = Systems.VisionSystem.SpawnerHex(point);
+            t.BossBoxes[spawner] = new BossBox(id, spawner, point, Text(body, "AssetPathName"), new TransferPoint(Text(v, "BelongLevelName"), FormattableString.Invariant(
+                $"{Real(p, "X"):F6},{Real(p, "Y"):F6},{Real(p, "Z"):F6}|{Rotator(Real(q, "X"), Real(q, "Y"), Real(q, "Z"), Real(q, "W"))}|1.000000,1.000000,1.000000")),
+                Text(v, "MonsterDropID"), Text(v, "StaminaName"), Number(v, "ConsumeStaminaCount"), Bool(v, "IsReceiveLimit") ? Number(v, "ReceiveCount") : 0,
+                (int)(Real(v, "MonsterRefreshTime") - Real(v, "ResetMonsterRefreshTime")), Text(v, "AreaId"), Text(v, "ExitTransferId"));
+        });
         foreach (var quest in t.Quests.Values) t.Reachable.UnionWith(quest.Next);
         t.LayersByBegin = t.Layers.ToLookup(l => l.Begin, Ids);
         t.LayersByEnd = t.Layers.ToLookup(l => l.End, Ids);
@@ -405,6 +425,7 @@ public sealed class WorldTables
             Core = Text(o, "ItemType").EndsWith("_CORE", StringComparison.Ordinal),
             VisionIds = [.. Items(o, "VisionIDArray").Select(q => q.GetString() ?? "").Where(Named)],
             CloneLevel = kind == "CloneCompleted" ? (int)Number(o, "CloneDifficultyLevel") : 0,
+            WorldBoss = Bool(o, "bWorldBoss"),
         };
     }
 

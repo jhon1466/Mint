@@ -180,7 +180,7 @@ internal static class CloneSystem
             && data.World.LayerNames.TryGetValue(data.Vision.SceneLayers.GetValueOrDefault(adv.Scenes.ElementAtOrDefault(0) ?? "", ""), out string? layer)
             ? [QuestSystem.Layer(layer, action)] : [];
 
-    static StateRpc Tip(string text) => new(AppearanceSystem.MessageFn, w => w.Text(text).Default().Name("Common"));
+    internal static StateRpc Tip(string text) => new(AppearanceSystem.MessageFn, w => w.Text(text).Default().Name("Common"));
 
     static TransferOrder ToStart(Run run) => new(TransferId, LoadingType, new TransferPoint(run.Clone.Map.Length == 0 ? QuestSystem.BigWorld : run.Clone.Map, run.Clone.Start));
 

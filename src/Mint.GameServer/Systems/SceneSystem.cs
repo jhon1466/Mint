@@ -19,14 +19,14 @@ internal static class SceneSystem
 {
     const int Off = 0;
 
-    static bool Holds(GameDataManager data, PlayerProfile player, SceneCondition condition, DateTimeOffset now) => condition.Done ==
+    internal static bool Holds(GameDataManager data, PlayerProfile player, SceneCondition condition, DateTimeOffset now) => condition.Done ==
         (condition.Vision ? VisionSystem.IsCompleted(data, player, condition.Flag, now) : WorldFlagSystem.Active(player, condition.Flag, now.ToUnixTimeSeconds()));
 
     static bool IsOpen(GameDataManager data, PlayerProfile player, SceneLayer row, DateTimeOffset now) =>
         row.Open is { } open && Holds(data, player, open, now) && !(row.Close is { } close && close != open && Holds(data, player, close, now));
 
     /// <summary>State that each layer of the player's map should have: active, only loaded, or off.</summary>
-    static Dictionary<string, int> States(GameDataManager data, PlayerProfile player, DateTimeOffset now)
+    internal static Dictionary<string, int> States(GameDataManager data, PlayerProfile player, DateTimeOffset now)
     {
         var states = new Dictionary<string, int>();
         string map = QuestSystem.MapOf(player);

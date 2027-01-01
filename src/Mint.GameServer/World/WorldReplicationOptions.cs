@@ -251,7 +251,7 @@ public sealed record WorldReplicationOptions
         return (blueprint, $"{package}.Default__{className}");
     }
 
-    static ActorSpawnTransform ParseTransform(string value)
+    internal static ActorSpawnTransform ParseTransform(string value)
     {
         var groups = value.Split('|');
         if (groups.Length != 3) throw new InvalidDataException("SpawnTransform must contain position|rotation|scale");

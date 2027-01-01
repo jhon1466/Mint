@@ -63,6 +63,15 @@ internal sealed class WorldSession
     public ConcurrentDictionary<string, bool> Layers { get; } = new(StringComparer.OrdinalIgnoreCase);
     public IReadOnlyList<ulong> EquippedPawnGuids { get; set; } = [];
     public IReadOnlyList<FormationPawnEntry> FormationPawns { get; set; } = [];
+    internal sealed record Scene(long StartedMs, float Seconds);
+    /// <summary>Objects that are being opened, by actor.</summary>
+    internal ConcurrentDictionary<string, Scene> Scenes { get; } = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>The character left the scene half way (a blow, a step): it stays shut. At once means that the scene did not begin, and near the end that it is over.</summary>
+    internal void SceneBroken(long nowMs)
+    {
+        foreach (var (actor, scene) in Scenes)
+            if (nowMs - scene.StartedMs is var ms && ms > 700 && ms < scene.Seconds * 1000 - 1000) Scenes.TryRemove(actor, out _);
+    }
     public volatile bool InitialSyncComplete;
     /// <summary>Done when the client has loaded the character that it controls.</summary>
     public TaskCompletionSource CharacterLoaded { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -216,6 +225,10 @@ internal sealed class WorldSession
     public AbyssSystem.Run? Abyss { get; set; }
     /// <summary>Gameplay opened with 634 of the anomalies and its activation id (F-273).</summary>
     public VisionSystem.GameplayState? VisionGameplay { get; set; }
+    /// <summary>Doors that the client has asked for.</summary>
+    public GameplayVisits Visits { get; } = new();
+    /// <summary>Boxes that the bosses of the world have left.</summary>
+    internal ConcurrentDictionary<string, WorldServer.OpenBox> BossBoxes { get; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>Selfie stick state and the last photo capture of this session (F-292).</summary>
     public PhotoSystem.State Photo { get; set; } = PhotoSystem.State.Empty;
     /// <summary>The abyss changed the team; true: it also starts again with full health. Done after the answer is sent.</summary>

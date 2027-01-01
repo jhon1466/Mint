@@ -485,7 +485,14 @@ public sealed partial class WorldServer
             await Call(3, ExplorationSystem.UnlockChestFn, w => w.Actor("/Game/Maps/Cell", "XL_map_bigworld_test", "PersistentLevel", chest.Actor));
             await Task.Delay(ChestNoticeMs + 100);
             Expect(await Drain() == 1, "notice of the unlocked chest");
-            Expect(await Call(3, ExplorationSystem.InteractFn, At(chest.Actor)) > 8 && Has("gold") == 10000 && Has("Annulith") == 15 &&
+            // The die takes six seconds; then the game asks to open the chest (E-134).
+            Action<RpcWriter> Ask(string actor) => w =>
+            {
+                w.Raw.WriteBit(true); w.Raw.WriteUInt16(0); w.Raw.WriteInt32(0); w.Raw.WriteInt32(ExplorationSystem.OpenChestType);
+                w.Actor("/Game/Maps/Cell", "XL_map_bigworld_test", "PersistentLevel", actor);
+            };
+            Expect(await Call(3, ExplorationSystem.InteractFn, At(chest.Actor)) >= 1 && Has("gold") == 0 && session.Scenes.ContainsKey(chest.Actor), "the chest waits for its scene");
+            Expect(await Call(4, WorldFlagSystem.CommonFn, Ask(chest.Actor)) > 7 && session.Scenes.IsEmpty && Has("gold") == 10000 && Has("Annulith") == 15 &&
                 Has("Equipment_BlueTicket") == 80 && Player().RoleExp == 10, "chest contents");
             Expect(await Call(3, ExplorationSystem.InteractFn, At(chest.Actor)) == 1 && Has("gold") == 10000, "same chest twice");
             Expect(data.World.Collectibles.Keys.Count(k => k.StartsWith("PropBox_Geft", StringComparison.OrdinalIgnoreCase)) == 9 && data.World.Collectibles.Keys.Count(k => k.StartsWith("FurnitureBox", StringComparison.OrdinalIgnoreCase)) == 12, "boxes with furniture");
@@ -499,7 +506,9 @@ public sealed partial class WorldServer
             {
                 var box = Find(c => c.DropId == drop && !c.NeedUnlock);
                 long had = Has(item);
-                Expect(await Call(3, ExplorationSystem.InteractFn, At(box.Actor)) > 4 && Has(item) == had + amount, $"opens {box.Item.Id}");
+                bool waits = ExplorationSystem.SceneSeconds(box.Actor) > 0;
+                if (waits) Expect(await Call(3, ExplorationSystem.InteractFn, At(box.Actor)) >= 1 && Has(item) == had, $"{box.Item.Id} waits for its scene");
+                Expect(await (waits ? Call(4, WorldFlagSystem.CommonFn, Ask(box.Actor)) : Call(3, ExplorationSystem.InteractFn, At(box.Actor))) > 4 && Has(item) == had + amount, $"opens {box.Item.Id}");
                 Expect(await Call(3, ExplorationSystem.InteractFn, At(box.Actor)) == 1 && Has(item) == had + amount, $"{box.Item.Id} twice");
             }
             Expect(await Call(3, ExplorationSystem.InteractFn, At("BP_Unknown_C_1")) == 1, "unknown actor");
@@ -590,8 +599,8 @@ public sealed partial class WorldServer
                 w.Raw.WriteBytes(text); w.Raw.WriteInt32(0); w.Raw.WriteInt32(130); w.Default();
             };
             long purse = Has("Fons");
-            Expect(await Call(3, ExplorationSystem.InteractFn, At("BP_WorldSafeBox_lV1_C_UAID_C87F54A8871058A902_1633786902")) == 2, "safe forced");
-            Expect(await Call(4, WorldFlagSystem.CommonFn, OpenSafe("HTTargetPoint_Safe_Box_Lv1_003_002")) > 0 && Has("Fons") == purse + 1250, "weekly safe");
+            Expect(await Call(3, ExplorationSystem.InteractFn, At("BP_WorldSafeBox_lV1_C_UAID_C87F54A8871058A902_1633786902")) >= 1 && session.Scenes.Count == 1, "safe being forced");
+            Expect(await Call(4, WorldFlagSystem.CommonFn, OpenSafe("HTTargetPoint_Safe_Box_Lv1_003_002")) > 0 && Has("Fons") == purse + 1250 && session.Scenes.IsEmpty, "weekly safe");
             Expect(await Call(4, WorldFlagSystem.CommonFn, OpenSafe("HTTargetPoint_Safe_Box_Lv1_003_002")) == 0 && Has("Fons") == purse + 1250, "weekly safe twice");
             Expect(PlayerRecords.LiveRows("PointTreasureBoxRecord", Player(), data).Count == 1 && !WorldFlagSystem.OpenSafes(Player(), DateTimeOffset.UtcNow.AddDays(8).ToUnixTimeSeconds()).Any(), "record of the weekly safe");
             // Nothing of the map is left without a reward (F-330): points, boxes of the street, clues of the hospital.

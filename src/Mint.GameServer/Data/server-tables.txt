@@ -261,6 +261,7 @@ Mint\TeachAwards.json
 Mint\TrialLessons.json
 # Anomalias (F-273): visiones normales y avanzadas, premios, almas, categorias y entradas de gameplay
 DT_GameplayEntrance.json
+Monster\DT_MonsterDropBox.json
 DT_VisionSoulDataTable.json
 Vision\DT_AdvVision.json
 Vision\DT_AdvVisionMonsterPool.json

@@ -160,6 +160,7 @@ aes*.txt
 !/src/Mint.GameServer/Data/Configs/Mint/RpcNames.json
 !/src/Mint.GameServer/Data/Configs/Mint/StartPoints.json
 !/src/Mint.GameServer/Data/Configs/Monster/DT_SupportCharacterDataTable.json
+!/src/Mint.GameServer/Data/Configs/Monster/DT_MonsterDropBox.json
 !/src/Mint.GameServer/Data/Configs/Monster/DT_MonsterStaticData_BigWorld.json
 !/src/Mint.GameServer/Data/Configs/Monster/DT_MonsterStaticData_BigWorld_Gameplay.json
 !/src/Mint.GameServer/Data/Configs/Monster/DT_MonsterStaticData_BigWorld_Quest.json

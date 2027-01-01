@@ -61,7 +61,7 @@ public sealed partial class WorldServer
             });
             var session = new WorldSession((IPEndPoint)sink.Client.LocalEndPoint!, new ControlSessionState(1, 1, 1, new byte[16]), 1)
             {
-                Roster = options.GetOwnedCharacters(), Formations = options.GetFormations(), ActivePawnGuid = 6,
+                Roster = options.GetOwnedCharacters(), Formations = options.GetFormations(), ActivePawnGuid = 6, FormationPawns = [new(5, 6, "1004", 1, 1)],
             };
             var router = new WorldRpcRouter(lines.Add, onRequest: server.HandleRequestAsync);
             var sequences = new Dictionary<int, int>();
@@ -159,6 +159,156 @@ public sealed partial class WorldServer
             }
 
             // E-53: a guarded chest opens only after all its guards fall; until then nothing said so to the client.
+            // E-130, E-131: the door of every boss, the way in, its box and the reward.
+            async Task WorldBossesAsync()
+            {
+                byte[] visit = [.. Enumerable.Range(1, 16).Select(i => (byte)i)];
+                var now = DateTimeOffset.UtcNow;
+                var visits = new GameplayVisits();
+                Outcome? Ask(PlayerProfile p, int function, Action<RpcWriter> args, IReadOnlyCollection<string>? on = null)
+                {
+                    var b = new BitWriter(); args(new RpcWriter(b));
+                    return WorldBossSystem.Handle(data, p, 4, function, new RpcReader(new BitReader(b.ToRawBytes()), b.Position), visits, on ?? [], now);
+                }
+                Action<RpcWriter> Visit(string id) => w => { w.Name(id); w.Raw.WriteBit(true); w.Raw.WriteBytes(visit); };
+                Action<RpcWriter> Leave(string id, bool pending) => w => { Visit(id)(w); w.Bool(pending); };
+                List<int> Actions(Outcome? o) => [.. (o?.Messages ?? []).OfType<LayerRpc>().Select(l => l.Action)];
+                bool Answers(Outcome? o, int function, string id, bool overlap)
+                {
+                    if ((o?.Messages ?? []).OfType<StateRpc>().FirstOrDefault(m => m.Function == function) is not { } rpc) return false;
+                    var b = new BitWriter(); rpc.Args(new RpcWriter(b));
+                    var expected = new BitWriter(); var w = new RpcWriter(expected); Visit(id)(w); if (overlap) w.Bool(true);
+                    return b.Position == expected.Position && b.ToRawBytes().SequenceEqual(expected.ToRawBytes());
+                }
+                var fresh = Player() with { Events = PlayerEvents.Empty, WorldFlags = [] };
+                Expect(data.World.Gameplays.Count == 36 && data.World.BossBoxes.Count == 7, $"bosses: {data.World.Gameplays.Count} doors, {data.World.BossBoxes.Count} boxes");
+                foreach (var place in data.World.Gameplays.Values)
+                    Expect(place.Entry.Length == 0 || data.World.Transfers.ContainsKey(place.Entry), $"{place.Id}: its way in {place.Entry} is not in the tables");
+                int doors = 0;
+                foreach (var place in data.World.Gameplays.Values.Where(g => g.Id.StartsWith("WorldBoss_", StringComparison.Ordinal)))
+                {
+                    doors++;
+                    var open = fresh;
+                    if (place.Conditions.Count > 0)
+                    {
+                        Expect(Ask(fresh, WorldBossSystem.VisitFn, Visit(place.Id)) is { Player: null } && visits.Open.Count == 0, $"{place.Id} opens before its anomaly");
+                        Expect(place.Entry.Length == 0 || Ask(fresh, WorldBossSystem.EnterFn, w => w.Name(place.Id)) is { Player: null }, $"{place.Id}: in before its anomaly");
+                        foreach (var c in place.Conditions) open = VisionSystem.Complete(data, open, c.Flag, "check", now, new Random(1)).Player!;
+                    }
+                    var came = Ask(open, WorldBossSystem.VisitFn, Visit(place.Id));
+                    Expect(Actions(came).SequenceEqual([39]) && Answers(came, 205, place.Id, true), $"{place.Id}: its place does not load");
+                    Expect(Actions(Ask(open, WorldBossSystem.VisitFn, Visit(place.Id))).Count == 0, $"{place.Id}: loaded twice");
+                    Expect(Ask(open, WorldBossSystem.LeaveFn, Leave(place.Id, true)) is { Messages.Count: 0 } && visits.Open.Count == 1, $"{place.Id}: only what was pending");
+                    if (place.Entry.Length > 0)
+                    {
+                        Expect(Ask(open, WorldBossSystem.EnterFn, w => w.Name(place.Id)) is { } into && into.Messages is [TransferOrder { LoadingType: 4 } way] && way.Id == place.Entry, $"{place.Id}: no way in");
+                        var kept = Ask(open, WorldBossSystem.LeaveFn, Leave(place.Id, false));
+                        Expect(Actions(kept).Count == 0 && Answers(kept, 299, place.Id, false) && visits.Open.Count == 1, $"{place.Id}: its place goes away with the player inside");
+                        Expect(WorldBossSystem.Sent(data, open, visits, place.Entry, now).Count == 0 && WorldBossSystem.Sent(data, open, visits, "WorldBoss_19_Exit", now).Count == 1 && visits.Open.Count == 0, $"{place.Id}: its place stays after the player comes out");
+                        Ask(open, WorldBossSystem.VisitFn, Visit(place.Id));
+                    }
+                    var gone = Ask(open, WorldBossSystem.LeaveFn, Leave(place.Id, false));
+                    Expect(Actions(gone).SequenceEqual([40]) && Answers(gone, 299, place.Id, false) && visits.Open.Count == 0, $"{place.Id}: its place does not go away");
+                    string layer = place.Layers.First(l => l.Map.Equals(QuestSystem.BigWorld, StringComparison.OrdinalIgnoreCase)).Layer;
+                    Expect(Actions(Ask(open, WorldBossSystem.VisitFn, Visit(place.Id), [layer])).Count == 0 && Actions(Ask(open, WorldBossSystem.LeaveFn, Leave(place.Id, false))).Count == 0, $"{place.Id}: takes a layer that was not its own");
+                }
+                Expect(doors == 6, $"{doors} doors of bosses");
+
+                // By the network, boss by boss.
+                Action<RpcWriter> Yes(ulong box) => w => { w.Raw.WriteBit(true); w.Raw.WriteUInt16(0); w.Raw.WriteInt32(0); w.Raw.WriteInt32(75); w.Object(box); };
+                int Energy() => (int)CityStaminaSystem.Now(data, Player(), "Stamina", DateTimeOffset.UtcNow).Value;
+                string Rows(string table) => string.Join(",", PlayerRecords.LiveRows(table, Player(), data).Select(r => r[0].Text));
+                Expect(Rows("MonsterDropBoxRecord") == "" && Rows("MapExploreBossRec") == "", "bosses already counted");
+                foreach (var info in data.World.BossBoxes.Values)
+                {
+                    options.Database!.Update("check", p => CityStaminaSystem.Give(data, p, "Stamina", 100, DateTimeOffset.UtcNow, []));
+                    await Kill(info.Point);
+                    if (!session.BossBoxes.TryGetValue(info.Id, out var box)) { Expect(false, $"{info.Id} leaves no box"); continue; }
+                    int before = Energy();
+                    int value = ExplorationProgress.Areas(Player(), data).First(a => a.Area == info.Area).Value;
+                    Expect(await Call(4, WorldBossSystem.CommonFn, Yes(999999)) == 0 && Energy() == before, $"{info.Id}: a box that is not there");
+                    Expect(await Call(4, WorldBossSystem.CommonFn, Yes(box.Actor)) >= 3 && Energy() == before - 60, $"{info.Id}: energy {before} -> {Energy()}");
+                    Expect(await Call(4, WorldBossSystem.CommonFn, Yes(box.Actor)) == 0 && Energy() == before - 60, $"{info.Id}: paid twice");
+                    Expect(Rows("MonsterDropBoxRecord").Contains(WorldBossSystem.RecordId(info), StringComparison.Ordinal) && Rows("MapExploreBossRec").Contains(info.Point, StringComparison.Ordinal), $"{info.Id}: records");
+                    Expect(ExplorationProgress.Areas(Player(), data).First(a => a.Area == info.Area).Value == value + 20, $"{info.Id}: exploration");
+                }
+                Expect(ExplorationProgress.Counts(Player(), data).Any(c => c is ("003Boss_15_BP_WorldBoss", 1)), "the official count of the boss 15");
+                Expect(GuideTasks.Progress(Player(), data).First(t => t.Task.Id == "AD4005").Done == 1, "guide task of the bosses");
+                // Without energy nothing is paid, and the box is still there.
+                var last = data.World.BossBoxes.Values.First();
+                await Kill(last.Point);
+                options.Database!.Update("check", p => CityStaminaSystem.Consume(data, p, "Stamina", Energy(), DateTimeOffset.UtcNow, []).Player);
+                var poor = Player();
+                Expect(await Call(4, WorldBossSystem.CommonFn, Yes(session.BossBoxes[last.Id].Actor)) >= 1 && TycoonSystem.Count(Player(), "BossBox:" + last.Id) == TycoonSystem.Count(poor, "BossBox:" + last.Id) && session.BossBoxes[last.Id].Taken == 0, "a box without energy");
+                log($"  bosses of the world: {doors} doors and {data.World.BossBoxes.Count} boxes");
+            }
+
+            Action<RpcWriter> Common(int type, string? actor) => w =>
+            {
+                w.Raw.WriteBit(true); w.Raw.WriteUInt16(0); w.Raw.WriteInt32(0); w.Raw.WriteInt32(type);
+                if (actor is null) w.Default(); else w.Actor("/Game/Maps/Cell", "XL_map_bigworld_test", "PersistentLevel", actor);
+            };
+
+            // E-134: scenes of the objects that take time to open.
+            async Task ScenesAsync()
+            {
+                // The official order (27/12, 1312.19), bit by bit: 229 bits from the 19th of the message.
+                var official = System.Numerics.BigInteger.Parse("08a463ed8c800000000000000000a0600000050000000002000000018e8165d", System.Globalization.NumberStyles.HexNumber) >> 19;
+                var order = new BitWriter();
+                ExplorationSystem.WriteScene(order, 6, BitConverter.UInt32BitsToSingle((uint)((official >> 192) & 0xffffffff)));
+                byte[] raw = order.ToRawBytes();
+                Expect(order.Position == 229 && Enumerable.Range(0, 229).All(i => (raw[i / 8] >> (i % 8) & 1) == (int)((official >> i) & 1)), $"scene of the official server: {order.Position} bits");
+                foreach (var c in data.World.Collectibles.Values.Where(c => c.Actor.Length > 0))
+                    Expect(ExplorationSystem.SceneSeconds(c.Actor) == (c.Kind != "Common" ? 0 : c.Actor.Contains("SafeBox", StringComparison.Ordinal) ? 5 : 6), $"{c.Actor}: scene of {ExplorationSystem.SceneSeconds(c.Actor)} s");
+                var before = Player();
+                var chest = data.World.Collectibles["Lv2_TreasureBox_003_011"];
+                options.Database!.Update("check", p => p with { Collected = [ExplorationSystem.UnlockedMark + chest.Id] });
+                await Call(3, ExplorationSystem.InteractFn, At(chest.Actor));
+                var begun = session.Scenes[chest.Actor];
+                session.SceneBroken(begun.StartedMs + 100);
+                Expect(session.Scenes.ContainsKey(chest.Actor), "a scene that did not begin still opens the chest");
+                session.SceneBroken(begun.StartedMs + 5900);
+                Expect(session.Scenes.ContainsKey(chest.Actor), "a scene that is over still opens the chest");
+                session.SceneBroken(begun.StartedMs + 3000);
+                Expect(session.Scenes.IsEmpty && Player().Collected!.All(c => c != chest.Id), "a scene left half way leaves the chest shut");
+                // A client that never asks: the chest opens by itself, once.
+                server.SceneMarginMs = 100;
+                await Call(3, ExplorationSystem.InteractFn, At(chest.Actor));
+                for (int i = 0; i < 450 && Player().Collected?.Contains(chest.Id) != true; i++) await Task.Delay(20);
+                await Drain();
+                Expect(Player().Collected?.Count(c => c == chest.Id) == 1 && session.Scenes.IsEmpty, "a chest without an answer opens by itself");
+                server.SceneMarginMs = 2500;
+                options.Database!.Update("check", _ => before);
+            }
+
+            // E-133: the character bends down to take what the game marks as "pick up" (EHTPlayerInteractAnimType), never for ravens or the big chests.
+            async Task PickUpAnimationAsync()
+            {
+                var official = new BitWriter();
+                ExplorationSystem.WritePickUp(new RpcWriter(official), 177535);
+                byte[] bits = official.ToRawBytes();
+                Expect(official.Position == 29 && bits.Take(3).SequenceEqual(new byte[] { 0xff, 0xab, 0x29 }) && (bits[3] & 0x1f) == 0x0a, $"order of the official server: {official.Position} bits {Convert.ToHexString(bits)}");
+                int Orders(string end) => received.Select(p => ReadCall(p, 5, CharacterSystem.PawnFunctionCount - 1)).Count(c => c.StartsWith("170 ", StringComparison.Ordinal) && c.EndsWith(end, StringComparison.Ordinal));
+                var before = Player();
+                foreach (string family in (string[])["ChameleonBox_", "CharacterUpBox_", "FurnitureBox_", "HunterBox_", "PropBox_Geft_"])
+                {
+                    string actor = data.World.ByActor.First(x => x.Value.Kind == "Envir" && x.Key.StartsWith(family, StringComparison.OrdinalIgnoreCase) && Player().Collected?.Contains(x.Value.Id) != true).Key;
+                    await Call(3, ExplorationSystem.InteractFn, At(actor));
+                    Expect(received.Count(p => ReadControllerCall(p).StartsWith("105 ", StringComparison.Ordinal)) == 1 && Orders("/" + actor) == 1 &&
+                        received.Select(p => ReadControllerCall(p) is var c && c == "another channel" ? ReadCall(p, 5, CharacterSystem.PawnFunctionCount - 1) : c).Select(c => c.Split(' ')[0]).Where(c => c is "105" or "135" or "128" or "170")
+                            .SequenceEqual(["105", "135", "128", "170"]), $"{actor}: picked up with {Orders("")} animations: {string.Join(" | ", received.Select(p => ReadControllerCall(p) is var c && c == "another channel" ? "pawn " + ReadCall(p, 5, CharacterSystem.PawnFunctionCount - 1) : c))}");
+                    await Call(3, ExplorationSystem.InteractFn, At(actor));
+                    Expect(Orders("") == 0, $"{actor}: refused, without animation");
+                }
+                string raven = data.World.ByActor.First(x => x.Value.Kind == "OracleStone").Key;
+                foreach (string actor in (string[])[raven])
+                {
+                    await Call(3, ExplorationSystem.InteractFn, At(actor));
+                    Expect(received.Count > 2 && Orders("") == 0, $"{actor}: {Orders("")} animations");
+                }
+                options.Database!.Update("check", _ => before);
+            }
+
             async Task GuardedChestsAsync()
             {
                 var guarded = data.World.Collectibles.Values.Where(c => c.NeedUnlock).ToList();
@@ -199,15 +349,20 @@ public sealed partial class WorldServer
                     for (int i = 0; i < chest.GuardCount; i++) await KillOne(chest, i);
                     Expect(await Notices() == 0, $"{id}: no second notice");
                     options.Database = Open(); // it is still unlocked after leaving the game
-                    Expect(await Call(3, ExplorationSystem.InteractFn, At(chest.Actor)) > 4 && Player().Collected!.Count(c => c.EndsWith(id, StringComparison.Ordinal)) == 1 &&
-                        Bit(chest, 1) && Bit(chest, 2), $"{id} opened once");
-                    // E-55: it opens and dissolves when told; three official chests: opened, finished, confirmed.
+                    // E-134: the interaction only begins the scene of the die; the game asks to open the chest when it is over.
+                    Expect(await Call(3, ExplorationSystem.InteractFn, At(chest.Actor)) == 2 && ReadControllerCall(received[0]) == "128 alone" && ReadControllerCall(received[1]) == "another channel" &&
+                        session.Scenes.ContainsKey(chest.Actor) && Player().Collected?.Contains(id) != true, $"{id}: scene told as {string.Join(",", received.Select(ReadControllerCall))}");
+                    Expect(await Call(4, WorldFlagSystem.CommonFn, Common(ExplorationSystem.TurnEndType, null)) == 0 && Player().Collected?.Contains(id) != true, $"{id}: the turn of the die opens nothing");
+                    Expect(await Call(4, WorldFlagSystem.CommonFn, Common(ExplorationSystem.OpenChestType, chest.Actor)) > 4 && Player().Collected!.Count(c => c.EndsWith(id, StringComparison.Ordinal)) == 1 &&
+                        Bit(chest, 1) && Bit(chest, 2) && session.Scenes.IsEmpty, $"{id} opened once");
+                    // E-55: it opens and dissolves when told; the official chest of 1317.98: opened and finished, without another confirmation.
                     var order = received.Select(ReadControllerCall).Select(c => c.Split(' ')[0]).Where(c => c is "105" or "135" or "128").ToList();
-                    Expect(order.SequenceEqual(["105", "135", "128"]) && received.Select(ReadControllerCall).Any(c => c.StartsWith("105 ", StringComparison.Ordinal) && c.EndsWith("/" + chest.Actor, StringComparison.Ordinal)),
+                    Expect(order.SequenceEqual(["105", "135"]) && received.Select(ReadControllerCall).Any(c => c.StartsWith("105 ", StringComparison.Ordinal) && c.EndsWith("/" + chest.Actor, StringComparison.Ordinal)),
                         $"{id}: opening told as {string.Join(",", received.Select(ReadControllerCall))}");
                     var paid = Player();
                     Expect(await Call(3, ExplorationSystem.InteractFn, At(chest.Actor)) == 1 && Differences(paid, Player()) == "" &&
                         !received.Any(p => ReadControllerCall(p).StartsWith("105", StringComparison.Ordinal)), $"{id} pays once");
+                    Expect(await Call(4, WorldFlagSystem.CommonFn, Common(ExplorationSystem.OpenChestType, chest.Actor)) == 0 && Differences(paid, Player()) == "", $"{id} asked to open twice");
                 }
                 // A change of a table that the login did not give is lost: every area of the map has its own (the chest of the report had none).
                 foreach (var c in data.World.Collectibles.Values)
@@ -228,9 +383,10 @@ public sealed partial class WorldServer
                     "/Game/Maps/Map_bigworld/XL_map_bigworld_test/_Generated_/BV901824MZWZZYXWBBWQ1TLDC.XL_map_bigworld_test.PersistentLevel.Lv2_TreasureBox_003_C_UAID_CC28AA799B2ACF2D02_1469136501", "actor of the notice");
             }
             // Reads a call to the controller with the rules of the game and none of Mint's constants (E-53): number, and names of the exported path.
-            static string ReadControllerCall(byte[] packet)
+            static string ReadControllerCall(byte[] packet) => ReadCall(packet, 3, 229);
+            static string ReadCall(byte[] packet, int channel, int fields)
             {
-                const int GameFields = 229; // net fields of the controller class of the game; the number is written with one more
+                int GameFields = fields; // net fields of the class of the game (229 the controller); the number is written with one more
                 var r = new BitReader(packet);
                 static int Int(BitReader r, int max) { int v = 0; for (int m = 1; v + m < max; m <<= 1) if (r.ReadBit()) v |= m; return v; }
                 try
@@ -238,7 +394,7 @@ public sealed partial class WorldServer
                     r.ReadBits(6); r.ReadUInt32(); r.ReadUInt32();
                     if (r.ReadBit()) { Int(r, 1024); if (r.ReadBit()) r.ReadByte(); }
                     r.ReadBit(); r.ReadBit(); bool reliable = r.ReadBit();
-                    if (r.ReadPackedUInt32() != 3) return "another channel";
+                    if (r.ReadPackedUInt32() != channel) return "another channel";
                     bool exports = r.ReadBit(); r.ReadBit(); r.ReadBit();
                     if (reliable) { r.ReadBits(10); r.ReadBit(); r.ReadPackedUInt32(); }
                     int end = Int(r, 8192); end += r.Position;
@@ -264,7 +420,9 @@ public sealed partial class WorldServer
                     int function = Int(r, GameFields + 1), bits = (int)r.ReadPackedUInt32();
                     if (r.Position + bits != end) return $"{function} with a wrong size";
                     if (bits == 0) return $"{function} alone";
-                    if (!r.ReadBit() || r.ReadPackedUInt64() != named || r.Position != end) return $"{function} with another actor";
+                    if (!r.ReadBit() || r.ReadPackedUInt64() != named) return $"{function} with another actor";
+                    if (channel == 5 && function == 170 && (r.Position + 4 != end || !r.ReadBit() || r.ReadBits(3) != ExplorationSystem.PickUpAnimation)) return $"{function} with another animation";
+                    if (r.Position != end) return $"{function} with another actor";
                     if (names.Count > 0) names[0] = names[0].Split('/')[^1];
                     return $"{function} {string.Join('/', names)}";
                 }
@@ -274,6 +432,8 @@ public sealed partial class WorldServer
 
             var untouched = Player();
             await GuardedChestsAsync();
+            await PickUpAnimationAsync();
+            await ScenesAsync();
             options.Database.Update("check", _ => untouched); // the rest of the check counts from zero
 
             // Radar and the gameplay of the red door (the order of the user's log).
@@ -331,6 +491,7 @@ public sealed partial class WorldServer
             long again = Has("Gold");
             Expect(await Call(3, ExplorationSystem.InteractFn, At(Door)) >= 1 && Has("Gold") == again && Player().Events!.Visions!.Rows.Count(r => r.State == 4) == 1, "the red door is paid once");
             await LootAsync();
+            await WorldBossesAsync();
 
             // The archive comment (607) after completing the anomaly.
             Expect(await Call(4, VisionSystem.CommentFn, w => w.Name("Vision_TheDoor").Int32(0)) >= 0 && Player().Events!.Visions!.Categories.Any(c => c.Id == "Vision_TheDoor" && c.State == 2 && c.Comment == 0), "comment of the completed category");

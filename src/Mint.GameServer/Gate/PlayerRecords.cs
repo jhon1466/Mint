@@ -45,7 +45,7 @@ public static class PlayerRecords
     /// <summary>Tables that change while playing. The official server updates them at once (F-161).</summary>
     public static readonly IReadOnlyList<string> LiveTables = RecordSchemas.Main.Select(t => t.Name)
         .Where(n => n is "BigWorld" or "quest" or "YahahaNeedResetRecord" or "RandomItemFixedRecord" or "PointTreasureBoxRecord" or "RandomItemDynamicRecord" or "RandomItemPickUpRecord" or "TeleportRecord" or "MiniMapFogRecord" or "MapExploreRec" or "MapExploreNumRec" or "SimpleQuestRecord" or "AchievementRecord" or "MailRecord" or "RedPointServerRec1" or "ClawMachineHistoryRecord" || HomeSystem.Tables.Contains(n) || StoreSystem.Tables.Contains(n) || RacingSystem.Tables.Contains(n) || MapMarkSystem.Tables.Contains(n) ||
-            n is "VisionDataRec" or "VisionCategoryDataRec" or "VisionDifficultyAwardRec" or "AdvVisionDataRec" or "AdvVisionWaitUnlockRec" ||
+            n is "MonsterDropBoxRecord" or "MapExploreBossRec" or "VisionDataRec" or "VisionCategoryDataRec" or "VisionDifficultyAwardRec" or "AdvVisionDataRec" or "AdvVisionWaitUnlockRec" ||
             n.StartsWith("StaticOracleStoneDataRec_", StringComparison.Ordinal) || n.StartsWith("StaticTreasureBoxDataRec_", StringComparison.Ordinal)).ToList();
 
     /// <summary>Live tables that also lose rows.</summary>
@@ -82,6 +82,8 @@ public static class PlayerRecords
         "RandomItemPickUpRecord" => WorldFlagSystem.PickedUp(player, Now).Select(p => new[] { RecordValue.Wide(p) }).ToList(),
         "MapExploreRec" when data is not null => ExplorationProgress.Areas(player, data)
             .Select(a => new[] { RecordValue.Wide(a.Area), ExplorationSystem.RewardsTaken(player, a.Area), 0, a.Value }).ToList(),
+        "MonsterDropBoxRecord" when data is not null => WorldBossSystem.Boxes(data, player).Select(b => new RecordValue[] { RecordValue.Ansi(WorldBossSystem.RecordId(b.Box)), b.Times }).ToList(),
+        "MapExploreBossRec" when data is not null => WorldBossSystem.Boxes(data, player).Select(b => new RecordValue[] { RecordValue.Wide(b.Box.Point) }).ToList(),
         "MapExploreNumRec" when data is not null => ExplorationProgress.Counts(player, data)
             .Select(c => new[] { RecordValue.Wide(c.Key), c.Count }).ToList(),
         // Guide tasks: [id, progress, amount, state 1 open / 2 done, type 1 = guide, refresh 0 = never].
