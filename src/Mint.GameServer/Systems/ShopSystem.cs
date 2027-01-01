@@ -147,14 +147,18 @@ internal static class ShopSystem
     }
 
     /// <summary>Start of the limit period. The official reset hour is not in the tables: Mint uses midnight UTC.</summary>
-    internal static long PeriodStart(string refresh, DateTimeOffset now)
+    /// <summary>Hour of DailyReset, WeeklyReset (Monday) and MonthlyReset in DT_TimerClock, in the time of the server (F-356).</summary>
+    public const int ResetHour = 5;
+
+    internal static long PeriodStart(string refresh, DateTimeOffset now, int hour = ResetHour)
     {
-        var day = new DateTimeOffset(now.UtcDateTime.Date, TimeSpan.Zero);
+        var day = (now.UtcDateTime + ServerTime.Offset(now.UtcDateTime)).AddHours(-hour).Date;
+        long Start(DateTime date) => new DateTimeOffset(DateTime.SpecifyKind(date.AddHours(hour), DateTimeKind.Unspecified), ServerTime.Zone.GetUtcOffset(date.AddHours(hour))).ToUnixTimeSeconds();
         return refresh switch
         {
-            "Daily" => day.ToUnixTimeSeconds(),
-            "Weekly" => day.AddDays(-(((int)day.DayOfWeek + 6) % 7)).ToUnixTimeSeconds(),
-            "Monthly" => day.AddDays(1 - day.Day).ToUnixTimeSeconds(),
+            "Daily" => Start(day),
+            "Weekly" => Start(day.AddDays(-(((int)day.DayOfWeek + 6) % 7))),
+            "Monthly" => Start(day.AddDays(1 - day.Day)),
             _ => 0,
         };
     }

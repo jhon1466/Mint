@@ -247,6 +247,7 @@ Abyss\AbyssCloneLevelDataTable.json
 Abyss\DT_AbyssStarReward.json
 Abyss\AbyssCloneShopDataTable.json
 Abyss\DT_AbyssMonsterPool.json
+Abyss\DT_SpawnMonsterTransform.json
 SimpleQuest\DT_AbyssCommonActivityQuest.json
 # Lecciones, barras propias, efectos y robo (F-263 a F-266) y empleados de la tienda
 Character\Trial\DT_TrialSkillDataTable.json

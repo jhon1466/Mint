@@ -127,6 +127,20 @@ internal static class ActivityCheck
                 DailySystem.Handle(data, p, 4, function, Read(w => w.Int32(index)), now.AddDays(days));
             Do(p => Daily(p, DailySystem.RewardFn, 5));
             Expect(last is { Player: null }, "activity reward without activity is refused");
+            // What each task of the table asks for counts (E-125). Only the bank robbery is missing in Mint.
+            var idle = player with { Daily = null };
+            int Count(PlayerProfile p, string id) => DailySystem.Today(p, now).Progress?.GetValueOrDefault(id) ?? 0;
+            PlayerProfile Spent(string name, int points) => DailySystem.Track(data, idle, TycoonSystem.Add(idle, CityStaminaSystem.Used + name, points), now);
+            Expect(Count(Spent("Stamina", 180), "D1003") == 180 && Count(Spent("Stamina", 180), "D1009") == 0 && Count(Spent("CityStamina", 10), "D1009") == 10, "daily: energy");
+            Expect(Count(DailySystem.Track(data, idle, TycoonSystem.Add(idle, LikeabilitySystem.GiftsGiven + "1075", 1), now), "D1006") == 1, "daily: gift");
+            var skilled = idle;
+            for (int i = 0; i < 4; i++) skilled = DailySystem.Used(data, skilled, "Ability.UltraSkill", now);
+            Expect(Count(skilled, "D1005") == 3 && ReferenceEquals(DailySystem.Used(data, skilled, "Ability.UltraSkill", now), skilled) && ReferenceEquals(DailySystem.Used(data, idle, "Ability.Other", now), idle), "daily: ultimate");
+            // The clocks of the official server, bit by bit (27/12 11:08:11.529).
+            var clock = new Mint.Protocol.World.BitWriter();
+            ClockSystem.Write(clock, new DateTime(2026, 12, 27, 11, 8, 11, 529));
+            string clocks = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(clock.ToRawBytes()))[..16];
+            Expect((clock.Position, clocks) == (2952, "F83C4367B4630AFC"), $"official clocks: {clock.Position} {clocks}");
             Do(p => new Outcome(DailySystem.Defeated(data, p, 7, now), "test", []));
             player = Do(p => Daily(p, DailySystem.SubmitFn));
             Expect(player.Daily is { Activation: 40 } && last!.Messages.OfType<StateRpc>().Count(m => m.Function == DailySystem.ClientActivationFn) == 2, $"activity {player.Daily?.Activation}");

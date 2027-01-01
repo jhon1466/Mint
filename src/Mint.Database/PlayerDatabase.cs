@@ -157,7 +157,7 @@ public sealed record PlayerGuest(string Room, string Character, int Index);
 /// <param name="Comfort">The highest comfort of all rooms together so far.</param>
 public sealed record PlayerHome(IReadOnlyList<string> Houses, IReadOnlyList<string> Plans, IReadOnlyDictionary<string, string> Rooms, IReadOnlyList<PlacedFurniture> Placed,
     IReadOnlyList<string> Collected, IReadOnlyList<int> Awards, IReadOnlyList<SpecialPiece> Special, IReadOnlyList<PlayerGuest> Guests, string Display = "None", int Comfort = 0,
-    IReadOnlyList<PlayerTank>? Tanks = null, float Controller = 0, IReadOnlyDictionary<string, int>? Motions = null, long CookDay = 0, int Cooked = 0, IReadOnlyDictionary<string, int>? CookedBy = null, IReadOnlyList<CampPlan>? Camps = null)
+    IReadOnlyList<PlayerTank>? Tanks = null, float Controller = 0, IReadOnlyDictionary<string, int>? Motions = null, long CookDay = 0, int Cooked = 0, IReadOnlyDictionary<string, int>? CookedBy = null, IReadOnlyList<CampPlan>? Camps = null, bool Decorator = false)
 {
     public static readonly PlayerHome Empty = new([], [], new Dictionary<string, string>(), [], [], [], [], []);
 }

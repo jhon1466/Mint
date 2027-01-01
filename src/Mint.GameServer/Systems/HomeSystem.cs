@@ -16,7 +16,7 @@ internal static class HomeSystem
 {
     public const int BuyFn = 504, BoughtFn = 183, CollectFn = 523, CollectedFn = 182, ShowFn = 819, HideFn = 781, RoomFn = 795, RoomReplyFn = 416;
     // ERoomMsgCToS
-    internal const int QueryShelf = 0, PutFigure = 1, PlaceItem = 2, StoreItem = 3, BuyPlan = 4, UsePlan = 5, ChangeView = 6, ActivateSpecial = 8, UpgradeSpecial = 9,
+    internal const int QueryShelf = 0, PutFigure = 1, PlaceItem = 2, StoreItem = 3, BuyPlan = 4, UsePlan = 5, ChangeView = 6, ScreenClosed = 7, ActivateSpecial = 8, UpgradeSpecial = 9,
         TakeReward = 10, Photo = 13, RoomMark = 14, FurnitureMark = 15, EnterRoom = 18, LeaveRoom = 19, Interact = 20, Invite = 21, SendAway = 22,
         UseMotion = 23, BirthdayGift = 33, PickUpGift = 36, NpcGift = 39, CookReward = 40, CharacterCookReward = 41, HideNpc = 42, DockShip = 51, RemoveShip = 55,
         SetSpecial = 30, PreviewFurniture = 31, StoreSpecials = 32, PlaceSpecials = 35, PutFigures = 50;
@@ -132,7 +132,7 @@ internal static class HomeSystem
     });
     static (string, Action<BitWriter>) RobotValue(GameDataManager data, PlayerProfile player) => ("RepairRobotValue", w =>
         w.WriteUInt64((ulong)(data.Homes.Of(Robot) is { } robot ? Piece(player, robot.Id).Progress : 0)));
-    static (string, Action<BitWriter>) Guests(PlayerProfile player) => ("InviteCharacterDataArray", w =>
+    static (string, Action<BitWriter>) Guests(GameDataManager data, PlayerProfile player) => ("InviteCharacterDataArray", w =>
     {
         var rooms = Of(player).Guests.GroupBy(g => g.Room, StringComparer.OrdinalIgnoreCase).ToList();
         w.WriteUInt16((ushort)rooms.Count);
@@ -141,9 +141,38 @@ internal static class HomeSystem
             RpcWriter.RawName(w, room.Key);
             w.WriteUInt16((ushort)room.Count());
             foreach (var guest in room) { RpcWriter.RawName(w, guest.Character); w.WriteInt32(guest.Index); }
-            w.WriteInt32(0);
+            w.WriteInt32(room.Max(g => data.Homes.Guests.GetValueOrDefault(g.Character)?.Gender ?? 0)); // who else can live there
         }
     });
+    internal const int ManualFn = 477;
+    internal const string DecorationPage = "RealEstate_zhuangxiu";
+    static (string, Action<BitWriter>) Manual(PlayerProfile player) => ("TeachGuideUnLockArray", w =>
+    {
+        w.WriteUInt16((ushort)(Of(player).Decorator ? 1 : 0));
+        if (Of(player).Decorator) RpcWriter.RawName(w, DecorationPage);
+    });
+    /// <summary>Where a guest stands: one point for each place of the house.</summary>
+    internal static Place? Spot(GameDataManager data, PlayerGuest guest, bool arriving)
+    {
+        if (!data.Homes.Guests.ContainsKey(guest.Character) || !data.Homes.Houses.TryGetValue(guest.Room, out var house)) return null;
+        var points = arriving ? house.Arrive : house.Stay;
+        return points.Count > 0 && data.Homes.Points.TryGetValue(points[guest.Index % points.Count], out var at) ? at with { Z = Floor(data, guest.Room, at.Z) } : null;
+    }
+
+    /// <summary>
+    /// The floor under a point (E-127). Some points are on it and others up to one metre above, depending on the house; the official
+    /// server lets the body fall. It is the level, just below the point, on which most of the furniture that comes with the house stands.
+    /// </summary>
+    internal static double Floor(GameDataManager data, string room, double z)
+    {
+        var levels = (data.Homes.Spots.GetValueOrDefault(room) ?? []).Select(s => s.At.Z).Where(l => l - z is >= -115 and <= 4).ToList();
+        return levels.Count == 0 ? z : levels.OrderByDescending(l => levels.Count(o => Math.Abs(o - l) <= 3)).ThenByDescending(l => l).First();
+    }
+
+    /// <summary>Half of the height of a body: CollisionCylinder of its BP_CompanionCharacter; those that do not say it have that of the base.</summary>
+    internal static double HalfHeight(string body) =>
+        new[] { ("BP_NPC_011_companion_base", 74d), ("BP_Companion_Character_031", 83), ("BP_CompanionCharacter_001", 80), ("BP_CompanionCharacter_004", 76), ("BP_CompanionCharacter_009", 87), ("BP_CompanionCharacter_024", 92), ("BP_CompanionCharacter_026", 82), ("BP_CompanionCharacter_027", 75), ("BP_CompanionCharacter_028", 76) }
+            .Where(h => body.Contains(h.Item1, StringComparison.OrdinalIgnoreCase)).Select(h => h.Item2).FirstOrDefault(88);
     /// <summary>State of every special piece that the account knows about: FFurnitureActivateState.</summary>
     static (string, Action<BitWriter>) States(GameDataManager data, PlayerProfile player) => ("FurnitureActivateStates", w =>
     {
@@ -163,7 +192,7 @@ internal static class HomeSystem
     });
 
     public static (string, Action<BitWriter>)[] Properties(GameDataManager data, PlayerProfile player) =>
-        [PlansInUse(data, player), PlansBought(player), States(data, player), AwardsTaken(player), Shown(player), ComfortValue(player), RobotValue(data, player), Guests(player),
+        [PlansInUse(data, player), PlansBought(player), States(data, player), AwardsTaken(player), Shown(player), ComfortValue(player), RobotValue(data, player), Guests(data, player), Manual(player),
             .. Of(player).Motions is null ? [] : new[] { MotionsUsed(player) }, .. Of(player).Cooked > 0 || Of(player).CookedBy is not null ? CooksOfDay(player) : [], .. Of(player).Camps is null ? [] : new[] { CampSystem.Names(player) }];
 
     /// <summary>Rows of the tables of the home, or null for another table.</summary>
@@ -367,6 +396,9 @@ internal static class HomeSystem
                 messages.Add(Reply(StoreItem, Wrapper.Name(piece.Item), new Wrapper(35, new byte[4]), Wrapper.Name(piece.Used.Length > 0 ? piece.Used : None), values[1]));
                 return new Outcome(after, $"{piece.Item} stored", messages);
             }
+            // The decoration screen was open: the first time its page of the manual opens (0xA00E860).
+            case ScreenClosed: return Of(player).Decorator ? new Outcome(player, "decoration screen closed", [])
+                : With(player, Of(player) with { Decorator = true }) is var reader ? new Outcome(reader, $"manual page {DecorationPage}", [EventSystem.Property(Manual(reader)), new StateRpc(ManualFn, w => w.Name(DecorationPage))]) : null!;
             case BuyPlan: return Decorate(data, player, first);
             case UsePlan:
             {
@@ -389,23 +421,31 @@ internal static class HomeSystem
             case RoomMark or FurnitureMark or Interact or PreviewFurniture: return new Outcome(player, $"room message {type}", []);
             case Invite:
             {
-                if (!own || values.Count < 3) return Outcome.Refuse("not in an own house");
-                if ((player.Characters ?? []).FirstOrDefault(c => Same(c.CharacterId, first)) is not { } guest) return Outcome.Refuse($"character {first} is not owned");
-                int index = GachaSystem.Int(values, 2);
-                if (index is < 0 or > 16) return Outcome.Refuse($"place {index} for a guest");
-                bool known = Of(player).Guests.Any(g => Same(g.Character, first));
-                var after = With(player, Of(player) with
-                {
-                    Guests = [.. Of(player).Guests.Where(g => !Same(g.Character, first) && !(Same(g.Room, room) && g.Index == index)), new PlayerGuest(room, guest.CharacterId, index)],
-                });
+                // House, character and place, as the dispatcher of the game reads them (0xA104221, rules in 0xA0E9860).
+                string who = Word(values, 1);
+                int index = values.Count > 2 ? GachaSystem.Int(values, 2) : -1;
+                if (!t.Houses.TryGetValue(first, out var house) || !Owns(player, first)) return Outcome.Refuse($"house {first} is not owned");
+                if (!t.Guests.TryGetValue(who, out var info) || (player.Characters ?? []).All(c => !Same(c.CharacterId, who))) return Outcome.Refuse($"character {who} can not be invited");
+                int level = LikeabilitySystem.Roles(data, player).FirstOrDefault(r => Same(r.RoleId, info.Affinity))?.Level ?? 0;
+                if (level < info.Level) return Outcome.Refuse($"character {who}: affinity {level} of {info.Level}");
+                if (index < 0 || index >= house.Guests) return Outcome.Refuse($"place {index} for a guest");
+                var all = Of(player).Guests;
+                var replaced = all.FirstOrDefault(g => Same(g.Room, house.Id) && g.Index == index && !Same(g.Character, who));
+                var rest = all.Where(g => g != replaced && !Same(g.Character, who)).ToList();
+                if (rest.Any(g => Same(g.Room, house.Id) && t.Guests.GetValueOrDefault(g.Character)?.Gender != info.Gender))
+                    return new Outcome(null, $"{who} does not go with the guests of {house.Id}", [Notice("gender_is_not_match"), Reply(Invite, values[0], values[1], values[2], Wrapper.Bool(false))]);
+                bool known = all.Any(g => Same(g.Character, who));
+                var after = With(player, Of(player) with { Guests = [.. rest, new PlayerGuest(house.Id, info.Id, index)] });
                 if (!known) after = TycoonSystem.Add(after, "InviteCharacter");
-                return new Outcome(after, $"{first} invited to {room}", [EventSystem.Property(Guests(after)), Reply(Invite, [.. values])]);
+                return new Outcome(after, $"{info.Id} moves into {house.Id}", [EventSystem.Property(Guests(data, after)),
+                    Reply(Invite, [values[0], values[1], values[2], Wrapper.Bool(true), .. replaced is null ? Array.Empty<Wrapper>() : [Wrapper.Name(replaced.Character)]])]);
             }
             case SendAway:
             {
-                if (Of(player).Guests.FirstOrDefault(g => Same(g.Character, first)) is not { } guest) return Outcome.Refuse($"{first} is not a guest");
+                string who = Word(values, 1);
+                if (Of(player).Guests.FirstOrDefault(g => Same(g.Character, who) && Same(g.Room, first)) is not { } guest) return Outcome.Refuse($"{who} does not live in {first}");
                 var after = With(player, Of(player) with { Guests = [.. Of(player).Guests.Where(g => g != guest)] });
-                return new Outcome(after, $"{first} left {guest.Room}", [EventSystem.Property(Guests(after)), Reply(SendAway, [.. values])]);
+                return new Outcome(after, $"{who} left {guest.Room}", [EventSystem.Property(Guests(data, after)), Reply(SendAway, values[0], values[1])]);
             }
             case SetSpecial:
             {

@@ -203,9 +203,41 @@ internal static class HomeCheck
         var filled = Ask(owner, HomeSystem.PlaceSpecials).Player ?? owner;
         int pieces = HomeSystem.Of(filled).Placed.Count(p => t.Special.ContainsKey(p.Item));
         Expect(pieces == t.SpecialSpots[House].Count && Rows(Ask(filled, HomeSystem.StoreSpecials).Player ?? owner, "FurnitureLayoutDataRec") == Rows(owner, "FurnitureLayoutDataRec"), $"{pieces} special pieces");
-        var guest = Ask(owner, HomeSystem.Invite, Wrapper.Name("1025"), Wrapper.Name("None"), Wrapper.Int32(0));
-        Expect(HomeSystem.Of(guest.Player ?? owner).Guests.Count == 1 && TycoonSystem.Count(guest.Player ?? owner, "InviteCharacter") == 1 && Ask(owner, HomeSystem.Invite, Wrapper.Name("1019"), Wrapper.Name("None"), Wrapper.Int32(0)).Player is null, $"guest: {guest.Description}");
-        Expect(HomeSystem.Of(Ask(guest.Player ?? owner, HomeSystem.SendAway, Wrapper.Name("1025"), Wrapper.Name("None")).Player ?? owner).Guests.Count == 0, "guest sent away");
+        // E-124: house first, then the character, as the game sends it (log of 01/01 15:03:36).
+        Expect(t.Guests.Count == 18 && t.Guests["1075"] is { Level: 4, Gender: 2, Affinity: "1075" } && t.Points.Count == 42, $"{t.Guests.Count} guests, {t.Points.Count} points");
+        foreach (var h in t.Houses.Values)
+            Expect(h.Guests > 0 && h.Arrive.Concat(h.Stay).All(t.Points.ContainsKey) && h.Arrive.Count > 0 && h.Stay.Count > 0, $"{h.Id}: places of the guests");
+        PlayerProfile Friends(PlayerProfile p, int level, params string[] who) => p with
+        {
+            Characters = [.. p.Characters!.Where(c => !who.Contains(c.CharacterId)), .. who.Select(w => new PlayerCharacter(w))],
+            Likeability = (p.Likeability ?? PlayerLikeability.Empty) with { Roles = [.. who.Select(w => new LikeabilityRole(t.Guests[w].Affinity, 0, level))] },
+        };
+        Wrapper[] Move(string house, string who, int place) => [Wrapper.Name(house), Wrapper.Name(who), Wrapper.Int32(place)];
+        var near = Friends(owner, 4, "1075", "1019", "1071");
+        var guest = Ask(near, HomeSystem.Invite, Move(House, "1075", 0));
+        var lodged = guest.Player ?? near;
+        Expect(HomeSystem.Of(lodged).Guests is [{ Room: House, Character: "1075", Index: 0 }] && TycoonSystem.Count(lodged, "InviteCharacter") == 1 && Replied(guest, HomeSystem.RoomReplyFn), $"guest: {guest.Description}");
+        Expect(Ask(Friends(owner, 3, "1075"), HomeSystem.Invite, Move(House, "1075", 0)).Player is null, "guest without the affinity");
+        Expect(Ask(near, HomeSystem.Invite, Move(House, "1075", 1)).Player is null && Ask(near, HomeSystem.Invite, Move("bigword_LL_1", "1075", 0)).Player is null
+            && Ask(near, HomeSystem.Invite, Move(House, "1051", 0)).Player is null && Ask(owner, HomeSystem.Invite, Move(House, "1075", 0)).Player is null, "place, house or character that can not be");
+        var changed = Ask(lodged, HomeSystem.Invite, Move(House, "1019", 0));
+        Expect(HomeSystem.Of(changed.Player ?? lodged).Guests is [{ Character: "1019" }], $"one guest for another: {changed.Description}");
+        var landlord = lodged with { Events = EventSystem.Of(lodged) with { Home = HomeSystem.Of(lodged) with { Houses = [House, "bigword_LL_1"] } } };
+        var settled = Ask(landlord, HomeSystem.Invite, Move("bigword_LL_1", "1075", 1)).Player ?? landlord;
+        Expect(HomeSystem.Of(settled).Guests is [{ Room: "bigword_LL_1", Index: 1 }], "a guest lives in one house");
+        var mixed = Ask(settled, HomeSystem.Invite, Move("bigword_LL_1", "1071", 0));
+        Expect(mixed.Player is null && Replied(mixed, AppearanceSystem.MessageFn) && Replied(mixed, HomeSystem.RoomReplyFn), $"guests that do not go together: {mixed.Description}");
+        Expect(HomeSystem.Of(Ask(settled, HomeSystem.Invite, Move("bigword_LL_1", "1019", 0)).Player ?? settled).Guests.Count == 2, "two guests in a house for two");
+        Expect(Ask(lodged, HomeSystem.SendAway, Wrapper.Name("bigword_LL_1"), Wrapper.Name("1075")).Player is null
+            && HomeSystem.Of(Ask(lodged, HomeSystem.SendAway, Wrapper.Name(House), Wrapper.Name("1075")).Player ?? lodged).Guests.Count == 0, "guest sent away");
+        Expect(HomeSystem.Spot(data, new PlayerGuest(House, "1075", 0), arriving: true) is { } door && Math.Abs(door.X + 174046.89) < 0.1 && HomeSystem.Spot(data, new PlayerGuest(House, "1075", 0), arriving: false) != door, "place of the guest");
+        // The feet of a guest touch the floor in every house (E-127).
+        double At(string house, int index, bool arriving) => HomeSystem.Spot(data, new PlayerGuest(house, "1075", index), arriving) is { } spot ? spot.Z : double.NaN;
+        Expect(Math.Abs(At(House, 0, true) - At(House, 0, false)) < 3 && Math.Abs(At("bigword_LL_1", 0, true) - At("bigword_LL_1", 0, false)) < 3 && Math.Abs(At("bigword_LL_1", 0, true) - 11548) < 3
+            && Math.Abs(At("bigword_LL_2", 0, false) - 20510) < 3 && Math.Abs(At("bigword_LLL_1", 0, true) - At("bigword_LLL_1", 0, false)) < 3 && Math.Abs(At("bigword_LL_3", 3, true) - 23672) < 4, "floor of the guests");
+        Expect(t.Guests.Values.All(g => g.Body.Contains("ompanion")) && HomeSystem.HalfHeight(t.Guests["1075"].Body) == 76 && HomeSystem.HalfHeight("BP_CompanionCharacter_003_C") == 88, "height of the guests");
+        var page = Ask(owner, HomeSystem.ScreenClosed);
+        Expect(Replied(page, HomeSystem.ManualFn) && Ask(page.Player ?? owner, HomeSystem.ScreenClosed) is { Player: not null, Messages.Count: 0 }, $"page of the manual once: {page.Description}");
 
         // Motions and food of the characters.
         var pose = t.Motions.Values.First(m => m.Character == "1019" && m.Times == 1);

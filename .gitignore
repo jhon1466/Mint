@@ -310,6 +310,7 @@ aes*.txt
 !/src/Mint.GameServer/Data/Configs/Abyss/DT_AbyssStarReward.json
 !/src/Mint.GameServer/Data/Configs/Abyss/AbyssCloneShopDataTable.json
 !/src/Mint.GameServer/Data/Configs/Abyss/DT_AbyssMonsterPool.json
+!/src/Mint.GameServer/Data/Configs/Abyss/DT_SpawnMonsterTransform.json
 !/src/Mint.GameServer/Data/Configs/SimpleQuest/DT_AbyssCommonActivityQuest.json
 !/src/Mint.GameServer/Data/Configs/Character/Trial/DT_TrialSkillDataTable.json
 !/src/Mint.GameServer/Data/Configs/Character/Trial/DT_TrialCharacterCloneMonsterConfig.json

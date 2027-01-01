@@ -5,8 +5,8 @@ using Mint.GameServer.World;
 namespace Mint.GameServer.Systems;
 
 /// <summary>
-/// Daily tasks and activity (F-167): DT_AdventureManualDailyQuest and DT_AdventureManualDailyRewards. The day starts at
-/// midnight UTC, like the shop limits: the official hour is not in the tables. Tasks of systems that Mint lacks stay at 0.
+/// Daily tasks and activity (F-167): DT_AdventureManualDailyQuest and DT_AdventureManualDailyRewards. The day starts at 5:00 (F-356).
+/// The bank robbery (RobBankSettle) is the only one that Mint lacks.
 /// </summary>
 internal static class DailySystem
 {
@@ -40,7 +40,11 @@ internal static class DailySystem
     public static PlayerProfile Defeated(GameDataManager data, PlayerProfile player, int count, DateTimeOffset now) =>
         Add(data, player, now, task => task.Objective == "Kill" ? count : 0);
 
-    /// <summary>What a change of the account means for the tasks: money spent and Forks upgraded.</summary>
+    /// <summary>An ability that a task asks for by its tag.</summary>
+    public static PlayerProfile Used(GameDataManager data, PlayerProfile player, string tag, DateTimeOffset now) =>
+        Add(data, player, now, task => task.Objective == "AbilityUsed" && task.Target.Equals(tag, StringComparison.OrdinalIgnoreCase) ? 1 : 0);
+
+    /// <summary>What a change of the account means for the tasks: money and energy spent, gifts and Forks upgraded.</summary>
     public static PlayerProfile Track(GameDataManager data, PlayerProfile before, PlayerProfile after, DateTimeOffset now)
     {
         long Amount(PlayerProfile p, string id) => (p.Items ?? []).Where(i => i.ItemId.Equals(id, StringComparison.OrdinalIgnoreCase)).Sum(i => i.Amount);
@@ -48,6 +52,8 @@ internal static class DailySystem
         return Add(data, after, now, task => task.Objective switch
         {
             "ItemInBag" when Amount(after, task.Target) < Amount(before, task.Target) => 1,
+            "CommonStaminaUsed" => (int)Math.Clamp(CityStaminaSystem.Spent(after, task.Target) - CityStaminaSystem.Spent(before, task.Target), 0, int.MaxValue),
+            "SendGift" => (int)Math.Clamp(LikeabilitySystem.Given(after) - LikeabilitySystem.Given(before), 0, int.MaxValue),
             "StoreBrandIncomeCount" when StoreSystem.Collections(after) > StoreSystem.Collections(before) => 1,
             "ItemLevel" when task.Target == "NOTIFY_CHARACTER_FORK" && forkUp => 1,
             _ => 0,

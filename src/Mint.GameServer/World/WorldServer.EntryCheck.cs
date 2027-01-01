@@ -270,6 +270,28 @@ public sealed partial class WorldServer
                 Expect(closed.Contains((pawn.ChannelIndex, Fields((19, Player), (20, Controller)))), "the character is not given back");
                 Expect(closed.Contains((3, Fields((18, pawn.ActorGuid), (30, 0)))), "the controller keeps the drone");
             }
+            // E-124: who lives in the house is there when the player comes in, once, and leaves when it is sent away.
+            var host = new PlayerProfile(1, 1, "0,0,0|0,0,0|1,1,1", "x") { Events = PlayerEvents.Empty with { Home = PlayerHome.Empty with { Houses = ["bigword_L_1"], Guests = [new PlayerGuest("bigword_L_1", "1075", 0)] } } };
+            session.Room = "";
+            await server.ReceiveGuestsAsync(session, host);
+            Expect(session.Guests.Count == 0 && (await TakeAsync()).Count == 0 && raw.Count == 0, "a guest without a house");
+            session.Room = "bigword_L_1";
+            await server.ReceiveGuestsAsync(session, host);
+            await TakeAsync();
+            string body = string.Concat(raw);
+            var words = new BitWriter();
+            foreach (byte letter in System.Text.Encoding.ASCII.GetBytes("BP_CompanionCharacter_028")) words.WriteBits(letter, 8);
+            int Others() => raw.Count(r => !r.Contains(Bits(words))); // a packet that is sent again does not count
+            int lodging = session.Guests.GetValueOrDefault("1075").Channel;
+            Expect(lodging > 0 && Others() == 0 && body.Contains(Bits(words)), $"guest in the house: {raw.Count} packets");
+            await server.ReceiveGuestsAsync(session, host);
+            Expect((await TakeAsync()).Count == 0 && Others() == 0 && session.Guests["1075"].Channel == lodging, "the same guest twice");
+            session.Room = "";
+            await server.ReceiveGuestsAsync(session, host);
+            Expect(session.Guests.Count == 1, "the guest leaves with the player");
+            await server.ReceiveGuestsAsync(session, host with { Events = PlayerEvents.Empty });
+            await TakeAsync();
+            Expect(session.Guests.Count == 0 && Others() == 1, $"the guest that was sent away stays: {session.Guests.Count} there, {raw.Count} packets, {sent.Count} messages");
             await StateAsync(TutorialSystem.BreakStateToServerFn, TutorialSystem.SelfieWalkState);
             Expect((await TakeAsync()).Count == 0, "leaving the selfie sends something");
             // Official requests of 27/12: the car and the way of getting on.

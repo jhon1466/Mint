@@ -50,7 +50,6 @@ internal static class PassSystem
         if (Current(data, after, now) is not { } pass) return after;
         static long Amount(PlayerProfile p, string id) => (p.Items ?? []).Where(i => i.ItemId.Equals(id, StringComparison.OrdinalIgnoreCase)).Sum(i => i.Amount);
         static int Rolls(PlayerProfile p) => (p.Gacha?.Boards ?? []).Sum(b => b.Total);
-        static int Gifts(PlayerProfile p) => (p.Likeability?.Roles ?? []).Sum(r => r.Gifts);
         long Counted(string key) => TycoonSystem.Count(after, key) - TycoonSystem.Count(before, key);
         List<PassTaskState>? states = null;
         foreach (var task in Tasks(data, pass))
@@ -60,8 +59,8 @@ internal static class PassSystem
                 "ItemInBag" => (Amount(after, task.Target) - Amount(before, task.Target)) * (task.Spend ? -1 : 1),
                 "RollDice" => Rolls(after) - Rolls(before),
                 "ForkLottery" => (after.Gacha?.Forks?.Total ?? 0) - (before.Gacha?.Forks?.Total ?? 0),
-                "SendGift" => Gifts(after) - Gifts(before),
-                "CommonStaminaUsed" => Counted(CityStaminaSystem.Used + task.Target),
+                "SendGift" => LikeabilitySystem.Given(after) - LikeabilitySystem.Given(before),
+                "CommonStaminaUsed" => CityStaminaSystem.Spent(after, task.Target) - CityStaminaSystem.Spent(before, task.Target),
                 "EquipmentLottery" => Counted(ModuleSystem.Rolled),
                 "CloneCompleted" => CloneSystem.Won(after, task.Target, task.Quests) - CloneSystem.Won(before, task.Target, task.Quests),
                 _ => 0,

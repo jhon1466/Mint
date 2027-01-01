@@ -164,7 +164,14 @@ public sealed partial class WorldServer
             Expect(await Call(ShopSystem.BuyFn, Buy("LostPieceShop", "LostPieceShop_20", 7)) > 0 && Has("Dice_ticket_02") == 979, "limited good");
             Expect(await Call(ShopSystem.BuyFn, Buy("LostPieceShop", "LostPieceShop_20", 1)) == 0 && Has("Dice_ticket_02") == 979, "weekly limit");
             Expect(await Call(ShopSystem.QueryLimitsFn, _ => { }) == 1, "bought amounts");
-            Expect(ShopSystem.PeriodStart("Weekly", DateTimeOffset.Parse("2026-12-27T10:00Z")) == DateTimeOffset.Parse("2026-12-21T00:00Z").ToUnixTimeSeconds(), "week start");
+            var homeZone = ServerTime.Zone;
+            ServerTime.Zone = TimeZoneInfo.CreateCustomTimeZone("check", TimeSpan.FromHours(-5), "check", "check");
+            long Start(string refresh, string at) => ShopSystem.PeriodStart(refresh, DateTimeOffset.Parse(at));
+            long Unix(string at) => DateTimeOffset.Parse(at).ToUnixTimeSeconds();
+            Expect(Start("Weekly", "2026-12-27T10:00-05:00") == Unix("2026-12-21T05:00-05:00") && Start("Weekly", "2026-12-28T04:59-05:00") == Unix("2026-12-21T05:00-05:00"), "week start");
+            Expect(Start("Daily", "2026-12-28T04:59-05:00") == Unix("2026-12-27T05:00-05:00") && Start("Daily", "2026-12-28T05:00-05:00") == Unix("2026-12-28T05:00-05:00"), "day start");
+            Expect(Start("Monthly", "2027-01-01T04:59-05:00") == Unix("2026-12-01T05:00-05:00") && Start("Monthly", "2027-01-01T05:00-05:00") == Unix("2027-01-01T05:00-05:00"), "month start");
+            ServerTime.Zone = homeZone;
 
             var before = Player();
             options.Database = Open();

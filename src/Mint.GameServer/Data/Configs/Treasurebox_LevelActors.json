@@ -5172,6 +5172,174 @@
     "Cell": "9ZDIS9VRXL0BYRLY9NGES1XBW",
     "Guards": "6CD1411D-4EE6A363-B653E0AC-92EF8905",
     "GuardCount": 4
+   },
+   "PropBox_Geft_A_Area01_001_C_UAID_C87F54A96C11455202_1718706719": {
+    "Kind": "Envir",
+    "Id": "PropBox_Geft_G_Area01_001",
+    "AreaId": "001",
+    "Index": 48,
+    "DropID": "drop_yahaha_a01_PropBox_Geft_G_Area01_001",
+    "NeedUnlock": false
+   },
+   "PropBox_Geft_A_Area01_001_C_UAID_C87F54A96C11455202_1385900717": {
+    "Kind": "Envir",
+    "Id": "PropBox_Geft_E_Area01_001",
+    "AreaId": "001",
+    "Index": 46,
+    "DropID": "drop_yahaha_a01_PropBox_Geft_E_Area01_001",
+    "NeedUnlock": false
+   },
+   "PropBox_Geft_A_Area01_001_C_UAID_C87F54A96C11425202_2128732185": {
+    "Kind": "Envir",
+    "Id": "PropBox_Geft_A_Area01_001",
+    "AreaId": "001",
+    "Index": 42,
+    "DropID": "drop_yahaha_a01_PropBox_Geft_A_Area01_001",
+    "NeedUnlock": false
+   },
+   "FurnitureBox_A_Area01_001_C_UAID_C87F54A96C11945202_1771470554": {
+    "Kind": "Envir",
+    "Id": "FurnitureBox_A_Area01_005",
+    "AreaId": "001",
+    "Index": 56,
+    "DropID": "drop_yahaha_a01_FurnitureBox_E_Area01_001",
+    "NeedUnlock": false
+   },
+   "FurnitureBox_A_Area01_001_C_UAID_C87F54A96C11945202_1523700553": {
+    "Kind": "Envir",
+    "Id": "FurnitureBox_A_Area01_004",
+    "AreaId": "001",
+    "Index": 55,
+    "DropID": "drop_yahaha_a01_FurnitureBox_D_Area01_001",
+    "NeedUnlock": false
+   },
+   "FurnitureBox_A_Area03_001_C_UAID_C87F54A96C11145502_1517459229": {
+    "Kind": "Envir",
+    "Id": "FurnitureBox_A_Area03_006",
+    "AreaId": "003",
+    "Index": 132,
+    "DropID": "drop_yahaha_a01_FurnitureBox_F_Area01_001",
+    "NeedUnlock": false
+   },
+   "PropBox_Geft_A_Area01_001_C_UAID_C87F54A96C11455202_1178372715": {
+    "Kind": "Envir",
+    "Id": "PropBox_Geft_C_Area01_001",
+    "AreaId": "001",
+    "Index": 44,
+    "DropID": "drop_yahaha_a01_PropBox_Geft_C_Area01_001",
+    "NeedUnlock": false
+   },
+   "FurnitureBox_A_Area01_001_C_UAID_C87F54A96C11945202_1178035550": {
+    "Kind": "Envir",
+    "Id": "FurnitureBox_A_Area01_002",
+    "AreaId": "001",
+    "Index": 53,
+    "DropID": "drop_yahaha_a01_FurnitureBox_B_Area01_001",
+    "NeedUnlock": false
+   },
+   "FurnitureBox_A_Area01_001_C_UAID_C87F54A96C11945202_1877921555": {
+    "Kind": "Envir",
+    "Id": "FurnitureBox_A_Area01_006",
+    "AreaId": "001",
+    "Index": 57,
+    "DropID": "drop_yahaha_a01_FurnitureBox_F_Area01_001",
+    "NeedUnlock": false
+   },
+   "PropBox_Geft_A_Area01_001_C_UAID_C87F54A96C11455202_1306422716": {
+    "Kind": "Envir",
+    "Id": "PropBox_Geft_D_Area01_001",
+    "AreaId": "001",
+    "Index": 45,
+    "DropID": "drop_yahaha_a01_PropBox_Geft_D_Area01_001",
+    "NeedUnlock": false
+   },
+   "FurnitureBox_A_Area03_001_C_UAID_C87F54A96C11135502_2011734052": {
+    "Kind": "Envir",
+    "Id": "FurnitureBox_A_Area03_005",
+    "AreaId": "003",
+    "Index": 131,
+    "DropID": "drop_yahaha_a01_FurnitureBox_B_Area01_001",
+    "NeedUnlock": false
+   },
+   "FurnitureBox_A_Area03_001_C_UAID_C87F54A96C11125502_1954976872": {
+    "Kind": "Envir",
+    "Id": "FurnitureBox_A_Area03_001",
+    "AreaId": "003",
+    "Index": 127,
+    "DropID": "drop_yahaha_a01_FurnitureBox_A_Area01_001",
+    "NeedUnlock": false
+   },
+   "PropBox_Geft_A_Area01_001_C_UAID_C87F54A96C11455202_1909859721": {
+    "Kind": "Envir",
+    "Id": "PropBox_Geft_I_Area01_001",
+    "AreaId": "001",
+    "Index": 50,
+    "DropID": "drop_yahaha_a01_PropBox_Geft_I_Area01_001",
+    "NeedUnlock": false
+   },
+   "FurnitureBox_A_Area03_001_C_UAID_C87F54A96C11135502_1781824051": {
+    "Kind": "Envir",
+    "Id": "FurnitureBox_A_Area03_004",
+    "AreaId": "003",
+    "Index": 130,
+    "DropID": "drop_yahaha_a01_FurnitureBox_D_Area01_001",
+    "NeedUnlock": false
+   },
+   "FurnitureBox_A_Area01_001_C_UAID_C87F54A96C11945202_1459920552": {
+    "Kind": "Envir",
+    "Id": "FurnitureBox_A_Area01_003",
+    "AreaId": "001",
+    "Index": 54,
+    "DropID": "drop_yahaha_a01_FurnitureBox_C_Area01_001",
+    "NeedUnlock": false
+   },
+   "PropBox_Geft_A_Area01_001_C_UAID_C87F54A96C11445202_1973376538": {
+    "Kind": "Envir",
+    "Id": "PropBox_Geft_B_Area01_001",
+    "AreaId": "001",
+    "Index": 43,
+    "DropID": "drop_yahaha_a01_PropBox_Geft_B_Area01_001",
+    "NeedUnlock": false
+   },
+   "FurnitureBox_A_Area01_001_C_UAID_C87F54A96C11935202_1923175373": {
+    "Kind": "Envir",
+    "Id": "FurnitureBox_A_Area01_001",
+    "AreaId": "001",
+    "Index": 52,
+    "DropID": "drop_yahaha_a01_FurnitureBox_A_Area01_001",
+    "NeedUnlock": false
+   },
+   "FurnitureBox_A_Area03_001_C_UAID_C87F54A96C11135502_1234355050": {
+    "Kind": "Envir",
+    "Id": "FurnitureBox_A_Area03_003",
+    "AreaId": "003",
+    "Index": 129,
+    "DropID": "drop_yahaha_a01_FurnitureBox_E_Area01_001",
+    "NeedUnlock": false
+   },
+   "FurnitureBox_A_Area03_001_C_UAID_C87F54A96C11125502_2031386873": {
+    "Kind": "Envir",
+    "Id": "FurnitureBox_A_Area03_002",
+    "AreaId": "003",
+    "Index": 128,
+    "DropID": "drop_yahaha_a01_FurnitureBox_G_Area01_001",
+    "NeedUnlock": false
+   },
+   "PropBox_Geft_A_Area01_001_C_UAID_C87F54A96C11455202_1829071720": {
+    "Kind": "Envir",
+    "Id": "PropBox_Geft_H_Area01_001",
+    "AreaId": "001",
+    "Index": 49,
+    "DropID": "drop_yahaha_a01_PropBox_Geft_H_Area01_001",
+    "NeedUnlock": false
+   },
+   "PropBox_Geft_A_Area01_001_C_UAID_C87F54A96C11455202_1655234718": {
+    "Kind": "Envir",
+    "Id": "PropBox_Geft_F_Area01_001",
+    "AreaId": "001",
+    "Index": 47,
+    "DropID": "drop_yahaha_a01_PropBox_Geft_F_Area01_001",
+    "NeedUnlock": false
    }
   }
  }

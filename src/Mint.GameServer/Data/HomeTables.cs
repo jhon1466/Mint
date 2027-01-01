@@ -3,7 +3,15 @@ using System.Text.Json;
 
 namespace Mint.GameServer.Data;
 
-public sealed record HouseInfo(string Id, string Currency, long Price, string Plan, string Right, string Teleport, bool CanBuy);
+/// <param name="Guests">How many characters can move in.</param>
+/// <param name="Arrive">Points where a character appears when it is invited.</param>
+/// <param name="Stay">Points where it is found afterwards.</param>
+public sealed record HouseInfo(string Id, string Currency, long Price, string Plan, string Right, string Teleport, bool CanBuy, int Guests, IReadOnlyList<string> Arrive, IReadOnlyList<string> Stay);
+/// <summary>A character that can move into a house.</summary>
+/// <param name="Affinity">Id of its affinity, and the level it needs.</param>
+/// <param name="Gender">ECharGenderType: everybody in a house has the same one.</param>
+/// <param name="Body">Blueprint of the character in its home clothes.</param>
+public sealed record GuestInfo(string Id, string Affinity, int Level, int Gender, string Body);
 public sealed record RoomPlan(string Id, string Room, string Currency, long Price, IReadOnlyList<string> Gifts);
 /// <param name="Type">Number of its EItemType, as the record of placed furniture keeps it.</param>
 /// <param name="Figure">Goes on a shelf, not on the floor.</param>
@@ -39,6 +47,9 @@ public sealed class HomeTables
         "GUN_SKIN").Split(' ');
 
     public Dictionary<string, HouseInfo> Houses { get; } = new(Ids);
+    public Dictionary<string, GuestInfo> Guests { get; } = new(Ids);
+    /// <summary>Places of the guests inside the houses (RoomNpc_xxx).</summary>
+    public Dictionary<string, Place> Points { get; } = new(Ids);
     public Dictionary<string, RoomPlan> Plans { get; } = new(Ids);
     public Dictionary<string, FurnitureInfo> Furniture { get; } = new(Ids);
     public Dictionary<string, (int Comfort, int Collect)> Attributes { get; } = new(Ids);
@@ -79,7 +90,17 @@ public sealed class HomeTables
     {
         var t = new HomeTables();
         ProgressionTables.Rows(directory, "RealEstate/DT_RealEstate", (id, v) => t.Houses[id] = new(id, Text(v, "CostCapital"), (long)Number(v, "CostAmount"),
-            Text(v, "DecorationId"), Text(v, "UnLockID"), Text(v, "TeleportID"), Flag(v, "CanBuy")));
+            Text(v, "DecorationId"), Text(v, "UnLockID"), Text(v, "TeleportID"), Flag(v, "CanBuy"), (int)Number(v, "InviteCount"),
+            Names(v, "TransformPoints"), Names(v, "InviteTransformPoints")));
+        ProgressionTables.Rows(directory, "Abyss/DT_SpawnMonsterTransform", (id, v) => { if (id.StartsWith("RoomNpc", StringComparison.OrdinalIgnoreCase)) t.Points[id] = At(Child(v, "Transform")); });
+        ProgressionTables.Rows(directory, "Character/DT_Character", (id, v) =>
+        {
+            var e = Child(v, "ElementData");
+            string home = Text(e, "DefaultFashionID");
+            var body = Items(e, "FashionList").Where(f => Text(f, "FashionID") == home).Select(f => Text(Child(f, "CharacterClass"), "AssetPathName")).FirstOrDefault() ?? "";
+            if (!Flag(v, "bIsInvite") || body.Length == 0) return;
+            t.Guests[id] = new(id, Text(e, "LikeabilityID"), (int)Number(e, "UnlockLevel"), Kind(Text(e, "CharGenderType")) switch { "male" => 1, "female" => 2, _ => 0 }, body);
+        });
         ProgressionTables.Rows(directory, "Room/DT_RoomDiyData", (id, v) => t.Plans[id] = new(id, Text(v, "RoomId"), Text(v, "CostCapital"), (long)Number(v, "BuyPrice"), Names(v, "AwardItemIds")));
         ProgressionTables.Rows(directory, "RealEstate/DT_FurnitureAttributeDataTable", (id, v) => t.Attributes[id] = ((int)Number(v, "Comfort"), (int)Number(v, "Collect")));
         ProgressionTables.Rows(directory, "RealEstate/DT_FurnitureCollectDataTable", (_, v) => t.Collection[(int)Number(v, "Level")] = ((int)Number(v, "Value"), Text(v, "DropGroupID")));

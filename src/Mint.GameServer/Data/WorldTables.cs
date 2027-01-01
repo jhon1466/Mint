@@ -1,3 +1,4 @@
+using Mint.GameServer.Systems;
 using System.Text.Json;
 
 namespace Mint.GameServer.Data;
@@ -144,6 +145,7 @@ public sealed class WorldTables
     }
     const string QuestSystemMap = "XL_map_bigworld_test";
     public List<QuestLayer> Layers { get; } = [];
+    public List<SceneLayer> Scenes { get; } = [];
     /// <summary>Quests that another one leads to.</summary>
     public HashSet<string> Reachable { get; } = new(Ids);
     public ILookup<string, QuestLayer> LayersByBegin { get; private set; } = Array.Empty<QuestLayer>().ToLookup(l => l.Begin);
@@ -207,6 +209,8 @@ public sealed class WorldTables
             if (!v.TryGetProperty("ObjectiveInfo", out var o)) return;
             string target = Text(o, "NotifyItemType").Split("::")[^1];
             if (Items(o, "ItemIDArray").Select(i => i.GetString() ?? "").FirstOrDefault() is { } item) target = item;
+            if (Text(o, "StaminaName") is { Length: > 0 } energy) target = energy;
+            if (Items(o, "GameplayTags").Select(i => Text(i, "TagName")).FirstOrDefault(n => n.Length > 0) is { } tag) target = tag;
             int activation = v.TryGetProperty("QuestAwardData", out var award)
                 ? Items(award, "SimpleAwards").Where(a => Text(a, "ItemID") == "Activation").Sum(a => Number(a, "Amount")) : 0;
             t.DailyTasks.Add(new DailyTask(id, Text(o, "ObjectiveType").Split("::")[^1], target, Math.Max(1, Number(o, "Amount")), activation));
@@ -331,6 +335,14 @@ public sealed class WorldTables
                 foreach (var (map, layers) in names)
                     if (layers.TryGetValue(Text(asset, "AssetPathName").Split('.')[^1], out string? layer))
                         t.Layers.Add(new QuestLayer(layer, Text(v, "BeginQuest"), Text(v, "EndQuest"), Bool(v, "bOnlyLoad"), map));
+        });
+        Rows(Path.Combine(directory, "ActivityLocalDataLayerDataTable.json"), (id, v) =>
+        {
+            SceneCondition? Condition(string name) => !v.TryGetProperty(name, out var c) || c.ValueKind != JsonValueKind.Object ? null
+                : Named(Text(c, "YaHahaID")) ? new(Text(c, "YaHahaID"), false, Bool(c, "bNeedComplete"))
+                : Named(Text(c, "VisionID")) ? new(Text(c, "VisionID"), true, Bool(c, "bNeedComplete")) : null;
+            t.Scenes.Add(new SceneLayer(id, [.. Items(v, "DataLayerAssets").Select(a => Text(a, "AssetPathName").Split('.')[^1])
+                .SelectMany(a => names.Where(m => m.Value.ContainsKey(a)).Select(m => (m.Key, m.Value[a])))], Condition("ActiveCondition"), Condition("UnLoadCondition"), Bool(v, "bOnlyLoadNotActive")));
         });
         foreach (var quest in t.Quests.Values) t.Reachable.UnionWith(quest.Next);
         t.LayersByBegin = t.Layers.ToLookup(l => l.Begin, Ids);

@@ -105,6 +105,10 @@ internal sealed class WorldSession
     public (ulong Pawn, IReadOnlyList<string> Effects, bool Armed) ParkLent { get; set; } = (0, [], false);
     public byte[]? ParkToken { get; set; }
     public SemaphoreSlim ParkGate { get; } = new(1, 1);
+    /// <summary>Characters that live in the house where the player is: house, character and channel.</summary>
+    public Dictionary<string, (string Room, int Index, int Channel)> Guests { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public string GuestRoom { get; set; } = "";
+    public SemaphoreSlim GuestGate { get; } = new(1, 1);
     /// <summary>Vehicle that the player drives.</summary>
     public string? Vehicle { get; set; }
     /// <summary>Round of the store run by hand.</summary>

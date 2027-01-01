@@ -615,6 +615,7 @@ public sealed partial class WorldServer
         if (_replicationOptions.AccountChanged is { } changed) await changed(uid, CancellationToken.None);
         if (outcome.ChangedCharacter is not null) await RefreshPartyStatsAsync(session, CancellationToken.None);
         await WelcomeCharactersAsync(session, outcome.Player);
+        await ReceiveGuestsAsync(session, outcome.Player);
         await FollowStoryAsync(session);
         await SendOutgoingAsync(session, after, CancellationToken.None);
         if (session.AbyssTeamChange is { } rest)
@@ -1102,12 +1103,41 @@ public sealed partial class WorldServer
         await SendReliableAsync(session.Endpoint, session.Control, o.Sequence, packet, ct);
     }
 
+    /// <summary>Clocks of the player: how long is left for the daily tasks and the rest (F-356).</summary>
+    async Task SendClocksAsync(WorldSession session, CancellationToken ct)
+    {
+        var now = DateTime.UtcNow + ServerTime.Offset(DateTime.UtcNow);
+        var o = session.Control.ReserveActorPacket();
+        await SendReliableAsync(session.Endpoint, session.Control, o.Sequence, ActorPropertyPacket.CreateSubobject(session.Control.BasisPacket, o.Sequence, o.ClientAck, o.ClientHistory,
+            PlayerStateChannel, session.NextReliableSequence(PlayerStateChannel), ClockSystem.Component, CharacterSystem.PlayerStateGuid, ClockSystem.Name,
+            [(ClockSystem.Handle, w => ClockSystem.Write(w, now))], JitterClock(), o.FrameTime), ct);
+    }
+
+    /// <summary>Gives the next moments each time that one of the clocks ends, while the player is in this map.</summary>
+    async Task KeepClocksAsync(WorldSession session, CancellationToken ct)
+    {
+        try
+        {
+            while (true)
+            {
+                var now = DateTime.UtcNow + ServerTime.Offset(DateTime.UtcNow);
+                await Task.Delay(ClockSystem.At(now).Min(c => c.Next) - now + TimeSpan.FromSeconds(1), ct);
+                if (IsGone(session)) return;
+                await SendClocksAsync(session, ct);
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) when (ex is not OutOfMemoryException) { log($"[{session.Endpoint}] clocks: {ex.Message}"); }
+    }
+
     /// <summary>What follows entering: quests that the account can start now. Those in progress were told before (F-217).</summary>
     async Task SendQuestsAsync(WorldSession session, CancellationToken ct)
     {
         if (_replicationOptions is not { GameData: { } data, Database: { } database, PlayerUid: { } uid } ||
             _replicationOptions.GetPlayerProfile() is not { } entering) return;
         await SendOutgoingAsync(session, [NoticeSystem.Beside()], ct);
+        await SendClocksAsync(session, ct);
+        _ = KeepClocksAsync(session, ct);
         await SendOutgoingAsync(session, ProfileSystem.Login(data, entering), ct);
         await SendOutgoingAsync(session, CosmeticSystem.Login(data, entering), ct);
         await SendOutgoingAsync(session, GachaSystem.Login(data, entering), ct);
@@ -1146,6 +1176,7 @@ public sealed partial class WorldServer
             messages.AddRange(step.Messages);
             return step.Player!;
         });
+        if (_replicationOptions.GetPlayerProfile() is { } placed) messages.AddRange(SceneSystem.Login(data, placed, DateTimeOffset.UtcNow));
         if (_replicationOptions.GetPlayerProfile() is { TutorialSkipped: false } story)
         {
             messages.InsertRange(0, QuestSystem.Layers(data, story));

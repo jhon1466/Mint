@@ -108,7 +108,7 @@ internal static class WorldFlagSystem
 
     /// <summary>Resets of DT_RandomItemType: Monday or every day, at its hour.</summary>
     static long NextPeriod(bool daily, int hour, DateTimeOffset at) =>
-        ShopSystem.PeriodStart(daily ? "Daily" : "Weekly", at.AddHours(-hour)) + (daily ? 1 : 7) * 86400 + hour * 3600;
+        ShopSystem.PeriodStart(daily ? "Daily" : "Weekly", at, hour) + (daily ? 1 : 7) * 86400;
 
     static long Renewal(RandomType type, DateTimeOffset at) => NextPeriod(type.Daily, type.Hour, at);
 

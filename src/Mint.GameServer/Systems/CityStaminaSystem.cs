@@ -75,6 +75,9 @@ internal static class CityStaminaSystem
     /// Spends up to <paramref name="points"/> and gives what the table pays for them. An activity with less left spends what there is.
     /// </summary>
     public const string Used = "Stamina:";
+    /// <summary>Points of one energy spent so far. The tables write its name with and without capitals.</summary>
+    public static long Spent(PlayerProfile player, string name) =>
+        (TycoonSystem.Of(player).Counts ?? new Dictionary<string, long>()).Where(c => c.Key.Equals(Used + name, StringComparison.OrdinalIgnoreCase)).Sum(c => c.Value);
     public static (PlayerProfile Player, int Spent, List<RewardSystem.Reward> Rewards) Consume(GameDataManager data, PlayerProfile player, string name, int points, DateTimeOffset now, List<Outgoing> messages)
     {
         var rule = data.City.Stamina[name];

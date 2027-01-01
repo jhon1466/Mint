@@ -11,7 +11,7 @@ namespace Mint.GameServer.Systems;
 /// </summary>
 internal static class CombatSystem
 {
-    public const int HitFn = 101, CheckRefreshSpawnFn = 195, UpdateQuestSpawnFn = 228, ValidateSpawnFn = 896;
+    public const int HitFn = 101, CheckRefreshSpawnFn = 195, UpdateRefreshFn = 227, UpdateQuestSpawnFn = 228, ValidateSpawnFn = 896;
     public const int ClientDoSpawnFn = 130, HitResultFn = 150, ClientExecuteSpawnFn = 292;
     public const int SummonFn = 224, ConfigureSummonFn = 197, DismissSummonFn = 199, SummonDoneFn = 156;
     const float SpawnFadeSeconds = 1.2f;
@@ -291,13 +291,14 @@ internal static class CombatSystem
     internal static (Outgoing? Reply, string? Spawned)? Spawn(int channel, int function, BitReader r, int bits)
     {
         bool validate = channel == 4 && function == ValidateSpawnFn;
-        if (!validate && !(channel == 3 && function is UpdateQuestSpawnFn or CheckRefreshSpawnFn)) return null;
+        if (!validate && !(channel == 3 && function is UpdateQuestSpawnFn or CheckRefreshSpawnFn or UpdateRefreshFn)) return null;
         if (bits < 129 || !r.ReadBit()) return (null, null);
         byte[] id = r.ReadBytes(16);
         string guid = Convert.ToHexString(id);
         if (validate) return (new StateRpc(ClientExecuteSpawnFn, w => { w.Raw.WriteBit(true); w.Raw.WriteBytes(id); }), guid);
-        bool refresh = function == CheckRefreshSpawnFn;
-        if (!refresh)
+        // 227: its conditions are already met and it waits for the order. 20 of 21 official answers, without the two marks (F-360).
+        bool ready = function == UpdateRefreshFn, refresh = function == CheckRefreshSpawnFn;
+        if (!refresh && !ready)
         {
             if (bits < 131) return (null, null);
             r.ReadBit();                          // bIsRefresh
@@ -308,7 +309,7 @@ internal static class CombatSystem
             w.Raw.WriteBit(true);
             w.Raw.WriteBytes(id);
             w.Raw.WriteBit(refresh); // bRefresh
-            w.Raw.WriteBit(true);    // bCheckRefreshCondition
+            w.Raw.WriteBit(!ready);  // bCheckRefreshCondition
             w.Raw.WriteBit(true);
             w.Raw.WriteUInt32(BitConverter.SingleToUInt32Bits(SpawnFadeSeconds));
         }), guid);

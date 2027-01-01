@@ -23,6 +23,23 @@ internal static class ServerDrops
         // Chameleons carry the icon of their item on the body. Amount as in the boxes above.
         ["drop_yahaha_a01_EquipmentUpMaterial_001"] = new("EquipmentUpMaterial_lv2", 1),
         ["drop_yahaha_a01_WeaponUpMaterial_001"] = new("WeaponUpMaterial_lv2", 1),
+        // Boxes of figures and of wooden furniture (E-126): each one shows the name of its item, the same one of the item table.
+        ["drop_yahaha_a01_PropBox_Geft_A_Area01_001"] = new("Furniture_Gacha_Blue_003", 1),
+        ["drop_yahaha_a01_PropBox_Geft_B_Area01_001"] = new("Furniture_Gacha_Blue_004", 1),
+        ["drop_yahaha_a01_PropBox_Geft_C_Area01_001"] = new("Furniture_Gacha_Blue_005", 1),
+        ["drop_yahaha_a01_PropBox_Geft_D_Area01_001"] = new("Furniture_Gacha_Red_003", 1),
+        ["drop_yahaha_a01_PropBox_Geft_E_Area01_001"] = new("Furniture_Gacha_Red_004", 1),
+        ["drop_yahaha_a01_PropBox_Geft_F_Area01_001"] = new("Furniture_Gacha_Red_005", 1),
+        ["drop_yahaha_a01_PropBox_Geft_G_Area01_001"] = new("Furniture_Gacha_Pink_003", 1),
+        ["drop_yahaha_a01_PropBox_Geft_H_Area01_001"] = new("Furniture_Gacha_Pink_004", 1),
+        ["drop_yahaha_a01_PropBox_Geft_I_Area01_001"] = new("Furniture_Gacha_Pink_005", 1),
+        ["drop_yahaha_a01_FurnitureBox_A_Area01_001"] = new("Furniture_shelf_001", 1),
+        ["drop_yahaha_a01_FurnitureBox_B_Area01_001"] = new("Furniture_shelf_002", 1),
+        ["drop_yahaha_a01_FurnitureBox_C_Area01_001"] = new("Furniture_shelf_003", 1),
+        ["drop_yahaha_a01_FurnitureBox_D_Area01_001"] = new("Furniture_shelf_004", 1),
+        ["drop_yahaha_a01_FurnitureBox_E_Area01_001"] = new("Furniture_teapoy_006", 1),
+        ["drop_yahaha_a01_FurnitureBox_F_Area01_001"] = new("Furniture_teapoy_007", 1),
+        ["drop_yahaha_a01_FurnitureBox_G_Area01_001"] = new("Furniture_teapoy_009", 1),
         // Big safes: amounts published by players, whose weekly safes match the 1250 Fons of the game tables.
         ["drop_surprise_bank"] = new("Fons", 200_000),
         ["drop_surprise_midas"] = new("Fons", 100_000),

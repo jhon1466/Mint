@@ -488,11 +488,14 @@ public sealed partial class WorldServer
             Expect(await Call(3, ExplorationSystem.InteractFn, At(chest.Actor)) > 8 && Has("gold") == 10000 && Has("Annulith") == 15 &&
                 Has("Equipment_BlueTicket") == 80 && Player().RoleExp == 10, "chest contents");
             Expect(await Call(3, ExplorationSystem.InteractFn, At(chest.Actor)) == 1 && Has("gold") == 10000, "same chest twice");
+            Expect(data.World.Collectibles.Keys.Count(k => k.StartsWith("PropBox_Geft", StringComparison.OrdinalIgnoreCase)) == 9 && data.World.Collectibles.Keys.Count(k => k.StartsWith("FurnitureBox", StringComparison.OrdinalIgnoreCase)) == 12, "boxes with furniture");
             // Every chest and raven of the map has a known reward (F-329). The first two are official openings.
             var closed = data.World.Collectibles.Values.Where(c => ServerDrops.Resolve(data, c.DropId, 60, 8, new Random(1)) is not { Count: > 0 }).Select(c => c.DropId).Distinct().ToList();
             Expect(closed.Count == 0, $"chests without a reward: {string.Join(", ", closed)}");
             foreach (var (drop, item, amount) in new[] { ("drop_yahaha_a01_HunterBox_Lv3_001", "CharacterUpMaterial_lv3", 1), ("drop_yahaha_a01_CharacterUpBox_c_Lv1_001", "SkillUpMaterial_04_lv1", 1),
-                ("drop_yahaha_a01_WeaponUpMaterial_001", "WeaponUpMaterial_lv2", 1), ("drop_surprise_bank", "Fons", 200_000) })
+                ("drop_yahaha_a01_WeaponUpMaterial_001", "WeaponUpMaterial_lv2", 1), ("drop_surprise_bank", "Fons", 200_000),
+                // Boxes of the street that hold furniture (E-126).
+                ("drop_yahaha_a01_PropBox_Geft_A_Area01_001", "Furniture_Gacha_Blue_003", 1), ("drop_yahaha_a01_PropBox_Geft_I_Area01_001", "Furniture_Gacha_Pink_005", 1) })
             {
                 var box = Find(c => c.DropId == drop && !c.NeedUnlock);
                 long had = Has(item);
@@ -512,6 +515,37 @@ public sealed partial class WorldServer
                 PlayerRecords.LiveRows("YahahaNeedResetRecord", Player(), data).Count == 1, "coupon records");
             Expect(await Call(3, ExplorationSystem.InteractFn, At("BP_Coupon_006_C_UAID_08BFB842AA24217102_2095173730")) > 2 && Has("Coupon_006") == 1, "placed coupon");
             Expect(await Call(3, WorldFlagSystem.SetFlagFn, w => w.Name("Nowhere").Bool(true)) == 0, "unknown flag");
+            // Parts of the map that follow a switch (E-128). The first one is an official message, bit by bit.
+            List<string> Scene(PlayerProfile p, string flag, bool on, out PlayerProfile next)
+            {
+                var step = AccountSystem.AfterChange(data, p, WorldFlagSystem.Set(data, p, flag, on, DateTimeOffset.UtcNow, new Random(1)), new Random(1));
+                next = step.Player ?? p;
+                return [.. step.Messages.OfType<StateRpc>().Where(m => m.Function == 271).Select(m => { var b = new BitWriter(); m.Args(new RpcWriter(b)); return Convert.ToHexString(b.ToRawBytes()).ToLowerInvariant(); })];
+            }
+            string Zone(string asset, int action) { var b = new BitWriter(); QuestSystem.Layer(data.World.LayerNames[asset], action).Args(new RpcWriter(b)); return Convert.ToHexString(b.ToRawBytes()).ToLowerInvariant(); }
+            var calm = Player() with { WorldFlags = [] };
+            Expect(Scene(calm, "Vision_Boxing_01", true, out var ring) is ["03001e5e0000005600000088c2e8c298c2f2cae4be82848a708482846668686a8c7088626a646482888c62706470706e626a68608a00000000004e00000000"], "official: the ring of the boxer");
+            Expect(Scene(ring, "Vision_Boxing_01", false, out _).SequenceEqual([Zone("W_Unload_WorldAnomaly_Boxing_01", 40)]), "the ring goes away");
+            Expect(Scene(calm, "OceanChaseBoss_BattleManager_Load", true, out var whale).SequenceEqual([Zone("W_Unload_Boss_019_BattleManager", 39)]) &&
+                Scene(whale, "OceanChaseBoss_BattleField_OnlyLoad", true, out whale).SequenceEqual([Zone("Wonder_OceanChaseBoss", 41)]) &&
+                Scene(whale, "OceanChaseBoss_BattleField_Load", true, out whale).SequenceEqual([Zone("Wonder_OceanChaseBoss", 39)]), "the whale and its sea");
+            Expect(SceneSystem.Login(data, whale, DateTimeOffset.UtcNow).Count() == SceneSystem.Login(data, calm, DateTimeOffset.UtcNow).Count() + 2, "zones after coming back");
+            Expect(Scene(whale, "OceanChaseBoss_BattleManager_Unload", true, out whale).SequenceEqual([Zone("W_Unload_Boss_019_BattleManager", 40)]), "the whale goes away");
+            Expect(data.World.Scenes.Count == 65 && data.World.Scenes.Where(r => r.Layers.Count == 0).Select(r => r.Id).ToList() is var lost && lost.Count == 0, $"zones without a layer: {string.Join(", ", data.World.Scenes.Where(r => r.Layers.Count == 0).Select(r => r.Id))}");
+            // An enemy whose condition is met asks before coming out (E-129): three official questions with their answers, and the whale.
+            foreach (var (ask, told) in new[]
+            {
+                ("9faf973fd16288850e0b4074de7ce3c401", "9faf973fd16288850e0b4074de7ce3c4a99999f903"),
+                ("c3ad6b4404af4d8c62f57aaebd946bb301", "c3ad6b4404af4d8c62f57aaebd946bb3a99999f903"),
+                ("9b19b6e0bcc4d1864efd6159057bdb8b00", "9b19b6e0bcc4d1864efd6159057bdb8ba89999f903"),
+                ("e1e6a29517acf788780da013477bb0df00", "e1e6a29517acf788780da013477bb0dfa89999f903"),
+            })
+            {
+                var b = new BitWriter();
+                if (CombatSystem.Spawn(3, 227, new BitReader(Convert.FromHexString(ask)), 129) is { Reply: ControllerRpc { Function: 130 } order }) order.Args(new RpcWriter(b));
+                Expect(b.Position == 164 && Convert.ToHexString(b.ToRawBytes()).Equals(told, StringComparison.OrdinalIgnoreCase), $"enemy {ask[..8]} that asks to come out");
+                Expect(await Call(3, 227, w => w.Raw.WriteBitsFrom(Convert.FromHexString(ask), 129)) == 1, $"enemy {ask[..8]}: one answer in the world");
+            }
             var week = DateTimeOffset.UtcNow.AddDays(8);
             options.Database.Update("check", p => WorldFlagSystem.Set(data, p, "yahaha_Coupon_007", true, week, new Random(1)).Player ?? p);
             Expect(Has("Coupon_007") == 2, "coupon after its cooldown");
@@ -784,7 +818,7 @@ public sealed partial class WorldServer
             int limited = OpActivitySystem.Login(data, Player(), DateTimeOffset.UtcNow).OfType<StateRpc>().Sum(m =>
                 ActorRpcPacket.Parts(ActorRpcPacket.Block(m.Function, CharacterSystem.PlayerStateFunctionCount, w => m.Args(new RpcWriter(w)))));
             int lastDrain = await Drain();
-            Expect(limited > 2 && lastDrain == 17 + limited + CosmeticSystem.Login(data, Player()).Count && // tycoon ranking (F-341); what the account has unlocked (F-321); the notice beside the UID (F-268); the seasons of the abyss (F-254); tycoon balance (F-238); limited events in parts (F-233); events: saved claims, hunter's path and the two of the combat pass (F-231); the quests in progress go before (F-217): two profile lists, affinity, dice boards, garage, quick bar, achievement component, activity and its record
+            Expect(limited > 2 && lastDrain == 18 + limited + CosmeticSystem.Login(data, Player()).Count + SceneSystem.Login(data, Player(), DateTimeOffset.UtcNow).Count() && // zones of the map (F-357); clocks (F-356); tycoon ranking (F-341); what the account has unlocked (F-321); the notice beside the UID (F-268); the seasons of the abyss (F-254); tycoon balance (F-238); limited events in parts (F-233); events: saved claims, hunter's path and the two of the combat pass (F-231); the quests in progress go before (F-217): two profile lists, affinity, dice boards, garage, quick bar, achievement component, activity and its record
                  Player().Quests!.Count == started, $"nothing to start at the second login ({lastDrain}, {limited} of limited events)");
             Expect(await Call(4, QuestSystem.AcceptFn, w => w.Name("q110102")) == 0, "quest without its previous one");
             Expect(await Call(4, QuestSystem.SetTrackFn, w => w.Name("B110001").Bool(false)) == 1 && Player().TrackedQuest == "B110001", "tracking");

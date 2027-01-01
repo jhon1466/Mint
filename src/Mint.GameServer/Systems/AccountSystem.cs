@@ -44,8 +44,17 @@ internal static class AccountSystem
         };
     }
 
-    public static Outcome AfterChange(GameDataManager data, PlayerProfile before, Outcome outcome, Random random) =>
-        ProgressionSystem.Complete(before, Follow(data, before, outcome, random));
+    public static Outcome AfterChange(GameDataManager data, PlayerProfile before, Outcome outcome, Random random)
+    {
+        outcome = Follow(data, before, outcome, random);
+        if (outcome.Player is { } after)
+        {
+            var messages = outcome.Messages.ToList();
+            SceneSystem.Follow(data, before, after, messages, DateTimeOffset.UtcNow);
+            if (messages.Count > outcome.Messages.Count) outcome = outcome with { Messages = messages };
+        }
+        return ProgressionSystem.Complete(before, outcome);
+    }
 
     static Outcome Follow(GameDataManager data, PlayerProfile before, Outcome outcome, Random random)
     {

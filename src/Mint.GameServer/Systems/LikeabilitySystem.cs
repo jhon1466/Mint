@@ -67,6 +67,9 @@ internal static class LikeabilitySystem
     internal static Outcome Give(GameDataManager data, PlayerProfile player, string roleId, string itemId, DateTimeOffset now) =>
         Give(data, player, roleId, [(itemId, 1)], now);
 
+    /// <summary>Gifts given so far to everybody, those without a limit too.</summary>
+    public static long Given(PlayerProfile player) =>
+        (TycoonSystem.Of(player).Counts ?? new Dictionary<string, long>()).Where(c => c.Key.StartsWith(GiftsGiven, StringComparison.Ordinal)).Sum(c => c.Value);
     const int MaxGifts = 100_000;
     /// <summary>
     /// Several gifts at once (ServerLikeabilityBatchSendGift, sent by 0x999E570): character, gifts and how many of each.

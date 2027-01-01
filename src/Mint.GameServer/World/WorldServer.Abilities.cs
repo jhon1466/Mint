@@ -152,7 +152,12 @@ public sealed partial class WorldServer
         if (keys.Length > 0) { var confirm = state.Confirm(keys); fields.Add(w => AbilitySystem.WriteKeysField(w, confirm)); }
         if (fields.Count == 0) return;
         await SendAbilityFieldsAsync(session, component, state, w => { foreach (var field in fields) field(w); }, exports);
-        if (ultimate) await SpendEnergyAsync(session, state.CharacterId);
+        if (ultimate)
+        {
+            await SpendEnergyAsync(session, state.CharacterId);
+            if (_replicationOptions.GameData is { } tasks)
+                await ApplyAsync(session, "ability", p => DailySystem.Used(tasks, p, "Ability.UltraSkill", DateTimeOffset.UtcNow) is var used && ReferenceEquals(used, p) ? null : new Outcome(used, "daily task: ultimate", []));
+        }
         foreach (var running in cooldowns) _ = EndCooldownAsync(session, component, state, running.Input, running.Id, running.Seconds);
     }
 
