@@ -194,8 +194,29 @@ internal static class StoryCheck
             Expect(stop == "q110088", $"back in the city, at q110088 (stopped at {stop})");
             var handedIn = options.GetSubmittedQuests();
             log($"  finished quests told on login: {handedIn.Count} of {player.CompletedQuests!.Count}");
-            Expect(handedIn.Contains(player.CompletedQuests![^1]) && handedIn.Contains(player.CompletedQuests![^20]) &&
-                handedIn.Sum(q => 64 + 8 * (q.Length + 1)) <= WorldReplicationOptions.MaxSubmittedQuestBits, "latest finished quests, within one bunch");
+            // The game asks by name for quests done long ago, like q110042 for the button of the towers: none can be missing (F-353).
+            Expect(handedIn.ToHashSet(StringComparer.OrdinalIgnoreCase).IsSupersetOf(player.CompletedQuests!) && handedIn.Contains("q110042"), "every finished quest told on login");
+            options.Database.Update("story", p => p with { CompletedQuests = [.. player.CompletedQuests!, .. data.World.Quests.Keys.Except(player.CompletedQuests!, StringComparer.OrdinalIgnoreCase)] });
+            // Same rule as the client: the name is in the list, or its line of chapters got that far.
+            bool Known(string id, IReadOnlyList<string> names, IReadOnlyList<(int Index, float Progress)> lines) => names.Contains(id, StringComparer.OrdinalIgnoreCase) ||
+                data.World.Quests[id] is { Order: > 0 } q && data.World.Chapters.FirstOrDefault(c => c.Id.Equals(q.Mission, StringComparison.OrdinalIgnoreCase)) is { } chapter &&
+                lines.Any(l => data.World.Chapters.First(c => c.Index == l.Index).Line.Equals(chapter.Line, StringComparison.OrdinalIgnoreCase) && l.Progress >= QuestSnapshot.Place(chapter, q));
+            var (names, lines) = options.GetFinishedQuests();
+            log($"  with the whole journal done: {names.Count} names and {lines.Count} lines of chapters for {data.World.Quests.Count} quests");
+            Expect(names.Count <= WorldReplicationOptions.MaxSubmittedQuests && lines.Count > 0 && data.World.Quests.Keys.All(id => Known(id, names, lines)), "the whole journal is known as done");
+            // One step missing in the middle of the story: neither it nor anything else that is missing can count as done.
+            options.Database.Update("story", p => p with { CompletedQuests = [.. p.CompletedQuests!.Where(q => q is not ("q110042" or "q110328"))] });
+            (names, lines) = options.GetFinishedQuests();
+            Expect(!Known("q110042", names, lines) && !Known("q110328", names, lines) && Known("q110041", names, lines), "a missing quest is not taken as done");
+            // The list itself, as the official server sent it with two quests and with none: without its first bit the client drops it all (E-122).
+            foreach (var (told, bits, hex) in new[] { (new[] { "q100001_h", "q100002_h" }, 307, "050028000000C4C5C0C0C0C0C47CA1010000000050000000888B8181818191F942030000000000"), (Array.Empty<string>(), 1, "00") })
+            {
+                var listBits = new BitWriter(); QuestSnapshot.Submitted(told).Args(new RpcWriter(listBits));
+                Expect(listBits.Position == bits && Convert.ToHexString(listBits.ToRawBytes()) == hex, $"finished quests as in the official capture: {listBits.Position} bits {Convert.ToHexString(listBits.ToRawBytes())}");
+            }
+            var chapterBits = new BitWriter(); QuestSnapshot.ChapterMessage([(215, 20038f)]).Args(new RpcWriter(chapterBits));
+            Expect(Convert.ToHexString(chapterBits.ToRawBytes()) is var sent && sent.StartsWith("39000802180000007AF4D2BA038003000000AE0100000018398D18", StringComparison.Ordinal), $"chapters as in the official capture: {sent}");
+            options.Database.Update("story", p => p with { CompletedQuests = player.CompletedQuests });
             Expect(trials.SequenceEqual(["Trial00_Lacrimosa", "Trial00_Skia", "Trial00_Fadia", "own team", "Trial01_Boss06", "own team"]), "lent characters in order");
             Expect(player.Characters!.Select(c => c.CharacterId).SequenceEqual(["1051", "1019", "1033"]) && player.Formation!.SequenceEqual(["1051", "1019", "1033"]), "story characters in the team");
             db = new PlayerDatabase("0,0,0|0,0,0|1,1,1", "/Game/X.X_C", path, starter: RewardSystem.DefaultStarter);

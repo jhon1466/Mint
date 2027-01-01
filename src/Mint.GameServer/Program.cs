@@ -154,8 +154,8 @@ if (mode == "gacha-check") // gacha-check <official rolls json> [copy of a datab
     return GachaCheck.Run(GameDataManager.Load(), args[1], Log, args.ElementAtOrDefault(2), args.Skip(3).ToArray()) ? 0 : 1;
 if (mode == "likeability-check") // likeability-check <official messages json> [copy of a database] [uid...]: affinity and phone chats
     return LikeabilityCheck.Run(GameDataManager.Load(), args[1], Log, args.ElementAtOrDefault(2), args.Skip(3).ToArray()) ? 0 : 1;
-if (mode == "gm-check") // GM API over HTTP: token, changes, refusals and live messages
-    return await GmCheck.RunAsync(GameDataManager.Load(), Log) ? 0 : 1;
+if (mode == "gm-check") // gm-check: what GM Tools runs on the player's PC before an update. gm-check full: the whole GM API
+    return await (args.ElementAtOrDefault(1) == "full" ? GmCheck.RunAsync(GameDataManager.Load(), Log) : GmCheck.InstalledAsync(GameDataManager.Load(), Log)) ? 0 : 1;
 if (mode == "role-check") // role-check [gate capture json]
     return await RoleCheck.RunAsync(GameDataManager.Load(), SyntheticLogin(), "1000001", args.Length > 1 ? args[1] : null, Log) ? 0 : 1;
 if (mode == "activity-check") // activity-check [official messages json] [official event messages json]

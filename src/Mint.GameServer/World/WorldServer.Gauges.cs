@@ -23,7 +23,7 @@ public sealed partial class WorldServer
     Gauge.Self GaugeSelf(WorldSession session, string characterId, ulong pawn)
     {
         var progress = _replicationOptions.GetCharacterProgress(characterId);
-        return new(progress.Level, progress.Effects.Where(e => e.Unlocked).Sum(e => 1 << e.Id[^1] - '1'), pawn == session.ActivePawnGuid);
+        return new(progress.Level, progress.Effects.Where(e => e.Unlocked && e.Id != "None").Sum(e => 1 << e.Id[^1] - '1'), pawn == session.ActivePawnGuid);
     }
 
     void TellGauges(WorldSession session, Action<Gauge> what, ulong? pawn = null)

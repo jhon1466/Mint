@@ -338,17 +338,31 @@ pub fn install_zip(home: &Home, zip: &Path, version: &str, progress: &Progress) 
     home.save(&settings)
 }
 
+/// Longest wait for the check: on a slow disk, loading the tables for the first time takes a while.
+const CHECK_LIMIT: Duration = Duration::from_secs(600);
+
+/// What to tell when the new version is not accepted. The whole output stays in `log`.
+pub fn check_failure(finished: bool, output: &str, log: &Path) -> String {
+    let reason = if finished { "La versión nueva no pasó su prueba." } else { "La versión nueva tardó demasiado en probarse en este PC." };
+    let last = output.lines().map(str::trim).filter(|l| !l.is_empty()).next_back().unwrap_or("la prueba no escribió nada");
+    format!("{reason} Detalle: {last}. Registro: {}.", log.display())
+}
+
 /// Runs the server's own offline check with a throwaway account.
 fn test_server(home: &Home, folder: &Path) -> Result<(), String> {
     let scratch = home.path("server").join("check");
     let _ = fs::remove_dir_all(&scratch);
     fs::create_dir_all(&scratch).map_err(e)?;
-    let log = fs::File::create(scratch.join("check.log")).map_err(e)?;
+    let logs = home.path("logs");
+    fs::create_dir_all(&logs).map_err(e)?;
+    let log_path = logs.join("update-check.log"); // kept: without it nobody can tell why an update was refused
+    let log = fs::File::create(&log_path).map_err(e)?;
     let mut child = hidden(Command::new(folder.join("Mint.GameServer.exe")).arg("gm-check").current_dir(&scratch)
         .env("MINT_PLAYER_DB", scratch.join("players.db")).env("MINT_DIAGNOSTICS", &scratch).env_remove("MINT_GM_TOKEN")
         .stdin(Stdio::null()).stdout(log.try_clone().map_err(e)?).stderr(log)).spawn().map_err(|x| format!("El servidor nuevo no se puede abrir: {x}."))?;
     let mut passed = None;
-    for _ in 0..240 {
+    let started = std::time::Instant::now();
+    while started.elapsed() < CHECK_LIMIT {
         if let Some(status) = child.try_wait().map_err(e)? {
             passed = Some(status.success());
             break;
@@ -360,7 +374,9 @@ fn test_server(home: &Home, folder: &Path) -> Result<(), String> {
         let _ = child.wait();
     }
     let _ = fs::remove_dir_all(&scratch);
-    if passed == Some(true) { Ok(()) } else { Err("La versión nueva no pasó su prueba.".into()) }
+    if passed == Some(true) { return Ok(()); }
+    let output = fs::read(&log_path).map(|b| String::from_utf8_lossy(&b).into_owned()).unwrap_or_default();
+    Err(check_failure(passed.is_some(), &output, &log_path))
 }
 
 /// Replaces `exe` (the running one) if the release has a newer GM Tools. True = the caller restarts it.

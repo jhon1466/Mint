@@ -81,6 +81,10 @@ public sealed record QuestInfo(string Id, bool Enabled, bool AnyObjective, IRead
     public string Kind { get; init; } = "";
 }
 
+/// <param name="Line">Chapters with the same base share one progress; the others have their own.</param>
+/// <param name="Value">Place of the chapter in its line.</param>
+public sealed record QuestChapter(string Id, int Index, string Line, double Value);
+
 /// <summary>Phone chats of a quest: the one that offers it, the one it brings when accepted, and those it brings when finished.</summary>
 public sealed record QuestChats(string? Offer, string? OnAccept, IReadOnlyList<string> OnFinish);
 
@@ -123,6 +127,8 @@ public sealed class WorldTables
     public Dictionary<string, QuestInfo> Quests { get; } = new(Ids);
     /// <summary>Titles of the missions of the journal, from the client's own translation.</summary>
     public Dictionary<string, string> MissionNames { get; } = new(Ids);
+    /// <summary>Chapters of the quests (DT_QuestChapter), in the order of the table.</summary>
+    public List<QuestChapter> Chapters { get; } = [];
     public Dictionary<string, TrialTeam> Trials { get; } = new(Ids);
     public Dictionary<string, TransferPoint> Transfers { get; } = new(Ids);
     public Dictionary<string, LevelInfo> Levels { get; } = new(Ids);
@@ -301,6 +307,8 @@ public sealed class WorldTables
         });
         // Door of the haunted house, for an account that did not keep where it came from: its icon on the map (DT_MiniMapFixedIcons).
         t.Transfers.TryAdd(CloneTables.HouseDoor, new TransferPoint(QuestSystemMap, "92178.020000,150032.500000,3098.638000|0.000000,0.000000,0.000000|1.000000,1.000000,1.000000"));
+        Rows(Path.Combine(directory, "DT_QuestChapter.json"), (id, v) =>
+            t.Chapters.Add(new QuestChapter(id, (int)Real(v, "ChapterIndex"), Named(Text(v, "ChapterBaseID")) ? Text(v, "ChapterBaseID") : id, Math.Max(0, Real(v, "ChapterValue")))));
         string titlesFile = Path.Combine(directory, "Mint", "MissionNames.es.json");
         if (File.Exists(titlesFile))
             foreach (var (id, title) in JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(titlesFile))!) t.MissionNames[id] = title;

@@ -34,6 +34,50 @@ internal static class QuestSnapshot
         return Message(Pack(InProgress, Serialize(tracked, quests)));
     }
 
+    /// <summary>Finished quests (ClientReliableSubmittedQuest): a bit that says whether there is a list, and the names.</summary>
+    internal static StateRpc Submitted(IReadOnlyList<string> quests) => new(394, w =>
+    {
+        w.Raw.WriteBit(quests.Count > 0);
+        if (quests.Count == 0) return;
+        w.Raw.WriteUInt16((ushort)quests.Count);
+        foreach (string quest in quests) RpcWriter.RawName(w.Raw, quest);
+    });
+
+    internal const byte ChapterKind = 1;
+
+    /// <summary>
+    /// How far each line of chapters is done, for the finished quests that do not fit in the list (F-354). The client counts as
+    /// finished every quest of the line up to that place (HTGame.exe 0xA18B8D0), so it only goes as far as nothing is missing.
+    /// </summary>
+    internal static (List<(int Index, float Progress)> Lines, HashSet<string> Covered) Chapters(GameDataManager data, IReadOnlySet<string> done)
+    {
+        var lines = new List<(int, float)>();
+        var covered = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var chapters = data.World.Chapters.ToDictionary(c => c.Id, StringComparer.OrdinalIgnoreCase);
+        foreach (var line in data.World.Quests.Values.Where(q => q.Order > 0 && chapters.ContainsKey(q.Mission)).GroupBy(q => chapters[q.Mission].Line, StringComparer.OrdinalIgnoreCase))
+        {
+            float reached = 0;
+            foreach (var place in line.GroupBy(q => Place(chapters[q.Mission], q)).OrderBy(g => g.Key))
+            {
+                if (place.Any(q => q.Enabled && !done.Contains(q.Id))) break;
+                reached = place.Key;
+                covered.UnionWith(place.Select(q => q.Id));
+            }
+            if (reached > 0) lines.Add((data.World.Chapters.Last(c => c.Line.Equals(line.Key, StringComparison.OrdinalIgnoreCase)).Index, reached));
+        }
+        return (lines, covered);
+    }
+
+    internal static float Place(QuestChapter chapter, QuestInfo quest) => (float)(chapter.Value * 10000 + quest.Order);
+
+    internal static StateRpc ChapterMessage(IReadOnlyList<(int Index, float Progress)> lines)
+    {
+        var o = new VehicleSystem.Bytes();
+        o.Int(lines.Count);
+        foreach (var (index, progress) in lines) o.Int(index).Int(BitConverter.SingleToInt32Bits(progress));
+        return Message(Pack(ChapterKind, o.ToArray()));
+    }
+
     internal static StateRpc Message(byte[] packet) => new(Fn, w =>
     {
         w.Raw.WriteBit(true);

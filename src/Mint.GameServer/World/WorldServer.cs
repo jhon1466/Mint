@@ -395,19 +395,30 @@ public sealed partial class WorldServer(int port, Action<string> log, WorldRepli
             // Finished quests (394) and then those in progress: the snapshot (380), or the empty ClientReliableQuestInfo (393, six
             // default params) without any, as the official server does (F-217). They initialise UHTQuestComponent; without them the
             // client's QuestReady loading task never completes and the loading screen stays at 100 % (F-149).
-            var submittedQuests = _replicationOptions.GetSubmittedQuests();
-            var submittedOut = state.ReserveActorPacket();
-            var submittedPacket = ActorRpcPacket.Create(state.BasisPacket, submittedOut.Sequence,
-                submittedOut.ClientAck, submittedOut.ClientHistory, psActor.ChannelIndex,
-                psNextSeq, functionIndex: 394, functionCount: playerStateFunctionCount,
-                writeArgs: w =>
+            var (submittedQuests, chapterLines) = _replicationOptions.GetFinishedQuests();
+            var submitted = QuestSnapshot.Submitted(submittedQuests);
+            var submittedBlock = ActorRpcPacket.Block(submitted.Function, playerStateFunctionCount, w => submitted.Args(new RpcWriter(w)));
+            for (int part = 0; part < ActorRpcPacket.Parts(submittedBlock); part++)
+            {
+                var o = state.ReserveActorPacket();
+                await SendReliableAsync(endpoint, state, o.Sequence, ActorRpcPacket.CreatePart(state.BasisPacket, o.Sequence, o.ClientAck, o.ClientHistory,
+                    psActor.ChannelIndex, psNextSeq, submittedBlock, part, (int)(_uptime.ElapsedMilliseconds & 0x3FF), o.FrameTime), ct);
+                psNextSeq = (psNextSeq + 1) & 0x3FF;
+            }
+            log($"[{endpoint}] finished quests told: {submittedQuests.Count} in {ActorRpcPacket.Parts(submittedBlock)} parts");
+            if (chapterLines.Count > 0)
+            {
+                var chapters = QuestSnapshot.ChapterMessage(chapterLines);
+                var chapterBlock = ActorRpcPacket.Block(chapters.Function, playerStateFunctionCount, w => chapters.Args(new RpcWriter(w)));
+                for (int part = 0; part < ActorRpcPacket.Parts(chapterBlock); part++)
                 {
-                    w.WriteUInt16((ushort)submittedQuests.Count);
-                    foreach (string quest in submittedQuests) WriteFName(w, quest);
-                },
-                jitterClockMs: (int)(_uptime.ElapsedMilliseconds & 0x3FF), frameTime: submittedOut.FrameTime);
-            await SendReliableAsync(endpoint, state, submittedOut.Sequence, submittedPacket, ct);
-            psNextSeq = (psNextSeq + 1) & 0x3FF;
+                    var o = state.ReserveActorPacket();
+                    await SendReliableAsync(endpoint, state, o.Sequence, ActorRpcPacket.CreatePart(state.BasisPacket, o.Sequence, o.ClientAck, o.ClientHistory,
+                        psActor.ChannelIndex, psNextSeq, chapterBlock, part, (int)(_uptime.ElapsedMilliseconds & 0x3FF), o.FrameTime), ct);
+                    psNextSeq = (psNextSeq + 1) & 0x3FF;
+                }
+                log($"[{endpoint}] chapters told: {chapterLines.Count}");
+            }
 
             StateRpc? snapshot = _replicationOptions is { GameData: { } tasks } && _replicationOptions.GetPlayerProfile() is { Sandbox: false } doing
                 ? QuestSnapshot.Login(tasks, doing) : null;

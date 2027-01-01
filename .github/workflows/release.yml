@@ -39,8 +39,8 @@ jobs:
           MINT_PLAYER_DB: ${{ runner.temp }}/players.db
           MINT_DIAGNOSTICS: ${{ runner.temp }}/diagnostics
         run: |
-          foreach ($check in 'gm-check', 'party-check', 'smoke') {
-            ./server/Mint.GameServer.exe $check
+          foreach ($check in 'gm-check', 'gm-check full', 'party-check', 'smoke') {
+            ./server/Mint.GameServer.exe $check.Split(' ')
             if ($LASTEXITCODE -ne 0) { throw "$check falló" }
           }
 

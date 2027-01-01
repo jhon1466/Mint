@@ -115,7 +115,7 @@ public sealed partial class WorldServer
             options.Database.Update("check", p => RewardSystem.Apply(data, p, data.Progression.Characters[hero].AwakenCost.Select(c => new RewardSystem.Reward(c.ItemId, c.Amount)).ToList()));
             Expect(await Call(ProgressionSystem.CharacterAwakenFn, w => w.ItemId(1, 1).Name("Effect7")) == 0, "awakening with an unknown effect");
             void PayAwakening() => options.Database.Update("check", p => RewardSystem.Apply(data, p, data.Progression.Characters[hero].AwakenCost.Select(c => new RewardSystem.Reward(c.ItemId, c.Amount)).ToList()));
-            string Slots() => string.Join(",", InventorySystem.CharacterProgress.From(Hero(), 0, 0).Effects.Select(e => (e.Unlocked ? "+" : "-") + e.Id[6..]));
+            string Slots() => string.Join(",", InventorySystem.CharacterProgress.From(Hero(), 0, 0).Effects.Select(e => (e.Unlocked ? "+" : "-") + (e.Id == "None" ? "0" : e.Id[6..])));
             Action<RpcWriter> Change(int level, string effect) => w => w.ItemId(1, 1).Int32(level).Name(effect);
             Expect(await Call(ProgressionSystem.CharacterAwakenFn, w => w.ItemId(1, 1).Name("Effect5")) >= 4 && Hero().AwakenLevel == 1, "awakening with the fifth effect first");
             Expect(Slots() == "+5,-1,-2,-3,-4,-6", $"slots after choosing the fifth effect: {Slots()}");
@@ -133,6 +133,17 @@ public sealed partial class WorldServer
             Expect(reply.Messages is [StateRpc { Function: 239 } told, ItemNotice { Type: 31 } slots] && Args(told.Args) is var said && said.ItemId() == (1u, 1u) && said.Int32() == 2 && said.Name() == "Effect3" &&
                 slots.Parameters[0].Data.AsSpan().SequenceEqual(Wrapper.AwakenEffects([(true, "Effect6"), (true, "Effect3"), (false, "Effect1"), (false, "Effect2"), (false, "Effect4"), (false, "Effect5")]).Data), "answer to an effect change");
             Expect(reply.ChangedCharacter == hero, "the change does not reach the fight");
+            // E-121: an effect is removed, its level stays, and the slots after it are still open.
+            Action<RpcWriter> Without(int level) => w => w.ItemId(1, 1).Int32(level);
+            var gone = ProgressionSystem.Handle(data, Player(), ProgressionSystem.RemoveEffectFn, Args(Without(1)), (_, _) => hero, _ => 1, Random.Shared)!;
+            Expect(gone.Messages is [StateRpc { Function: 240 } bye, ItemNotice { Type: 31 } empty] && Args(bye.Args) is var left && left.ItemId() == (1u, 1u) && left.Int32() == 1 && left.Name() == "None" && gone.ChangedCharacter == hero &&
+                empty.Parameters[0].Data.AsSpan().SequenceEqual(Wrapper.AwakenEffects([(true, "None"), (true, "Effect2"), (false, "Effect1"), (false, "Effect3"), (false, "Effect4"), (false, "Effect5")]).Data), "answer to an effect removed");
+            Expect(await Call(ProgressionSystem.RemoveEffectFn, Without(1)) >= 2 && Hero().AwakenLevel == 2 && Slots() == "+0,+2,-1,-3,-4,-5", $"effect removed: {Slots()}");
+            Expect(await Call(ProgressionSystem.RemoveEffectFn, Without(1)) == 0 && await Call(ProgressionSystem.RemoveEffectFn, Without(3)) == 0 && await Call(ProgressionSystem.RemoveEffectFn, Without(0)) == 0, "nothing to remove");
+            Expect(server.GaugeSelf(session, hero, 6) is var plain && !plain.Has(6) && plain.Has(2), "an effect removed is still in the fight");
+            Expect(Open().FindPlayer("check")!.Characters!.Single(c => c.CharacterId == hero).AwakenEffects is [0, 2], "effect removed after reopening the database");
+            Expect(await Call(ProgressionSystem.RemoveEffectFn, Without(2)) >= 2 && Slots() == "+0,+0,-1,-2,-3,-4" && Open().FindPlayer("check")!.Characters!.Single(c => c.CharacterId == hero).AwakenEffects is [0, 0], $"every effect removed: {Slots()}");
+            Expect(await Call(ProgressionSystem.ChangeEffectFn, Change(2, "Effect2")) >= 2 && await Call(ProgressionSystem.ChangeEffectFn, Change(1, "Effect6")) >= 2 && Slots() == "+6,+2,-1,-3,-4,-5", $"effects back: {Slots()}");
             // GM Tools keep what the player chose, and a level raised there is told like in the game.
             var raised = ProgressionSystem.SetAwaken(data, Player(), hero, 4);
             Expect(raised.Player!.Characters!.Single(c => c.CharacterId == hero).EffectSlots().SequenceEqual([6, 2, 1, 3, 4, 5]) && raised.Messages[0] is CharacterAwakenNotice { Level: 4, Effect: "Effect3" }, "GM awakening forgets the chosen effects");

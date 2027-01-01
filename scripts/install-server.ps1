@@ -41,7 +41,7 @@ try {
     $old = $env:MINT_PLAYER_DB, $env:MINT_DIAGNOSTICS, $env:MINT_GM_TOKEN
     $env:MINT_PLAYER_DB = Join-Path $check 'players.db'; $env:MINT_DIAGNOSTICS = $check; $env:MINT_GM_TOKEN = $null
     try {
-        $test = Start-Process (Join-Path $staging 'Mint.GameServer.exe') 'gm-check' -WorkingDirectory $check -NoNewWindow -Wait -PassThru
+        $test = Start-Process (Join-Path $staging 'Mint.GameServer.exe') 'gm-check full' -WorkingDirectory $check -NoNewWindow -Wait -PassThru
     }
     finally { $env:MINT_PLAYER_DB, $env:MINT_DIAGNOSTICS, $env:MINT_GM_TOKEN = $old }
     if ($test.ExitCode -ne 0) { throw 'La versión nueva no pasó su prueba. No se cambió nada.' }

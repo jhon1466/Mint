@@ -154,28 +154,25 @@ public sealed record WorldReplicationOptions
         GameData is null ? [] : GetPlayerProfile() is { Sandbox: false } player
             ? FunctionUnlockSystem.UnlockedFunctions(GameData, player) : GameData.FunctionUnlockIds;
 
-    public IReadOnlyList<string> GetSubmittedQuests()
+    public IReadOnlyList<string> GetSubmittedQuests() => GetFinishedQuests().Quests;
+
+    /// <summary>The names of the finished quests and, only if they are too many for one list, how far each line of chapters is done.</summary>
+    public (IReadOnlyList<string> Quests, IReadOnlyList<(int Index, float Progress)> Lines) GetFinishedQuests()
     {
-        if (GameData is null) return [];
-        if (GetPlayerProfile() is not { Sandbox: false } player) return GameData.PrologueSubmittedQuests;
+        if (GameData is null) return ([], []);
+        if (GetPlayerProfile() is not { Sandbox: false } player) return (GameData.PrologueSubmittedQuests, []);
         // The client looks for a finished quest by name in this list, and the map uses it to place characters: whoever
-        // the player talks to in q110001_0 only appears if q100007 is in it (F-173). The list has to fit in one bunch,
-        // so the quests that open menus go first and then the latest ones.
-        var quests = new List<string>();
-        int bits = 0;
-        foreach (string id in FunctionUnlockSystem.SkippedPrologueQuests(GameData).Where(id => QuestSystem.IsDone(player, id))
-            .Concat(Enumerable.Reverse(player.CompletedQuests ?? [])).Distinct(StringComparer.OrdinalIgnoreCase))
-        {
-            int size = 64 + 8 * (System.Text.Encoding.UTF8.GetByteCount(id) + 1); // at most: length, text, number
-            if (bits + size > MaxSubmittedQuestBits) break;
-            bits += size;
-            quests.Add(id);
-        }
-        return quests;
+        // the player talks to in q110001_0 only appears if q100007 is in it (F-173). All of them go, in as many bunches as
+        // needed: the towers, for example, ask for q110042 before they show their button (F-353).
+        List<string> all = [.. FunctionUnlockSystem.SkippedPrologueQuests(GameData).Where(id => QuestSystem.IsDone(player, id))
+            .Concat(Enumerable.Reverse(player.CompletedQuests ?? [])).Distinct(StringComparer.OrdinalIgnoreCase)];
+        if (all.Count <= MaxSubmittedQuests) return (all, []);
+        var (lines, covered) = QuestSnapshot.Chapters(GameData, all.ToHashSet(StringComparer.OrdinalIgnoreCase));
+        return ([.. all.Where(q => !covered.Contains(q)).Take(MaxSubmittedQuests)], lines);
     }
 
-    /// <summary>One bunch holds 8192 bits; the rest is for its headers.</summary>
-    public const int MaxSubmittedQuestBits = 7900;
+    /// <summary>The engine rejects longer arrays (net.MaxRepArraySize).</summary>
+    public const int MaxSubmittedQuests = 2048;
 
     /// <summary>Records the controlled character after a successful switch.</summary>
     public void SaveActiveCharacter(string characterId)

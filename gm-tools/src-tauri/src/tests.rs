@@ -256,3 +256,12 @@ fn every_operation_of_the_server_and_the_screens_is_allowed() {
         assert!(!allowed("GET", path), "{path}");
     }
 }
+
+#[test]
+fn a_refused_update_says_why() {
+    let log = std::path::Path::new("logs/update-check.log");
+    let failed = install::check_failure(true, "tablas\nFAIL installed copy, account file: disco lleno\n\n", log);
+    assert!(failed.contains("no pasó su prueba") && failed.contains("disco lleno") && failed.contains("update-check.log"), "{failed}");
+    let slow = install::check_failure(false, "", log);
+    assert!(slow.contains("tardó demasiado") && slow.contains("no escribió nada"), "{slow}");
+}

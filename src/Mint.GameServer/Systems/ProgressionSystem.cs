@@ -48,7 +48,7 @@ internal static class ProgressionSystem
     public const int CharacterAwakenFn = 584, CharacterBreakthroughFn = 586, BreakthroughRewardFn = 587, ForkChangeFn = 593, ForkRemoveFn = 594,
         CharacterUpgradeFn = 598, ForkBreakthroughFn = 669, ForkStrengthenFn = 674, ForkStarFn = 675, ForkLockFn = 671, ForksLockFn = 672,
         AbilityUpgradeFn = 890, AbilityUpgradeToFn = 891, DiscardFn = 627,
-        ChangeEffectFn = 588, FullExpUpgradeFn = 599;
+        ChangeEffectFn = 588, RemoveEffectFn = 595, FullExpUpgradeFn = 599;
     const int CityAbilityFn = 248, PassiveLearnedFn = 357;
     const int CharacterSolt = 1;
     const int MaxCount = 100_000;
@@ -105,6 +105,11 @@ internal static class ProgressionSystem
             {
                 var id = args.ItemId();
                 return Character(id) is { } c ? ChangeEffect(player, c, id, args.Int32(), args.Name()) : unknown;
+            }
+            case RemoveEffectFn:
+            {
+                var id = args.ItemId();
+                return Character(id) is { } c ? RemoveEffect(player, c, id, args.Int32()) : unknown;
             }
             case AbilityUpgradeFn or AbilityUpgradeToFn:
             {
@@ -362,6 +367,25 @@ internal static class ProgressionSystem
         return new Outcome(With(player, updated), $"{c.CharacterId} awakening {level} uses {effect}",
         [
             new StateRpc(239, w => w.ItemId(id.Item1, id.Item2).Int32(level).Name($"Effect{chosen}")),
+            new ItemNotice(AwakenEffect, updated, Wrapper.AwakenEffects(InventorySystem.AwakenEffectData(c.AwakenLevel, updated.EffectSlots()))),
+        ], c.CharacterId);
+    }
+
+    /// <summary>
+    /// Takes the effect of a level away (E-121). The level stays awakened and its slot stays open without a name: the screen stops looking at the
+    /// first closed slot (RVA 0x9664AD0) and, for an open one without a name, offers an effect not in use (RVA 0x9651870). The answer is
+    /// ClientCharacterAwakenRemove, whose handler shows "ui_awaken_effect_removed_success" (RVA 0xA011620).
+    /// </summary>
+    static Outcome RemoveEffect(PlayerProfile player, PlayerCharacter c, (uint, uint) id, int level)
+    {
+        var slots = c.EffectSlots().Take(c.AwakenLevel).ToList();
+        if (level < 1 || level > slots.Count) return Outcome.Refuse($"awakening {level} not reached");
+        if (slots[level - 1] == 0) return Outcome.Refuse($"awakening {level} has no effect");
+        slots[level - 1] = 0;
+        var updated = c.WithAwakening(c.AwakenLevel, slots);
+        return new Outcome(With(player, updated), $"{c.CharacterId} awakening {level} without effect",
+        [
+            new StateRpc(240, w => w.ItemId(id.Item1, id.Item2).Int32(level).Name("None")),
             new ItemNotice(AwakenEffect, updated, Wrapper.AwakenEffects(InventorySystem.AwakenEffectData(c.AwakenLevel, updated.EffectSlots()))),
         ], c.CharacterId);
     }

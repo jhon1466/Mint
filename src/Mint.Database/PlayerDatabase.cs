@@ -416,12 +416,13 @@ public sealed record PlayerCharacter(
 
     /// <summary>
     /// The six awakening effects by slot (F-298): the one chosen for each awakening level first, then those left, in order.
-    /// Accounts without a saved choice have Effect1 at level 1, Effect2 at level 2...
+    /// Accounts without a saved choice have Effect1 at level 1, Effect2 at level 2... A level whose effect was removed has 0 (E-121).
     /// </summary>
     public IReadOnlyList<int> EffectSlots()
     {
-        var chosen = (AwakenEffects ?? []).Where(e => e is >= 1 and <= EffectCount).Distinct().Take(Math.Max(AwakenLevel, 0)).ToList();
-        return [.. chosen, .. Enumerable.Range(1, EffectCount).Except(chosen)];
+        var used = new HashSet<int>();
+        var chosen = (AwakenEffects ?? []).Where(e => e == 0 || e is >= 1 and <= EffectCount && used.Add(e)).Take(Math.Clamp(AwakenLevel, 0, EffectCount)).ToList();
+        return [.. chosen.Concat(Enumerable.Range(1, EffectCount).Except(chosen)).Take(EffectCount)];
     }
 
     /// <summary>Same character with another awakening level; the effects already chosen stay in their slots.</summary>

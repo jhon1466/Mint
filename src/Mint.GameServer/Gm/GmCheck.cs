@@ -14,6 +14,40 @@ namespace Mint.GameServer.Gm;
 /// <summary>Offline check of the GM API: real HTTP requests, the stored account, and the packets a connected client gets.</summary>
 internal static class GmCheck
 {
+    /// <summary>
+    /// Whether this copy works on this PC: tables, account file and GM API. It has no time limits and hardly writes, because it
+    /// also runs on slow disks; the whole check runs before each release is published (E-123).
+    /// </summary>
+    public static async Task<bool> InstalledAsync(GameDataManager data, Action<string> log)
+    {
+        string folder = Directory.CreateTempSubdirectory("mint-gm-").FullName, path = Path.Combine(folder, "players.db"), step = "account file";
+        const string token = "test-token-0123456789-abcdef";
+        try
+        {
+            PlayerDatabase Open() => new("0,0,0|0,0,0|1,1,1", "/Game/X.X_C", path, skipTutorialForNewPlayers: false, starter: RewardSystem.DefaultStarter);
+            var db = Open();
+            db.GetOrCreatePlayer("a");
+            db.Update("a", p => QuestSystem.BeginStory(data, AccountSystem.ChooseRole(data, p, 0)));
+            step = "GM API";
+            await using var api = new GmApi(data, db, new WorldServer(0, _ => { }, new WorldReplicationOptions { GameData = data, Database = db }), token);
+            await api.StartAsync(0);
+            using var http = new HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{api.Port}/api/gm/"), Timeout = Timeout.InfiniteTimeSpan };
+            bool closed = (await http.GetAsync("status")).StatusCode == HttpStatusCode.Unauthorized;
+            http.DefaultRequestHeaders.Add("X-GM-Token", token);
+            step = "game tables";
+            var catalog = await http.GetFromJsonAsync<JsonElement>("catalog");
+            bool tables = catalog.GetProperty("items").GetArrayLength() > 1000 && catalog.GetProperty("characters").GetArrayLength() > 15 && data.World.Quests.Count > 1000;
+            step = "gift";
+            bool given = (await http.PostAsJsonAsync("accounts/a/items", new { id = "Gold", amount = 5 })).IsSuccessStatusCode;
+            bool kept = Open().FindPlayer("a")?.Items?.Any(i => i is { ItemId: "Gold", Amount: >= 5 }) == true;
+            bool ok = closed && tables && given && kept;
+            log($"{(ok ? "PASS" : "FAIL")} installed copy: token {closed}, tables {tables}, gift {given}, kept {kept}");
+            return ok;
+        }
+        catch (Exception ex) { log($"FAIL installed copy, {step}: {ex.GetType().Name}: {ex.Message}"); return false; }
+        finally { try { Directory.Delete(folder, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+    }
+
     public static async Task<bool> RunAsync(GameDataManager data, Action<string> log)
     {
         var failures = new List<string>();

@@ -419,7 +419,7 @@ internal sealed class GmApi(GameDataManager data, PlayerDatabase database, World
     {
         summary = Summary(uid, p), exp = p.RoleExp,
         characters = (p.Characters ?? []).Select(c => new { id = c.CharacterId, name = CharacterName(c.CharacterId), level = c.Level, breakthrough = c.BreakthroughLevel, awaken = c.AwakenLevel,
-            effects = c.EffectSlots().Take(Math.Clamp(c.AwakenLevel, 0, PlayerCharacter.EffectCount)),
+            effects = c.EffectSlots().Take(Math.Clamp(c.AwakenLevel, 0, PlayerCharacter.EffectCount)).Where(e => e > 0),
             abilities = data.Progression.Abilities.Where(a => a.Key.Character == c.CharacterId).ToDictionary(a => a.Key.Ability, a => new
             {
                 level = c.AbilityLevel(a.Key.Ability), max = ProgressionSystem.MaxAbility(a.Value),

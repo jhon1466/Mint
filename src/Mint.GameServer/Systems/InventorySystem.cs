@@ -429,7 +429,7 @@ internal static class InventorySystem
     /// <summary>FAwakenEffectData of a notification: the official server always sends all six slots.</summary>
     /// <remarks>Slot N holds the effect chosen for awakening N; the client stops at the first locked one (F-298).</remarks>
     internal static IReadOnlyList<(bool Unlocked, string Id)> AwakenEffectData(int awaken, IReadOnlyList<int>? slots = null) =>
-        (slots ?? Enumerable.Range(1, PlayerCharacter.EffectCount)).Select((effect, i) => (i < awaken, $"Effect{effect}")).ToList();
+        (slots ?? Enumerable.Range(1, PlayerCharacter.EffectCount)).Select((effect, i) => (i < awaken, effect == 0 ? "None" : $"Effect{effect}")).ToList();
 
     /// <summary>Per-character progression written into FCharacterItemNetInfo.</summary>
     /// <param name="ForkSerial">Equipped Fork; 0 = none, null = the default Fork that shares the character's serial.</param>
