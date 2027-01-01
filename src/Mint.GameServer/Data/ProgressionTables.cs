@@ -25,9 +25,10 @@ public sealed record ItemInfo(string Type, long MaxAmount, int Exp, IReadOnlyLis
     IReadOnlyList<ItemUse>? Uses = null, double Cooldown = 0, bool Revives = false, bool Spent = true);
 public sealed record VehicleInfo(string ItemId, string VehicleId, string Name, string VehicleName, string VehicleType, string SourceType,
     string KeyType = "", bool SpawnNear = false, double Cooldown = 0);
-/// <summary>A part of a vehicle, including its paint. <paramref name="Needs"/> are the items that unlock it; null when Mint cannot check the condition.</summary>
+/// <summary>A part of a vehicle, including its paint. <paramref name="Needs"/> are the items that unlock it; null when Mint cannot check the condition.
+/// <paramref name="Furniture"/> is the special furniture, and its level, that one of them asks for.</summary>
 public sealed record VehiclePart(string Id, string VehicleId, string Type, bool Factory, string Currency, int Price, string FitCurrency, int FitPrice,
-    IReadOnlyList<string>? Needs);
+    IReadOnlyList<string>? Needs, (string Id, int Level)? Furniture = null);
 public sealed record CharacterUpgradeInfo(string UpgradePack, string BreakthroughPack, IReadOnlyList<ItemCost> AwakenCost,
     int MaxAwaken, IReadOnlyDictionary<int, string> AwakenDrops);
 public sealed record ForkUpgradeInfo(string UpgradePack, string BreakthroughPack, string StarPack, int MaxBreakthrough, int MaxStar);
@@ -68,6 +69,9 @@ public sealed class ProgressionTables
     public List<(string Character, string Keepsake, HashSet<string> Vehicles)> Companions { get; } = [];
     /// <summary>Seats for companions of each vehicle, 1 to 5.</summary>
     public Dictionary<string, int> CompanionSeats { get; } = new(Ids);
+    /// <summary>Vehicles that can carry a fish, and the fish that can be hung.</summary>
+    public HashSet<string> FishVehicles { get; } = new(Ids);
+    public HashSet<string> HookedFish { get; } = new(Ids);
     /// <summary>Decorations and the part of the body where each one goes.</summary>
     public Dictionary<string, string> Decorations { get; } = new(Ids);
     /// <summary>Dice of the gacha; the item that gives one has the same id.</summary>
@@ -81,6 +85,8 @@ public sealed class ProgressionTables
     public Dictionary<string, VehiclePart> VehicleParts { get; } = new(Ids);
     /// <summary>Items that unlock a part of a vehicle (paint, smoke, marks).</summary>
     public HashSet<string> VehiclePaints { get; } = new(Ids);
+    /// <summary>Level where each vehicle can be tried.</summary>
+    public Dictionary<string, (string Vehicle, string Clone)> TestDrives { get; } = new(Ids);
     /// <summary>Factory parts of each vehicle.</summary>
     public Dictionary<string, List<string>> VehicleModules { get; } = new(Ids);
     /// <summary>Health and endurance of each part of a new vehicle, in the order of the table (F-229). Boats have none.</summary>
@@ -112,12 +118,15 @@ public sealed class ProgressionTables
         Rows(directory, "Character/BP_EquipMeltPackData", (id, v) => melt[id] = Costs(Text(v, "ReturnItems").Replace(';', ',')));
         Rows(directory, "Character/Appearance/DT_DecorationData", (id, v) => t.Decorations[id] = Text(v, "Part"));
         Rows(directory, "Monopoly/DT_MonopolyDiceSkinConfig", (id, _) => t.DiceSkins.Add(id));
+        Rows(directory, "Vehicle/DT_VehicleFishHookData", (id, _) => t.HookedFish.Add(id));
         Rows(directory, "Vehicle/DT_VehicleData", (id, v) =>
         {
+            if (Bool(v, "CanFishHook")) t.FishVehicles.Add(id);
             var name = Object(v, "Name");
             string label = Text(name, "SourceString") is { Length: > 0 } source ? source : Text(name, "LocalizedString");
             vehicleData[id] = (label, Text(v, "VehicleType").Split("::")[^1], Text(v, "GetVehicleSourceType").Split("::")[^1],
                 Text(v, "VehicleKeyType").Split("::")[^1], Bool(v, "IsSpawnNear"));
+            if (Bool(v, "CanTryDrive") && Text(v, "CanTryDriveCloneID") is not ("" or "None") and var track) t.TestDrives[id] = (id, track);
             t.CompanionSeats[id] = Math.Clamp((int)Number(v, "MaxVehiclePeerCount"), 1, 5);
         });
         Rows(directory, "Vehicle/DT_VehiclePeerConditionData", (_, v) => t.Companions.Add((Text(v, "Character"), Text(v, "CharacterUnlockItemID"),
@@ -164,18 +173,22 @@ public sealed class ProgressionTables
             });
         Rows(directory, "Music/DT_PlayerMusic", (id, v) => t.Songs.Add(new SongInfo(id, Text(Object(v, "MusicTitle"), "SourceString"),
             Text(v, "SourceItemID") is "" or "None" && Text(v, "SourceQuestID") is "" or "None", Bool(v, "bIsListMusic"))));
-        Rows(directory, "Vehicle/DT_vehicleModuleData", (id, v) =>
+        // The boats have a table of their own with the same columns.
+        foreach (string table in new[] { "Vehicle/DT_vehicleModuleData", "Vehicle/DT_WaterVehicleModuleData" }) Rows(directory, table, (id, v) =>
         {
             string vehicle = Text(v, "VehicleID");
             List<string>? needs = [];
+            (string, int)? furniture = null;
             if (v.TryGetProperty("FeatureActiveData", out var feature) && feature.ValueKind == JsonValueKind.Object &&
                 feature.TryGetProperty("Requires", out var requires) && requires.ValueKind == JsonValueKind.Array)
                 foreach (var need in requires.EnumerateArray())
                     if (Text(need, "ActiveType").EndsWith("::EFAT_Item", StringComparison.Ordinal)) needs?.Add(Text(need, "ID"));
+                    // MaxValue counts from 0: its text asks for level 6 and the column says 5.
+                    else if (Text(need, "ActiveType").EndsWith("::EFAT_SpFurniture", StringComparison.Ordinal)) furniture = (Text(need, "ID"), (int)Number(need, "MaxValue") + 1);
                     else needs = null;
             t.VehiclePaints.UnionWith(needs ?? []);
             t.VehicleParts[id] = new VehiclePart(id, vehicle, Text(v, "ModuleType"), Bool(v, "bWasDefault"), Text(v, "CurrencyID"), (int)Number(v, "ModulePrice"),
-                Text(v, "ModifyCostId"), (int)Number(v, "ModifyPrice"), needs);
+                Text(v, "ModifyCostId"), (int)Number(v, "ModifyPrice"), needs, furniture);
             if (!Bool(v, "bWasDefault")) return;
             if (!t.VehicleModules.TryGetValue(vehicle, out var modules)) t.VehicleModules[vehicle] = modules = [];
             modules.Add(id);

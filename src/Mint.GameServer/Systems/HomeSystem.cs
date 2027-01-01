@@ -46,7 +46,7 @@ internal static class HomeSystem
     public static int Collection(GameDataManager data, PlayerProfile player) =>
         Math.Min(HomeTables.MaxCollect, Of(player).Collected.Sum(id => data.Homes.Attributes.GetValueOrDefault(id).Collect));
 
-    static SpecialPiece Piece(PlayerProfile player, string id) => Of(player).Special.FirstOrDefault(s => Same(s.Id, id)) ?? new SpecialPiece(id);
+    internal static SpecialPiece Piece(PlayerProfile player, string id) => Of(player).Special.FirstOrDefault(s => Same(s.Id, id)) ?? new SpecialPiece(id);
     static PlayerProfile With(PlayerProfile player, SpecialPiece piece) =>
         With(player, Of(player) with { Special = [.. Of(player).Special.Where(s => !Same(s.Id, piece.Id)), piece] });
     static SpecialLevel? LevelOf(SpecialFurniture info, int level) => info.Levels.FirstOrDefault(l => l.Level == level);
@@ -276,7 +276,7 @@ internal static class HomeSystem
         if (!data.Homes.Houses.TryGetValue(id, out var house) || !house.CanBuy) return Outcome.Refuse($"house {id} is not for sale");
         if (Owns(player, id)) return Outcome.Refuse($"house {house.Id} is already owned");
         if (house.Right.Length > 0 && !TycoonSystem.Rights(data, player).Contains(house.Right, StringComparer.OrdinalIgnoreCase)) return Outcome.Refuse($"house {house.Id} needs {house.Right}");
-        if (RewardSystem.Spend(player, [new(house.Currency, house.Price)]) is not { } paid) return Outcome.Refuse($"house {house.Id}: not enough {house.Currency}");
+        if (RewardSystem.Spend(player, [new(house.Currency, house.Price)]) is not { } paid) return Outcome.Poor($"house {house.Id}: not enough {house.Currency}");
         var home = Of(paid);
         var after = With(paid, home with { Houses = [.. home.Houses, house.Id], Plans = FirstPlan(data, house) is { } plan ? [.. home.Plans, plan] : home.Plans });
         after = Placed(data, after, [.. home.Placed, .. (data.Homes.Spots.GetValueOrDefault(house.Id) ?? [])

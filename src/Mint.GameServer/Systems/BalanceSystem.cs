@@ -72,6 +72,10 @@ public sealed class BalanceTables
 
     static bool OfQuest(string name, string quest) => name.EndsWith("_" + quest, StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>Whole healths of an enemy, one for each level of the world.</summary>
+    internal IReadOnlyCollection<float> HealthsOf(string name) => _healths.GetValueOrDefault(name) ?? [];
+    Dictionary<string, HashSet<float>> _healths = [];
+
     public static BalanceTables Load(string configDir)
     {
         var tables = new BalanceTables();
@@ -80,6 +84,8 @@ public sealed class BalanceTables
         using (var json = JsonDocument.Parse(File.ReadAllText(path)))
             tables._all = [.. json.RootElement.EnumerateArray().Select(r => new Enemy(r[0].GetString()!, r[1].GetSingle(), r[2].GetSingle(), r[3].GetSingle(), r[4].GetSingle()))];
         tables._byHealth = tables._all.ToLookup(e => e.Health);
+        tables._healths = tables._all.GroupBy(e => e.Name.Split("_DataPack")[0], StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.Select(e => e.Health).ToHashSet(), StringComparer.OrdinalIgnoreCase);
         using (var json = JsonDocument.Parse(File.ReadAllText(Path.Combine(configDir, "Mint", "StoryDamage.json"))))
         {
             tables._story = [.. json.RootElement.GetProperty("Enemies").EnumerateArray().Select(r => new StoryEnemy(r[0].GetString()!, r[1].GetSingle(), r[2].GetSingle(), r[3].GetSingle()))];

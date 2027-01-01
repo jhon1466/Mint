@@ -65,7 +65,7 @@ internal static class CityStaminaSystem
         return With(player, s);
     }
 
-    static long Ticks(long unix) => unix == 0 ? 0 : DateTimeOffset.FromUnixTimeSeconds(unix).UtcTicks;
+    static long Ticks(long unix) => ServerTime.LocalOfUnix(unix);
 
     public static StateRpc State(PlayerStamina s) => new(ReplyFn, w => w.Int32(0).Wrappers(Wrapper.Name(s.Name), new Wrapper(38, new Bytes().Text(s.Name)
         .Int(s.Value).Int(s.Max).Int(s.Consumed).Int(s.Back).Raw(BitConverter.GetBytes(Ticks(s.Last))).Raw(BitConverter.GetBytes(s.Name == City ? 0 : Ticks(s.BackLast)))
@@ -120,7 +120,7 @@ internal static class CityStaminaSystem
             case UseCapital:
                 if (s.Bought >= rule.MaxCapital) return Outcome.Refuse($"{s.Name} was bought {s.Bought} times already");
                 int price = rule.Prices.FirstOrDefault(p => s.Bought < p.Times).Price;
-                return price <= 0 || RewardSystem.Spend(player, [new RewardSystem.Reward(rule.CapitalItem, price)]) is not { } paid ? Outcome.Refuse($"not enough {rule.CapitalItem}")
+                return price <= 0 || RewardSystem.Spend(player, [new RewardSystem.Reward(rule.CapitalItem, price)]) is not { } paid ? Outcome.Poor($"not enough {rule.CapitalItem}")
                     : Changed(With(paid, s with { Value = s.Value + rule.CapitalPoints, Bought = s.Bought + 1 }), $"{rule.CapitalPoints} points of {s.Name} for {price} {rule.CapitalItem}");
             default: return Outcome.Refuse($"stamina request {type} is not known");
         }

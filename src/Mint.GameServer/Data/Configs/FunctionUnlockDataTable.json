@@ -2202,6 +2202,105 @@
         "QuickMenuIndex_Gamepad": 20,
         "Place": "EQuickMenuSettingsButtonPlace::Stick"
       },
+      "Bagel": {
+        "Comment": "ly呗果",
+        "ActivatedOnEditor": true,
+        "ID": "Bagel",
+        "SwitchID": "ESwitchType::None",
+        "Requires": [
+          {
+            "ActiveType": "EFunctionUnlockActiveType::PlayerLevel",
+            "MaxValue": 11,
+            "ID": "None"
+          }
+        ],
+        "ConditionType": "EFunctionUnlockConditionType::And",
+        "Actions": [],
+        "UINameToOpen": "NoteBookMain",
+        "UIExtendParameter": "None",
+        "DisplayName": {
+          "TableId": "/Game/Text/ST_Ui.ST_Ui",
+          "Key": "Accio_004",
+          "SourceString": "呗果",
+          "LocalizedString": "呗果"
+        },
+        "icon": {
+          "TintColor": {
+            "SpecifiedColor": {
+              "R": 1.0,
+              "G": 1.0,
+              "B": 1.0,
+              "A": 1.0,
+              "Hex": "FFFFFF"
+            },
+            "ColorUseRule": "ESlateColorStylingMode::UseColor_Specified"
+          },
+          "DrawAs": "ESlateBrushDrawType::Image",
+          "Tiling": "ESlateBrushTileType::NoTile",
+          "Mirroring": "ESlateBrushMirrorType::NoMirror",
+          "ImageType": "ESlateBrushImageType::FullColor",
+          "ImageSize": {
+            "X": 128.0,
+            "Y": 128.0
+          },
+          "Margin": {
+            "Left": 0.0,
+            "Top": 0.0,
+            "Right": 0.0,
+            "Bottom": 0.0
+          },
+          "ResourceObject": {
+            "ObjectName": "Texture2D'YH_UI_Icon_Bagel'",
+            "ObjectPath": "/Game/UI/UI/common/function/FunctionEntrance/YH_UI_Icon_Bagel.0"
+          },
+          "OutlineSettings": {
+            "CornerRadii": {
+              "X": 0.0,
+              "Y": 0.0,
+              "Z": 0.0,
+              "W": 1.0
+            },
+            "Color": {
+              "SpecifiedColor": {
+                "R": 0.0,
+                "G": 0.0,
+                "B": 0.0,
+                "A": 0.0,
+                "Hex": "000000"
+              },
+              "ColorUseRule": "ESlateColorStylingMode::UseColor_Specified"
+            },
+            "Width": 0.0,
+            "RoundingType": "ESlateBrushRoundingType::HalfHeightRadius",
+            "bUseBrushTransparency": false
+          },
+          "UVRegion": {
+            "Min": {
+              "X": 0.0,
+              "Y": 0.0
+            },
+            "Max": {
+              "X": 0.0,
+              "Y": 0.0
+            },
+            "bIsValid": 0
+          },
+          "bIsDynamicallyLoaded": false,
+          "ResourceName": "None"
+        },
+        "bShowActiveDescription": false,
+        "Description": {
+          "CultureInvariantString": null
+        },
+        "UnlockScene": "None",
+        "UnlockTips": {
+          "CultureInvariantString": null
+        },
+        "bEnableQuickMenuOption": true,
+        "QuickMenuIndex_Keyboard": 21,
+        "QuickMenuIndex_Gamepad": 21,
+        "Place": "EQuickMenuSettingsButtonPlace::Stick"
+      },
       "Feedback": {
         "Comment": "ly客服反馈",
         "ActivatedOnEditor": true,
@@ -3285,8 +3384,8 @@
         "UnlockTips": {
           "TableId": "/Game/Text/ST_Common.ST_Common",
           "Key": "ui_functionUnlock_condition_tycoonLevel",
-          "SourceString": "大亨{0}级解锁",
-          "LocalizedString": "大亨{0}级解锁"
+          "SourceString": "大亨计划{0}级解锁",
+          "LocalizedString": "大亨计划{0}级解锁"
         },
         "bEnableQuickMenuOption": false,
         "QuickMenuIndex_Keyboard": 17,
@@ -3390,7 +3489,7 @@
         "Comment": "ly同城委托",
         "ActivatedOnEditor": true,
         "ID": "DelegateMission",
-        "SwitchID": "ESwitchType::TakeOrders",
+        "SwitchID": "ESwitchType::Logistics",
         "Requires": [
           {
             "ActiveType": "EFunctionUnlockActiveType::TycoonLevel",
@@ -3480,8 +3579,8 @@
         "UnlockTips": {
           "TableId": "/Game/Text/ST_Common.ST_Common",
           "Key": "ui_functionUnlock_condition_tycoonLevel",
-          "SourceString": "大亨{0}级解锁",
-          "LocalizedString": "大亨{0}级解锁"
+          "SourceString": "大亨计划{0}级解锁",
+          "LocalizedString": "大亨计划{0}级解锁"
         },
         "bEnableQuickMenuOption": false,
         "QuickMenuIndex_Keyboard": 22,
@@ -3582,8 +3681,8 @@
         "UnlockTips": {
           "TableId": "/Game/Text/ST_Common.ST_Common",
           "Key": "ui_functionUnlock_condition_tycoonLevel",
-          "SourceString": "大亨{0}级解锁",
-          "LocalizedString": "大亨{0}级解锁"
+          "SourceString": "大亨计划{0}级解锁",
+          "LocalizedString": "大亨计划{0}级解锁"
         },
         "bEnableQuickMenuOption": false,
         "QuickMenuIndex_Keyboard": 23,
@@ -3684,8 +3783,8 @@
         "UnlockTips": {
           "TableId": "/Game/Text/ST_Common.ST_Common",
           "Key": "ui_functionUnlock_condition_tycoonLevel",
-          "SourceString": "大亨{0}级解锁",
-          "LocalizedString": "大亨{0}级解锁"
+          "SourceString": "大亨计划{0}级解锁",
+          "LocalizedString": "大亨计划{0}级解锁"
         },
         "bEnableQuickMenuOption": false,
         "QuickMenuIndex_Keyboard": 23,
@@ -4637,8 +4736,8 @@
         "UnlockTips": {
           "TableId": "/Game/Text/ST_Common.ST_Common",
           "Key": "ui_functionUnlock_condition_tycoonLevel",
-          "SourceString": "大亨{0}级解锁",
-          "LocalizedString": "大亨{0}级解锁"
+          "SourceString": "大亨计划{0}级解锁",
+          "LocalizedString": "大亨计划{0}级解锁"
         },
         "bEnableQuickMenuOption": false,
         "QuickMenuIndex_Keyboard": 0,
@@ -4943,8 +5042,110 @@
         "UnlockTips": {
           "TableId": "/Game/Text/ST_Common.ST_Common",
           "Key": "ui_functionUnlock_condition_tycoonLevel",
-          "SourceString": "大亨{0}级解锁",
-          "LocalizedString": "大亨{0}级解锁"
+          "SourceString": "大亨计划{0}级解锁",
+          "LocalizedString": "大亨计划{0}级解锁"
+        },
+        "bEnableQuickMenuOption": false,
+        "QuickMenuIndex_Keyboard": 0,
+        "QuickMenuIndex_Gamepad": 0,
+        "Place": "EQuickMenuSettingsButtonPlace::None"
+      },
+      "DarkRacing": {
+        "Comment": "黑暗赛车界",
+        "ActivatedOnEditor": false,
+        "ID": "DarkRacing",
+        "SwitchID": "ESwitchType::None",
+        "Requires": [
+          {
+            "ActiveType": "EFunctionUnlockActiveType::TycoonLevel",
+            "MaxValue": 2,
+            "ID": "None"
+          }
+        ],
+        "ConditionType": "EFunctionUnlockConditionType::And",
+        "Actions": [],
+        "UINameToOpen": "None",
+        "UIExtendParameter": "None",
+        "DisplayName": {
+          "TableId": "/Game/Text/ST_Common.ST_Common",
+          "Key": "RacingBigBattleGameMatch",
+          "SourceString": "黑暗赛车界",
+          "LocalizedString": "黑暗赛车界"
+        },
+        "icon": {
+          "TintColor": {
+            "SpecifiedColor": {
+              "R": 1.0,
+              "G": 1.0,
+              "B": 1.0,
+              "A": 1.0,
+              "Hex": "FFFFFF"
+            },
+            "ColorUseRule": "ESlateColorStylingMode::UseColor_Specified"
+          },
+          "DrawAs": "ESlateBrushDrawType::Image",
+          "Tiling": "ESlateBrushTileType::NoTile",
+          "Mirroring": "ESlateBrushMirrorType::NoMirror",
+          "ImageType": "ESlateBrushImageType::FullColor",
+          "ImageSize": {
+            "X": 128.0,
+            "Y": 128.0
+          },
+          "Margin": {
+            "Left": 0.0,
+            "Top": 0.0,
+            "Right": 0.0,
+            "Bottom": 0.0
+          },
+          "ResourceObject": {
+            "ObjectName": "Texture2D'SaiChe'",
+            "ObjectPath": "/Game/UI/UI/common/function/SaiChe.0"
+          },
+          "OutlineSettings": {
+            "CornerRadii": {
+              "X": 0.0,
+              "Y": 0.0,
+              "Z": 0.0,
+              "W": 0.0
+            },
+            "Color": {
+              "SpecifiedColor": {
+                "R": 0.0,
+                "G": 0.0,
+                "B": 0.0,
+                "A": 0.0,
+                "Hex": "000000"
+              },
+              "ColorUseRule": "ESlateColorStylingMode::UseColor_Specified"
+            },
+            "Width": 0.0,
+            "RoundingType": "ESlateBrushRoundingType::HalfHeightRadius",
+            "bUseBrushTransparency": false
+          },
+          "UVRegion": {
+            "Min": {
+              "X": 0.0,
+              "Y": 0.0
+            },
+            "Max": {
+              "X": 0.0,
+              "Y": 0.0
+            },
+            "bIsValid": 0
+          },
+          "bIsDynamicallyLoaded": false,
+          "ResourceName": "None"
+        },
+        "bShowActiveDescription": false,
+        "Description": {
+          "CultureInvariantString": null
+        },
+        "UnlockScene": "None",
+        "UnlockTips": {
+          "TableId": "/Game/Text/ST_Common.ST_Common",
+          "Key": "ui_functionUnlock_condition_tycoonLevel",
+          "SourceString": "大亨计划{0}级解锁",
+          "LocalizedString": "大亨计划{0}级解锁"
         },
         "bEnableQuickMenuOption": false,
         "QuickMenuIndex_Keyboard": 0,
@@ -5504,8 +5705,8 @@
         "UnlockTips": {
           "TableId": "/Game/Text/ST_Common.ST_Common",
           "Key": "ui_functionUnlock_condition_tycoonLevel",
-          "SourceString": "大亨{0}级解锁",
-          "LocalizedString": "大亨{0}级解锁"
+          "SourceString": "大亨计划{0}级解锁",
+          "LocalizedString": "大亨计划{0}级解锁"
         },
         "bEnableQuickMenuOption": false,
         "QuickMenuIndex_Keyboard": 0,
@@ -6672,8 +6873,8 @@
         "UnlockTips": {
           "TableId": "/Game/Text/ST_Common.ST_Common",
           "Key": "ui_functionUnlock_condition_tycoonLevel",
-          "SourceString": "大亨{0}级解锁",
-          "LocalizedString": "大亨{0}级解锁"
+          "SourceString": "大亨计划{0}级解锁",
+          "LocalizedString": "大亨计划{0}级解锁"
         },
         "bEnableQuickMenuOption": false,
         "QuickMenuIndex_Keyboard": 22,
@@ -6774,8 +6975,8 @@
         "UnlockTips": {
           "TableId": "/Game/Text/ST_Common.ST_Common",
           "Key": "ui_functionUnlock_condition_tycoonLevel",
-          "SourceString": "大亨{0}级解锁",
-          "LocalizedString": "大亨{0}级解锁"
+          "SourceString": "大亨计划{0}级解锁",
+          "LocalizedString": "大亨计划{0}级解锁"
         },
         "bEnableQuickMenuOption": false,
         "QuickMenuIndex_Keyboard": 22,
@@ -6786,7 +6987,7 @@
         "Comment": "日麻",
         "ActivatedOnEditor": true,
         "ID": "Majsoul",
-        "SwitchID": "ESwitchType::ChuanMahjong",
+        "SwitchID": "ESwitchType::RiichiMahjong",
         "Requires": [
           {
             "ActiveType": "EFunctionUnlockActiveType::PlayerLevel",
@@ -6972,8 +7173,8 @@
         "UnlockTips": {
           "TableId": "/Game/Text/ST_Common.ST_Common",
           "Key": "ui_functionUnlock_condition_tycoonLevel",
-          "SourceString": "大亨{0}级解锁",
-          "LocalizedString": "大亨{0}级解锁"
+          "SourceString": "大亨计划{0}级解锁",
+          "LocalizedString": "大亨计划{0}级解锁"
         },
         "bEnableQuickMenuOption": false,
         "QuickMenuIndex_Keyboard": 9,
@@ -7068,8 +7269,104 @@
         "UnlockTips": {
           "TableId": "/Game/Text/ST_Common.ST_Common",
           "Key": "ui_functionUnlock_condition_tycoonLevel",
-          "SourceString": "大亨{0}级解锁",
-          "LocalizedString": "大亨{0}级解锁"
+          "SourceString": "大亨计划{0}级解锁",
+          "LocalizedString": "大亨计划{0}级解锁"
+        },
+        "bEnableQuickMenuOption": false,
+        "QuickMenuIndex_Keyboard": 0,
+        "QuickMenuIndex_Gamepad": 0,
+        "Place": "EQuickMenuSettingsButtonPlace::None"
+      },
+      "FinalTower": {
+        "Comment": "最终幻塔玩法",
+        "ActivatedOnEditor": true,
+        "ID": "FinalTower",
+        "SwitchID": "ESwitchType::None",
+        "Requires": [
+          {
+            "ActiveType": "EFunctionUnlockActiveType::SpecifiedQuest",
+            "MaxValue": 1,
+            "ID": "L110303"
+          }
+        ],
+        "ConditionType": "EFunctionUnlockConditionType::And",
+        "Actions": [],
+        "UINameToOpen": "None",
+        "UIExtendParameter": "None",
+        "DisplayName": {
+          "CultureInvariantString": null
+        },
+        "icon": {
+          "TintColor": {
+            "SpecifiedColor": {
+              "R": 1.0,
+              "G": 1.0,
+              "B": 1.0,
+              "A": 1.0,
+              "Hex": "FFFFFF"
+            },
+            "ColorUseRule": "ESlateColorStylingMode::UseColor_Specified"
+          },
+          "DrawAs": "ESlateBrushDrawType::Image",
+          "Tiling": "ESlateBrushTileType::NoTile",
+          "Mirroring": "ESlateBrushMirrorType::NoMirror",
+          "ImageType": "ESlateBrushImageType::NoImage",
+          "ImageSize": {
+            "X": 32.0,
+            "Y": 32.0
+          },
+          "Margin": {
+            "Left": 0.0,
+            "Top": 0.0,
+            "Right": 0.0,
+            "Bottom": 0.0
+          },
+          "ResourceObject": null,
+          "OutlineSettings": {
+            "CornerRadii": {
+              "X": 0.0,
+              "Y": 0.0,
+              "Z": 0.0,
+              "W": 0.0
+            },
+            "Color": {
+              "SpecifiedColor": {
+                "R": 0.0,
+                "G": 0.0,
+                "B": 0.0,
+                "A": 0.0,
+                "Hex": "000000"
+              },
+              "ColorUseRule": "ESlateColorStylingMode::UseColor_Specified"
+            },
+            "Width": 0.0,
+            "RoundingType": "ESlateBrushRoundingType::HalfHeightRadius",
+            "bUseBrushTransparency": false
+          },
+          "UVRegion": {
+            "Min": {
+              "X": 0.0,
+              "Y": 0.0
+            },
+            "Max": {
+              "X": 0.0,
+              "Y": 0.0
+            },
+            "bIsValid": 0
+          },
+          "bIsDynamicallyLoaded": false,
+          "ResourceName": "None"
+        },
+        "bShowActiveDescription": false,
+        "Description": {
+          "CultureInvariantString": null
+        },
+        "UnlockScene": "None",
+        "UnlockTips": {
+          "TableId": "/Game/Text/ST_Common.ST_Common",
+          "Key": "ui_functionUnlock_condition_playerlevel",
+          "SourceString": "猎人等级{0}解锁",
+          "LocalizedString": "猎人等级{0}解锁"
         },
         "bEnableQuickMenuOption": false,
         "QuickMenuIndex_Keyboard": 0,
@@ -7277,8 +7574,8 @@
         "UnlockTips": {
           "TableId": "/Game/Text/ST_Common.ST_Common",
           "Key": "ui_functionUnlock_condition_tycoonLevel",
-          "SourceString": "大亨{0}级解锁",
-          "LocalizedString": "大亨{0}级解锁"
+          "SourceString": "大亨计划{0}级解锁",
+          "LocalizedString": "大亨计划{0}级解锁"
         },
         "bEnableQuickMenuOption": false,
         "QuickMenuIndex_Keyboard": 22,
@@ -9089,13 +9386,1792 @@
         "UnlockTips": {
           "TableId": "/Game/Text/ST_Common.ST_Common",
           "Key": "ui_functionUnlock_condition_tycoonLevel",
-          "SourceString": "大亨{0}级解锁",
-          "LocalizedString": "大亨{0}级解锁"
+          "SourceString": "大亨计划{0}级解锁",
+          "LocalizedString": "大亨计划{0}级解锁"
         },
         "bEnableQuickMenuOption": false,
         "QuickMenuIndex_Keyboard": 3,
         "QuickMenuIndex_Gamepad": 3,
         "Place": "EQuickMenuSettingsButtonPlace::Stick"
+      },
+      "JailFight": {
+        "Comment": "格斗俱乐部",
+        "ActivatedOnEditor": true,
+        "ID": "JailFight",
+        "SwitchID": "ESwitchType::PrisonBoxing",
+        "Requires": [
+          {
+            "ActiveType": "EFunctionUnlockActiveType::PlayerLevel",
+            "MaxValue": 11,
+            "ID": "None"
+          }
+        ],
+        "ConditionType": "EFunctionUnlockConditionType::And",
+        "Actions": [],
+        "UINameToOpen": "PrisonMatch",
+        "UIExtendParameter": "None",
+        "DisplayName": {
+          "TableId": "/Game/Text/ST_Ui.ST_Ui",
+          "Key": "UI_JailFight",
+          "SourceString": "格斗俱乐部",
+          "LocalizedString": "格斗俱乐部"
+        },
+        "icon": {
+          "TintColor": {
+            "SpecifiedColor": {
+              "R": 1.0,
+              "G": 1.0,
+              "B": 1.0,
+              "A": 1.0,
+              "Hex": "FFFFFF"
+            },
+            "ColorUseRule": "ESlateColorStylingMode::UseColor_Specified"
+          },
+          "DrawAs": "ESlateBrushDrawType::Image",
+          "Tiling": "ESlateBrushTileType::NoTile",
+          "Mirroring": "ESlateBrushMirrorType::NoMirror",
+          "ImageType": "ESlateBrushImageType::FullColor",
+          "ImageSize": {
+            "X": 128.0,
+            "Y": 128.0
+          },
+          "Margin": {
+            "Left": 0.0,
+            "Top": 0.0,
+            "Right": 0.0,
+            "Bottom": 0.0
+          },
+          "ResourceObject": null,
+          "OutlineSettings": {
+            "CornerRadii": {
+              "X": 0.0,
+              "Y": 0.0,
+              "Z": 0.0,
+              "W": 0.0
+            },
+            "Color": {
+              "SpecifiedColor": {
+                "R": 0.0,
+                "G": 0.0,
+                "B": 0.0,
+                "A": 0.0,
+                "Hex": "000000"
+              },
+              "ColorUseRule": "ESlateColorStylingMode::UseColor_Specified"
+            },
+            "Width": 0.0,
+            "RoundingType": "ESlateBrushRoundingType::HalfHeightRadius",
+            "bUseBrushTransparency": false
+          },
+          "UVRegion": {
+            "Min": {
+              "X": 0.0,
+              "Y": 0.0
+            },
+            "Max": {
+              "X": 0.0,
+              "Y": 0.0
+            },
+            "bIsValid": 0
+          },
+          "bIsDynamicallyLoaded": false,
+          "ResourceName": "None"
+        },
+        "bShowActiveDescription": false,
+        "Description": {
+          "CultureInvariantString": null
+        },
+        "UnlockScene": "None",
+        "UnlockTips": {
+          "TableId": "/Game/Text/ST_Common.ST_Common",
+          "Key": "ui_functionUnlock_condition_JailFight",
+          "SourceString": "猎人等级到达{0}后解锁",
+          "LocalizedString": "猎人等级到达{0}后解锁"
+        },
+        "bEnableQuickMenuOption": false,
+        "QuickMenuIndex_Keyboard": 0,
+        "QuickMenuIndex_Gamepad": 0,
+        "Place": "EQuickMenuSettingsButtonPlace::None"
+      },
+      "DiyBoss": {
+        "Comment": "争锋赏宴",
+        "ActivatedOnEditor": false,
+        "ID": "DiyBoss",
+        "SwitchID": "ESwitchType::None",
+        "Requires": [
+          {
+            "ActiveType": "EFunctionUnlockActiveType::SpecifiedQuest",
+            "MaxValue": 1,
+            "ID": "B110101"
+          }
+        ],
+        "ConditionType": "EFunctionUnlockConditionType::And",
+        "Actions": [],
+        "UINameToOpen": "None",
+        "UIExtendParameter": "None",
+        "DisplayName": {
+          "TableId": "/Game/Text/ST_UI_N.ST_UI_N",
+          "Key": "DiyBoss_Mainform_Name",
+          "SourceString": "争锋赏宴·攻坚",
+          "LocalizedString": "争锋赏宴·攻坚"
+        },
+        "icon": {
+          "TintColor": {
+            "SpecifiedColor": {
+              "R": 1.0,
+              "G": 1.0,
+              "B": 1.0,
+              "A": 1.0,
+              "Hex": "FFFFFF"
+            },
+            "ColorUseRule": "ESlateColorStylingMode::UseColor_Specified"
+          },
+          "DrawAs": "ESlateBrushDrawType::Image",
+          "Tiling": "ESlateBrushTileType::NoTile",
+          "Mirroring": "ESlateBrushMirrorType::NoMirror",
+          "ImageType": "ESlateBrushImageType::NoImage",
+          "ImageSize": {
+            "X": 32.0,
+            "Y": 32.0
+          },
+          "Margin": {
+            "Left": 0.0,
+            "Top": 0.0,
+            "Right": 0.0,
+            "Bottom": 0.0
+          },
+          "ResourceObject": null,
+          "OutlineSettings": {
+            "CornerRadii": {
+              "X": 0.0,
+              "Y": 0.0,
+              "Z": 0.0,
+              "W": 0.0
+            },
+            "Color": {
+              "SpecifiedColor": {
+                "R": 0.0,
+                "G": 0.0,
+                "B": 0.0,
+                "A": 0.0,
+                "Hex": "000000"
+              },
+              "ColorUseRule": "ESlateColorStylingMode::UseColor_Specified"
+            },
+            "Width": 0.0,
+            "RoundingType": "ESlateBrushRoundingType::HalfHeightRadius",
+            "bUseBrushTransparency": false
+          },
+          "UVRegion": {
+            "Min": {
+              "X": 0.0,
+              "Y": 0.0
+            },
+            "Max": {
+              "X": 0.0,
+              "Y": 0.0
+            },
+            "bIsValid": 0
+          },
+          "bIsDynamicallyLoaded": false,
+          "ResourceName": "None"
+        },
+        "bShowActiveDescription": false,
+        "Description": {
+          "CultureInvariantString": null
+        },
+        "UnlockScene": "None",
+        "UnlockTips": {
+          "TableId": "/Game/Text/ST_Common.ST_Common",
+          "Key": "ui_functionUnlock_condition_quest",
+          "SourceString": "完成任务「{0} 」后解锁",
+          "LocalizedString": "完成任务「{0} 」后解锁"
+        },
+        "bEnableQuickMenuOption": false,
+        "QuickMenuIndex_Keyboard": 0,
+        "QuickMenuIndex_Gamepad": 0,
+        "Place": "EQuickMenuSettingsButtonPlace::None"
+      },
+      "YunNTE": {
+        "Comment": "云·异环",
+        "ActivatedOnEditor": true,
+        "ID": "YunNTE",
+        "SwitchID": "ESwitchType::Cloud",
+        "Requires": [
+          {
+            "ActiveType": "EFunctionUnlockActiveType::SpecifiedQuest",
+            "MaxValue": 1,
+            "ID": "q110027"
+          }
+        ],
+        "ConditionType": "EFunctionUnlockConditionType::And",
+        "Actions": [],
+        "UINameToOpen": "YunNTE",
+        "UIExtendParameter": "None",
+        "DisplayName": {
+          "TableId": "/Game/Text/ST_Ui.ST_Ui",
+          "Key": "YunNTE_name",
+          "SourceString": "云·异环",
+          "LocalizedString": "云·异环"
+        },
+        "icon": {
+          "TintColor": {
+            "SpecifiedColor": {
+              "R": 1.0,
+              "G": 1.0,
+              "B": 1.0,
+              "A": 1.0,
+              "Hex": "FFFFFF"
+            },
+            "ColorUseRule": "ESlateColorStylingMode::UseColor_Specified"
+          },
+          "DrawAs": "ESlateBrushDrawType::Image",
+          "Tiling": "ESlateBrushTileType::NoTile",
+          "Mirroring": "ESlateBrushMirrorType::NoMirror",
+          "ImageType": "ESlateBrushImageType::NoImage",
+          "ImageSize": {
+            "X": 32.0,
+            "Y": 32.0
+          },
+          "Margin": {
+            "Left": 0.0,
+            "Top": 0.0,
+            "Right": 0.0,
+            "Bottom": 0.0
+          },
+          "ResourceObject": null,
+          "OutlineSettings": {
+            "CornerRadii": {
+              "X": 0.0,
+              "Y": 0.0,
+              "Z": 0.0,
+              "W": 0.0
+            },
+            "Color": {
+              "SpecifiedColor": {
+                "R": 0.0,
+                "G": 0.0,
+                "B": 0.0,
+                "A": 0.0,
+                "Hex": "000000"
+              },
+              "ColorUseRule": "ESlateColorStylingMode::UseColor_Specified"
+            },
+            "Width": 0.0,
+            "RoundingType": "ESlateBrushRoundingType::HalfHeightRadius",
+            "bUseBrushTransparency": false
+          },
+          "UVRegion": {
+            "Min": {
+              "X": 0.0,
+              "Y": 0.0
+            },
+            "Max": {
+              "X": 0.0,
+              "Y": 0.0
+            },
+            "bIsValid": 0
+          },
+          "bIsDynamicallyLoaded": false,
+          "ResourceName": "None"
+        },
+        "bShowActiveDescription": false,
+        "Description": {
+          "CultureInvariantString": null
+        },
+        "UnlockScene": "None",
+        "UnlockTips": {
+          "CultureInvariantString": null
+        },
+        "bEnableQuickMenuOption": false,
+        "QuickMenuIndex_Keyboard": 0,
+        "QuickMenuIndex_Gamepad": 0,
+        "Place": "EQuickMenuSettingsButtonPlace::None"
+      },
+      "BidKing": {
+        "Comment": "即刻落槌",
+        "ActivatedOnEditor": false,
+        "ID": "BidKing",
+        "SwitchID": "ESwitchType::None",
+        "Requires": [
+          {
+            "ActiveType": "EFunctionUnlockActiveType::TycoonLevel",
+            "MaxValue": 10,
+            "ID": "None"
+          },
+          {
+            "ActiveType": "EFunctionUnlockActiveType::SpecifiedQuest",
+            "MaxValue": 0,
+            "ID": "B110112"
+          }
+        ],
+        "ConditionType": "EFunctionUnlockConditionType::And",
+        "Actions": [],
+        "UINameToOpen": "BidKingMainForm",
+        "UIExtendParameter": "None",
+        "DisplayName": {
+          "TableId": "/Game/Text/ST_UI_GYJ.ST_UI_GYJ",
+          "Key": "BPUI_BidKingMainForm_Title",
+          "SourceString": "即刻落槌",
+          "LocalizedString": "即刻落槌"
+        },
+        "icon": {
+          "TintColor": {
+            "SpecifiedColor": {
+              "R": 1.0,
+              "G": 1.0,
+              "B": 1.0,
+              "A": 1.0,
+              "Hex": "FFFFFF"
+            },
+            "ColorUseRule": "ESlateColorStylingMode::UseColor_Specified"
+          },
+          "DrawAs": "ESlateBrushDrawType::Image",
+          "Tiling": "ESlateBrushTileType::NoTile",
+          "Mirroring": "ESlateBrushMirrorType::NoMirror",
+          "ImageType": "ESlateBrushImageType::FullColor",
+          "ImageSize": {
+            "X": 128.0,
+            "Y": 128.0
+          },
+          "Margin": {
+            "Left": 0.0,
+            "Top": 0.0,
+            "Right": 0.0,
+            "Bottom": 0.0
+          },
+          "ResourceObject": null,
+          "OutlineSettings": {
+            "CornerRadii": {
+              "X": 0.0,
+              "Y": 0.0,
+              "Z": 0.0,
+              "W": 0.0
+            },
+            "Color": {
+              "SpecifiedColor": {
+                "R": 0.0,
+                "G": 0.0,
+                "B": 0.0,
+                "A": 0.0,
+                "Hex": "000000"
+              },
+              "ColorUseRule": "ESlateColorStylingMode::UseColor_Specified"
+            },
+            "Width": 0.0,
+            "RoundingType": "ESlateBrushRoundingType::HalfHeightRadius",
+            "bUseBrushTransparency": false
+          },
+          "UVRegion": {
+            "Min": {
+              "X": 0.0,
+              "Y": 0.0
+            },
+            "Max": {
+              "X": 0.0,
+              "Y": 0.0
+            },
+            "bIsValid": 0
+          },
+          "bIsDynamicallyLoaded": false,
+          "ResourceName": "None"
+        },
+        "bShowActiveDescription": false,
+        "Description": {
+          "CultureInvariantString": null
+        },
+        "UnlockScene": "None",
+        "UnlockTips": {
+          "CultureInvariantString": null
+        },
+        "bEnableQuickMenuOption": false,
+        "QuickMenuIndex_Keyboard": 0,
+        "QuickMenuIndex_Gamepad": 0,
+        "Place": "EQuickMenuSettingsButtonPlace::None"
+      },
+      "ShinkuPromotion": {
+        "Comment": "真红转职",
+        "ActivatedOnEditor": false,
+        "ID": "ShinkuPromotion",
+        "SwitchID": "ESwitchType::None",
+        "Requires": [
+          {
+            "ActiveType": "EFunctionUnlockActiveType::SpecifiedQuest",
+            "MaxValue": 1,
+            "ID": "L110347"
+          }
+        ],
+        "ConditionType": "EFunctionUnlockConditionType::And",
+        "Actions": [],
+        "UINameToOpen": "None",
+        "UIExtendParameter": "None",
+        "DisplayName": {
+          "CultureInvariantString": null
+        },
+        "icon": {
+          "TintColor": {
+            "SpecifiedColor": {
+              "R": 1.0,
+              "G": 1.0,
+              "B": 1.0,
+              "A": 1.0,
+              "Hex": "FFFFFF"
+            },
+            "ColorUseRule": "ESlateColorStylingMode::UseColor_Specified"
+          },
+          "DrawAs": "ESlateBrushDrawType::Image",
+          "Tiling": "ESlateBrushTileType::NoTile",
+          "Mirroring": "ESlateBrushMirrorType::NoMirror",
+          "ImageType": "ESlateBrushImageType::NoImage",
+          "ImageSize": {
+            "X": 32.0,
+            "Y": 32.0
+          },
+          "Margin": {
+            "Left": 0.0,
+            "Top": 0.0,
+            "Right": 0.0,
+            "Bottom": 0.0
+          },
+          "ResourceObject": null,
+          "OutlineSettings": {
+            "CornerRadii": {
+              "X": 0.0,
+              "Y": 0.0,
+              "Z": 0.0,
+              "W": 0.0
+            },
+            "Color": {
+              "SpecifiedColor": {
+                "R": 0.0,
+                "G": 0.0,
+                "B": 0.0,
+                "A": 0.0,
+                "Hex": "000000"
+              },
+              "ColorUseRule": "ESlateColorStylingMode::UseColor_Specified"
+            },
+            "Width": 0.0,
+            "RoundingType": "ESlateBrushRoundingType::HalfHeightRadius",
+            "bUseBrushTransparency": false
+          },
+          "UVRegion": {
+            "Min": {
+              "X": 0.0,
+              "Y": 0.0
+            },
+            "Max": {
+              "X": 0.0,
+              "Y": 0.0
+            },
+            "bIsValid": 0
+          },
+          "bIsDynamicallyLoaded": false,
+          "ResourceName": "None"
+        },
+        "bShowActiveDescription": false,
+        "Description": {
+          "CultureInvariantString": null
+        },
+        "UnlockScene": "None",
+        "UnlockTips": {
+          "CultureInvariantString": null
+        },
+        "bEnableQuickMenuOption": false,
+        "QuickMenuIndex_Keyboard": 0,
+        "QuickMenuIndex_Gamepad": 0,
+        "Place": "EQuickMenuSettingsButtonPlace::None"
+      },
+      "FinalTowerAdventure": {
+        "Comment": "真红玩法探索指南",
+        "ActivatedOnEditor": false,
+        "ID": "FinalTowerAdventure",
+        "SwitchID": "ESwitchType::FinalTowerAdventure",
+        "Requires": [
+          {
+            "ActiveType": "EFunctionUnlockActiveType::SpecifiedQuest",
+            "MaxValue": 1,
+            "ID": "L110305"
+          }
+        ],
+        "ConditionType": "EFunctionUnlockConditionType::And",
+        "Actions": [],
+        "UINameToOpen": "None",
+        "UIExtendParameter": "None",
+        "DisplayName": {
+          "CultureInvariantString": null
+        },
+        "icon": {
+          "TintColor": {
+            "SpecifiedColor": {
+              "R": 1.0,
+              "G": 1.0,
+              "B": 1.0,
+              "A": 1.0,
+              "Hex": "FFFFFF"
+            },
+            "ColorUseRule": "ESlateColorStylingMode::UseColor_Specified"
+          },
+          "DrawAs": "ESlateBrushDrawType::Image",
+          "Tiling": "ESlateBrushTileType::NoTile",
+          "Mirroring": "ESlateBrushMirrorType::NoMirror",
+          "ImageType": "ESlateBrushImageType::NoImage",
+          "ImageSize": {
+            "X": 32.0,
+            "Y": 32.0
+          },
+          "Margin": {
+            "Left": 0.0,
+            "Top": 0.0,
+            "Right": 0.0,
+            "Bottom": 0.0
+          },
+          "ResourceObject": null,
+          "OutlineSettings": {
+            "CornerRadii": {
+              "X": 0.0,
+              "Y": 0.0,
+              "Z": 0.0,
+              "W": 0.0
+            },
+            "Color": {
+              "SpecifiedColor": {
+                "R": 0.0,
+                "G": 0.0,
+                "B": 0.0,
+                "A": 0.0,
+                "Hex": "000000"
+              },
+              "ColorUseRule": "ESlateColorStylingMode::UseColor_Specified"
+            },
+            "Width": 0.0,
+            "RoundingType": "ESlateBrushRoundingType::HalfHeightRadius",
+            "bUseBrushTransparency": false
+          },
+          "UVRegion": {
+            "Min": {
+              "X": 0.0,
+              "Y": 0.0
+            },
+            "Max": {
+              "X": 0.0,
+              "Y": 0.0
+            },
+            "bIsValid": 0
+          },
+          "bIsDynamicallyLoaded": false,
+          "ResourceName": "None"
+        },
+        "bShowActiveDescription": false,
+        "Description": {
+          "CultureInvariantString": null
+        },
+        "UnlockScene": "None",
+        "UnlockTips": {
+          "CultureInvariantString": null
+        },
+        "bEnableQuickMenuOption": false,
+        "QuickMenuIndex_Keyboard": 0,
+        "QuickMenuIndex_Gamepad": 0,
+        "Place": "EQuickMenuSettingsButtonPlace::None"
+      },
+      "BidKing_Unlock": {
+        "Comment": "即刻落槌等级判断",
+        "ActivatedOnEditor": false,
+        "ID": "BidKing_Unlock",
+        "SwitchID": "ESwitchType::None",
+        "Requires": [
+          {
+            "ActiveType": "EFunctionUnlockActiveType::TycoonLevel",
+            "MaxValue": 10,
+            "ID": "None"
+          }
+        ],
+        "ConditionType": "EFunctionUnlockConditionType::And",
+        "Actions": [],
+        "UINameToOpen": "None",
+        "UIExtendParameter": "None",
+        "DisplayName": {
+          "TableId": "/Game/Text/ST_UI_GYJ.ST_UI_GYJ",
+          "Key": "BPUI_BidKingMainForm_Title",
+          "SourceString": "即刻落槌",
+          "LocalizedString": "即刻落槌"
+        },
+        "icon": {
+          "TintColor": {
+            "SpecifiedColor": {
+              "R": 1.0,
+              "G": 1.0,
+              "B": 1.0,
+              "A": 1.0,
+              "Hex": "FFFFFF"
+            },
+            "ColorUseRule": "ESlateColorStylingMode::UseColor_Specified"
+          },
+          "DrawAs": "ESlateBrushDrawType::Image",
+          "Tiling": "ESlateBrushTileType::NoTile",
+          "Mirroring": "ESlateBrushMirrorType::NoMirror",
+          "ImageType": "ESlateBrushImageType::FullColor",
+          "ImageSize": {
+            "X": 128.0,
+            "Y": 128.0
+          },
+          "Margin": {
+            "Left": 0.0,
+            "Top": 0.0,
+            "Right": 0.0,
+            "Bottom": 0.0
+          },
+          "ResourceObject": null,
+          "OutlineSettings": {
+            "CornerRadii": {
+              "X": 0.0,
+              "Y": 0.0,
+              "Z": 0.0,
+              "W": 0.0
+            },
+            "Color": {
+              "SpecifiedColor": {
+                "R": 0.0,
+                "G": 0.0,
+                "B": 0.0,
+                "A": 0.0,
+                "Hex": "000000"
+              },
+              "ColorUseRule": "ESlateColorStylingMode::UseColor_Specified"
+            },
+            "Width": 0.0,
+            "RoundingType": "ESlateBrushRoundingType::HalfHeightRadius",
+            "bUseBrushTransparency": false
+          },
+          "UVRegion": {
+            "Min": {
+              "X": 0.0,
+              "Y": 0.0
+            },
+            "Max": {
+              "X": 0.0,
+              "Y": 0.0
+            },
+            "bIsValid": 0
+          },
+          "bIsDynamicallyLoaded": false,
+          "ResourceName": "None"
+        },
+        "bShowActiveDescription": false,
+        "Description": {
+          "CultureInvariantString": null
+        },
+        "UnlockScene": "None",
+        "UnlockTips": {
+          "TableId": "/Game/Text/ST_UI_GYJ.ST_UI_GYJ",
+          "Key": "Tycoon_lv10",
+          "SourceString": "大亨10级解锁",
+          "LocalizedString": "大亨10级解锁"
+        },
+        "bEnableQuickMenuOption": false,
+        "QuickMenuIndex_Keyboard": 0,
+        "QuickMenuIndex_Gamepad": 0,
+        "Place": "EQuickMenuSettingsButtonPlace::None"
+      },
+      "Volleyball": {
+        "Comment": "沙滩排球",
+        "ActivatedOnEditor": true,
+        "ID": "Volleyball",
+        "SwitchID": "ESwitchType::Volleyball",
+        "Requires": [
+          {
+            "ActiveType": "EFunctionUnlockActiveType::TycoonLevel",
+            "MaxValue": 2,
+            "ID": "None"
+          },
+          {
+            "ActiveType": "EFunctionUnlockActiveType::PlayerLevel",
+            "MaxValue": 16,
+            "ID": "None"
+          }
+        ],
+        "ConditionType": "EFunctionUnlockConditionType::Or",
+        "Actions": [],
+        "UINameToOpen": "None",
+        "UIExtendParameter": "None",
+        "DisplayName": {
+          "TableId": "/Game/Text/ST_UI_Volleyball.ST_UI_Volleyball",
+          "Key": "UI_Volleyball",
+          "SourceString": "排球之星",
+          "LocalizedString": "排球之星"
+        },
+        "icon": {
+          "TintColor": {
+            "SpecifiedColor": {
+              "R": 1.0,
+              "G": 1.0,
+              "B": 1.0,
+              "A": 1.0,
+              "Hex": "FFFFFF"
+            },
+            "ColorUseRule": "ESlateColorStylingMode::UseColor_Specified"
+          },
+          "DrawAs": "ESlateBrushDrawType::Image",
+          "Tiling": "ESlateBrushTileType::NoTile",
+          "Mirroring": "ESlateBrushMirrorType::NoMirror",
+          "ImageType": "ESlateBrushImageType::FullColor",
+          "ImageSize": {
+            "X": 128.0,
+            "Y": 128.0
+          },
+          "Margin": {
+            "Left": 0.0,
+            "Top": 0.0,
+            "Right": 0.0,
+            "Bottom": 0.0
+          },
+          "ResourceObject": {
+            "ObjectName": "Texture2D'SaiChe'",
+            "ObjectPath": "/Game/UI/UI/common/function/SaiChe.0"
+          },
+          "OutlineSettings": {
+            "CornerRadii": {
+              "X": 0.0,
+              "Y": 0.0,
+              "Z": 0.0,
+              "W": 0.0
+            },
+            "Color": {
+              "SpecifiedColor": {
+                "R": 0.0,
+                "G": 0.0,
+                "B": 0.0,
+                "A": 0.0,
+                "Hex": "000000"
+              },
+              "ColorUseRule": "ESlateColorStylingMode::UseColor_Specified"
+            },
+            "Width": 0.0,
+            "RoundingType": "ESlateBrushRoundingType::HalfHeightRadius",
+            "bUseBrushTransparency": false
+          },
+          "UVRegion": {
+            "Min": {
+              "X": 0.0,
+              "Y": 0.0
+            },
+            "Max": {
+              "X": 0.0,
+              "Y": 0.0
+            },
+            "bIsValid": 0
+          },
+          "bIsDynamicallyLoaded": false,
+          "ResourceName": "None"
+        },
+        "bShowActiveDescription": false,
+        "Description": {
+          "CultureInvariantString": null
+        },
+        "UnlockScene": "None",
+        "UnlockTips": {
+          "TableId": "/Game/Text/ST_Common.ST_Common",
+          "Key": "ui_functionUnlock_condition_tycoonLevel",
+          "SourceString": "大亨计划{0}级解锁",
+          "LocalizedString": "大亨计划{0}级解锁"
+        },
+        "bEnableQuickMenuOption": false,
+        "QuickMenuIndex_Keyboard": 0,
+        "QuickMenuIndex_Gamepad": 0,
+        "Place": "EQuickMenuSettingsButtonPlace::None"
+      },
+      "VolleyballWeek": {
+        "Comment": "沙滩排球周赛",
+        "ActivatedOnEditor": false,
+        "ID": "VolleyballWeek",
+        "SwitchID": "ESwitchType::VolleyballWeekly",
+        "Requires": [
+          {
+            "ActiveType": "EFunctionUnlockActiveType::VolleyPVEChaID",
+            "MaxValue": 0,
+            "ID": "Change1"
+          },
+          {
+            "ActiveType": "EFunctionUnlockActiveType::TycoonLevel",
+            "MaxValue": 10,
+            "ID": "None"
+          }
+        ],
+        "ConditionType": "EFunctionUnlockConditionType::And",
+        "Actions": [],
+        "UINameToOpen": "None",
+        "UIExtendParameter": "None",
+        "DisplayName": {
+          "TableId": "/Game/Text/ST_UI_Volleyball.ST_UI_Volleyball",
+          "Key": "UI_Volleyball",
+          "SourceString": "排球之星",
+          "LocalizedString": "排球之星"
+        },
+        "icon": {
+          "TintColor": {
+            "SpecifiedColor": {
+              "R": 1.0,
+              "G": 1.0,
+              "B": 1.0,
+              "A": 1.0,
+              "Hex": "FFFFFF"
+            },
+            "ColorUseRule": "ESlateColorStylingMode::UseColor_Specified"
+          },
+          "DrawAs": "ESlateBrushDrawType::Image",
+          "Tiling": "ESlateBrushTileType::NoTile",
+          "Mirroring": "ESlateBrushMirrorType::NoMirror",
+          "ImageType": "ESlateBrushImageType::FullColor",
+          "ImageSize": {
+            "X": 128.0,
+            "Y": 128.0
+          },
+          "Margin": {
+            "Left": 0.0,
+            "Top": 0.0,
+            "Right": 0.0,
+            "Bottom": 0.0
+          },
+          "ResourceObject": {
+            "ObjectName": "Texture2D'SaiChe'",
+            "ObjectPath": "/Game/UI/UI/common/function/SaiChe.0"
+          },
+          "OutlineSettings": {
+            "CornerRadii": {
+              "X": 0.0,
+              "Y": 0.0,
+              "Z": 0.0,
+              "W": 0.0
+            },
+            "Color": {
+              "SpecifiedColor": {
+                "R": 0.0,
+                "G": 0.0,
+                "B": 0.0,
+                "A": 0.0,
+                "Hex": "000000"
+              },
+              "ColorUseRule": "ESlateColorStylingMode::UseColor_Specified"
+            },
+            "Width": 0.0,
+            "RoundingType": "ESlateBrushRoundingType::HalfHeightRadius",
+            "bUseBrushTransparency": false
+          },
+          "UVRegion": {
+            "Min": {
+              "X": 0.0,
+              "Y": 0.0
+            },
+            "Max": {
+              "X": 0.0,
+              "Y": 0.0
+            },
+            "bIsValid": 0
+          },
+          "bIsDynamicallyLoaded": false,
+          "ResourceName": "None"
+        },
+        "bShowActiveDescription": false,
+        "Description": {
+          "CultureInvariantString": null
+        },
+        "UnlockScene": "None",
+        "UnlockTips": {
+          "TableId": "/Game/Text/ST_UI_Volleyball.ST_UI_Volleyball",
+          "Key": "Volleyball_lock",
+          "SourceString": "大亨{1}级解锁周常赛事（需先通关新秀赛事：{0}）",
+          "LocalizedString": "大亨{1}级解锁周常赛事（需先通关新秀赛事：{0}）"
+        },
+        "bEnableQuickMenuOption": false,
+        "QuickMenuIndex_Keyboard": 0,
+        "QuickMenuIndex_Gamepad": 0,
+        "Place": "EQuickMenuSettingsButtonPlace::None"
+      },
+      "actwork": {
+        "Comment": "工地",
+        "ActivatedOnEditor": false,
+        "ID": "actwork",
+        "SwitchID": "ESwitchType::ConstructionWork",
+        "Requires": [
+          {
+            "ActiveType": "EFunctionUnlockActiveType::TycoonLevel",
+            "MaxValue": 2,
+            "ID": "None"
+          }
+        ],
+        "ConditionType": "EFunctionUnlockConditionType::And",
+        "Actions": [],
+        "UINameToOpen": "None",
+        "UIExtendParameter": "None",
+        "DisplayName": {
+          "TableId": "/Game/Text/ST_UI_C.ST_UI_C",
+          "Key": "DT_CityGamePlayDataTable_actwork",
+          "SourceString": "添砖加瓦",
+          "LocalizedString": "添砖加瓦"
+        },
+        "icon": {
+          "TintColor": {
+            "SpecifiedColor": {
+              "R": 1.0,
+              "G": 1.0,
+              "B": 1.0,
+              "A": 1.0,
+              "Hex": "FFFFFF"
+            },
+            "ColorUseRule": "ESlateColorStylingMode::UseColor_Specified"
+          },
+          "DrawAs": "ESlateBrushDrawType::Image",
+          "Tiling": "ESlateBrushTileType::NoTile",
+          "Mirroring": "ESlateBrushMirrorType::NoMirror",
+          "ImageType": "ESlateBrushImageType::FullColor",
+          "ImageSize": {
+            "X": 64.0,
+            "Y": 64.0
+          },
+          "Margin": {
+            "Left": 0.0,
+            "Top": 0.0,
+            "Right": 0.0,
+            "Bottom": 0.0
+          },
+          "ResourceObject": {
+            "ObjectName": "Texture2D'YH_UI_Mapicon_050gongdi'",
+            "ObjectPath": "/Game/UI/UI/minimap/minimapicon/Normal/small/YH_UI_Mapicon_050gongdi.0"
+          },
+          "OutlineSettings": {
+            "CornerRadii": {
+              "X": 0.0,
+              "Y": 0.0,
+              "Z": 0.0,
+              "W": 0.0
+            },
+            "Color": {
+              "SpecifiedColor": {
+                "R": 0.0,
+                "G": 0.0,
+                "B": 0.0,
+                "A": 0.0,
+                "Hex": "000000"
+              },
+              "ColorUseRule": "ESlateColorStylingMode::UseColor_Specified"
+            },
+            "Width": 0.0,
+            "RoundingType": "ESlateBrushRoundingType::HalfHeightRadius",
+            "bUseBrushTransparency": false
+          },
+          "UVRegion": {
+            "Min": {
+              "X": 0.0,
+              "Y": 0.0
+            },
+            "Max": {
+              "X": 0.0,
+              "Y": 0.0
+            },
+            "bIsValid": 0
+          },
+          "bIsDynamicallyLoaded": false,
+          "ResourceName": "None"
+        },
+        "bShowActiveDescription": false,
+        "Description": {
+          "CultureInvariantString": null
+        },
+        "UnlockScene": "None",
+        "UnlockTips": {
+          "TableId": "/Game/Text/ST_Common.ST_Common",
+          "Key": "ui_functionUnlock_condition_tycoonLevel",
+          "SourceString": "大亨计划{0}级解锁",
+          "LocalizedString": "大亨计划{0}级解锁"
+        },
+        "bEnableQuickMenuOption": false,
+        "QuickMenuIndex_Keyboard": 0,
+        "QuickMenuIndex_Gamepad": 0,
+        "Place": "EQuickMenuSettingsButtonPlace::None"
+      },
+      "TycoonIncentivePayment": {
+        "Comment": "ly大亨计划激励金",
+        "ActivatedOnEditor": false,
+        "ID": "TycoonIncentivePayment",
+        "SwitchID": "ESwitchType::None",
+        "Requires": [
+          {
+            "ActiveType": "EFunctionUnlockActiveType::TycoonLevel",
+            "MaxValue": 10,
+            "ID": "None"
+          }
+        ],
+        "ConditionType": "EFunctionUnlockConditionType::And",
+        "Actions": [],
+        "UINameToOpen": "None",
+        "UIExtendParameter": "None",
+        "DisplayName": {
+          "TableId": "/Game/Text/UI/ST_LyyUI.ST_LyyUI",
+          "Key": "YHUI_Robbank_034",
+          "SourceString": "大亨计划激励金",
+          "LocalizedString": "大亨计划激励金"
+        },
+        "icon": {
+          "TintColor": {
+            "SpecifiedColor": {
+              "R": 1.0,
+              "G": 1.0,
+              "B": 1.0,
+              "A": 1.0,
+              "Hex": "FFFFFF"
+            },
+            "ColorUseRule": "ESlateColorStylingMode::UseColor_Specified"
+          },
+          "DrawAs": "ESlateBrushDrawType::Image",
+          "Tiling": "ESlateBrushTileType::NoTile",
+          "Mirroring": "ESlateBrushMirrorType::NoMirror",
+          "ImageType": "ESlateBrushImageType::FullColor",
+          "ImageSize": {
+            "X": 128.0,
+            "Y": 128.0
+          },
+          "Margin": {
+            "Left": 0.0,
+            "Top": 0.0,
+            "Right": 0.0,
+            "Bottom": 0.0
+          },
+          "ResourceObject": {
+            "ObjectName": "Texture2D'dushidaheng'",
+            "ObjectPath": "/Game/UI/UI/common/function/FunctionEntrance/dushidaheng.0"
+          },
+          "OutlineSettings": {
+            "CornerRadii": {
+              "X": 0.0,
+              "Y": 0.0,
+              "Z": 0.0,
+              "W": 0.0
+            },
+            "Color": {
+              "SpecifiedColor": {
+                "R": 0.0,
+                "G": 0.0,
+                "B": 0.0,
+                "A": 0.0,
+                "Hex": "000000"
+              },
+              "ColorUseRule": "ESlateColorStylingMode::UseColor_Specified"
+            },
+            "Width": 0.0,
+            "RoundingType": "ESlateBrushRoundingType::HalfHeightRadius",
+            "bUseBrushTransparency": false
+          },
+          "UVRegion": {
+            "Min": {
+              "X": 0.0,
+              "Y": 0.0
+            },
+            "Max": {
+              "X": 0.0,
+              "Y": 0.0
+            },
+            "bIsValid": 0
+          },
+          "bIsDynamicallyLoaded": false,
+          "ResourceName": "None"
+        },
+        "bShowActiveDescription": false,
+        "Description": {
+          "CultureInvariantString": null
+        },
+        "UnlockScene": "None",
+        "UnlockTips": {
+          "TableId": "/Game/Text/ST_Common.ST_Common",
+          "Key": "ui_functionUnlock_condition_tycoonLevel",
+          "SourceString": "大亨计划{0}级解锁",
+          "LocalizedString": "大亨计划{0}级解锁"
+        },
+        "bEnableQuickMenuOption": false,
+        "QuickMenuIndex_Keyboard": 22,
+        "QuickMenuIndex_Gamepad": 22,
+        "Place": "EQuickMenuSettingsButtonPlace::None"
+      },
+      "PropHunt": {
+        "Comment": "躲猫猫等级判断",
+        "ActivatedOnEditor": false,
+        "ID": "PropHunt",
+        "SwitchID": "ESwitchType::None",
+        "Requires": [
+          {
+            "ActiveType": "EFunctionUnlockActiveType::PlayerLevel",
+            "MaxValue": 11,
+            "ID": "None"
+          }
+        ],
+        "ConditionType": "EFunctionUnlockConditionType::And",
+        "Actions": [],
+        "UINameToOpen": "None",
+        "UIExtendParameter": "None",
+        "DisplayName": {
+          "TableId": "/Game/Text/ST_Ui.ST_Ui",
+          "Key": "PropHunt_Title",
+          "SourceString": "徊影憧憧",
+          "LocalizedString": "徊影憧憧"
+        },
+        "icon": {
+          "TintColor": {
+            "SpecifiedColor": {
+              "R": 1.0,
+              "G": 1.0,
+              "B": 1.0,
+              "A": 1.0,
+              "Hex": "FFFFFF"
+            },
+            "ColorUseRule": "ESlateColorStylingMode::UseColor_Specified"
+          },
+          "DrawAs": "ESlateBrushDrawType::Image",
+          "Tiling": "ESlateBrushTileType::NoTile",
+          "Mirroring": "ESlateBrushMirrorType::NoMirror",
+          "ImageType": "ESlateBrushImageType::FullColor",
+          "ImageSize": {
+            "X": 128.0,
+            "Y": 128.0
+          },
+          "Margin": {
+            "Left": 0.0,
+            "Top": 0.0,
+            "Right": 0.0,
+            "Bottom": 0.0
+          },
+          "ResourceObject": null,
+          "OutlineSettings": {
+            "CornerRadii": {
+              "X": 0.0,
+              "Y": 0.0,
+              "Z": 0.0,
+              "W": 0.0
+            },
+            "Color": {
+              "SpecifiedColor": {
+                "R": 0.0,
+                "G": 0.0,
+                "B": 0.0,
+                "A": 0.0,
+                "Hex": "000000"
+              },
+              "ColorUseRule": "ESlateColorStylingMode::UseColor_Specified"
+            },
+            "Width": 0.0,
+            "RoundingType": "ESlateBrushRoundingType::HalfHeightRadius",
+            "bUseBrushTransparency": false
+          },
+          "UVRegion": {
+            "Min": {
+              "X": 0.0,
+              "Y": 0.0
+            },
+            "Max": {
+              "X": 0.0,
+              "Y": 0.0
+            },
+            "bIsValid": 0
+          },
+          "bIsDynamicallyLoaded": false,
+          "ResourceName": "None"
+        },
+        "bShowActiveDescription": false,
+        "Description": {
+          "CultureInvariantString": null
+        },
+        "UnlockScene": "None",
+        "UnlockTips": {
+          "TableId": "/Game/Text/ST_UI_lsh.ST_UI_lsh",
+          "Key": "PropHunt_unlock",
+          "SourceString": "需要达到猎人等级11级后解锁",
+          "LocalizedString": "需要达到猎人等级11级后解锁"
+        },
+        "bEnableQuickMenuOption": false,
+        "QuickMenuIndex_Keyboard": 0,
+        "QuickMenuIndex_Gamepad": 0,
+        "Place": "EQuickMenuSettingsButtonPlace::None"
+      },
+      "DroneFilming": {
+        "Comment": "无人机跟拍",
+        "ActivatedOnEditor": false,
+        "ID": "DroneFilming",
+        "SwitchID": "ESwitchType::None",
+        "Requires": [
+          {
+            "ActiveType": "EFunctionUnlockActiveType::PukalandLevel",
+            "MaxValue": 15,
+            "ID": "None"
+          }
+        ],
+        "ConditionType": "EFunctionUnlockConditionType::And",
+        "Actions": [],
+        "UINameToOpen": "None",
+        "UIExtendParameter": "None",
+        "DisplayName": {
+          "TableId": "/Game/Text/UI/ST_LyyUI.ST_LyyUI",
+          "Key": "DroneFilming",
+          "SourceString": "无人机跟拍",
+          "LocalizedString": "无人机跟拍"
+        },
+        "icon": {
+          "TintColor": {
+            "SpecifiedColor": {
+              "R": 1.0,
+              "G": 1.0,
+              "B": 1.0,
+              "A": 1.0,
+              "Hex": "FFFFFF"
+            },
+            "ColorUseRule": "ESlateColorStylingMode::UseColor_Specified"
+          },
+          "DrawAs": "ESlateBrushDrawType::Image",
+          "Tiling": "ESlateBrushTileType::NoTile",
+          "Mirroring": "ESlateBrushMirrorType::NoMirror",
+          "ImageType": "ESlateBrushImageType::FullColor",
+          "ImageSize": {
+            "X": 92.0,
+            "Y": 92.0
+          },
+          "Margin": {
+            "Left": 0.0,
+            "Top": 0.0,
+            "Right": 0.0,
+            "Bottom": 0.0
+          },
+          "ResourceObject": {
+            "ObjectName": "Texture2D'YH_UI_weipai_icon'",
+            "ObjectPath": "/Game/UI/UI/DelegateMission/YH_UI_weipai_icon.0"
+          },
+          "OutlineSettings": {
+            "CornerRadii": {
+              "X": 0.0,
+              "Y": 0.0,
+              "Z": 0.0,
+              "W": 0.0
+            },
+            "Color": {
+              "SpecifiedColor": {
+                "R": 0.0,
+                "G": 0.0,
+                "B": 0.0,
+                "A": 0.0,
+                "Hex": "000000"
+              },
+              "ColorUseRule": "ESlateColorStylingMode::UseColor_Specified"
+            },
+            "Width": 0.0,
+            "RoundingType": "ESlateBrushRoundingType::HalfHeightRadius",
+            "bUseBrushTransparency": false
+          },
+          "UVRegion": {
+            "Min": {
+              "X": 0.0,
+              "Y": 0.0
+            },
+            "Max": {
+              "X": 0.0,
+              "Y": 0.0
+            },
+            "bIsValid": 0
+          },
+          "bIsDynamicallyLoaded": false,
+          "ResourceName": "None"
+        },
+        "bShowActiveDescription": false,
+        "Description": {
+          "CultureInvariantString": null
+        },
+        "UnlockScene": "None",
+        "UnlockTips": {
+          "TableId": "/Game/Text/ST_Common.ST_Common",
+          "Key": "ui_functionUnlock_condition_TycoonPukalandLevel",
+          "SourceString": "噗卡计划{0}级解锁",
+          "LocalizedString": "噗卡计划{0}级解锁"
+        },
+        "bEnableQuickMenuOption": false,
+        "QuickMenuIndex_Keyboard": 22,
+        "QuickMenuIndex_Gamepad": 22,
+        "Place": "EQuickMenuSettingsButtonPlace::None"
+      },
+      "TycoonTraining": {
+        "Comment": "噗卡特训",
+        "ActivatedOnEditor": false,
+        "ID": "TycoonTraining",
+        "SwitchID": "ESwitchType::None",
+        "Requires": [
+          {
+            "ActiveType": "EFunctionUnlockActiveType::PukalandLevel",
+            "MaxValue": 7,
+            "ID": "None"
+          }
+        ],
+        "ConditionType": "EFunctionUnlockConditionType::And",
+        "Actions": [],
+        "UINameToOpen": "TycoonPukalandTraining",
+        "UIExtendParameter": "None",
+        "DisplayName": {
+          "TableId": "/Game/Text/UI/ST_LyyUI.ST_LyyUI",
+          "Key": "TycoonTraining",
+          "SourceString": "噗卡特训",
+          "LocalizedString": "噗卡特训"
+        },
+        "icon": {
+          "TintColor": {
+            "SpecifiedColor": {
+              "R": 1.0,
+              "G": 1.0,
+              "B": 1.0,
+              "A": 1.0,
+              "Hex": "FFFFFF"
+            },
+            "ColorUseRule": "ESlateColorStylingMode::UseColor_Specified"
+          },
+          "DrawAs": "ESlateBrushDrawType::Image",
+          "Tiling": "ESlateBrushTileType::NoTile",
+          "Mirroring": "ESlateBrushMirrorType::NoMirror",
+          "ImageType": "ESlateBrushImageType::FullColor",
+          "ImageSize": {
+            "X": 92.0,
+            "Y": 92.0
+          },
+          "Margin": {
+            "Left": 0.0,
+            "Top": 0.0,
+            "Right": 0.0,
+            "Bottom": 0.0
+          },
+          "ResourceObject": {
+            "ObjectName": "Texture2D'YH_UI_weipai_icon'",
+            "ObjectPath": "/Game/UI/UI/DelegateMission/YH_UI_weipai_icon.0"
+          },
+          "OutlineSettings": {
+            "CornerRadii": {
+              "X": 0.0,
+              "Y": 0.0,
+              "Z": 0.0,
+              "W": 0.0
+            },
+            "Color": {
+              "SpecifiedColor": {
+                "R": 0.0,
+                "G": 0.0,
+                "B": 0.0,
+                "A": 0.0,
+                "Hex": "000000"
+              },
+              "ColorUseRule": "ESlateColorStylingMode::UseColor_Specified"
+            },
+            "Width": 0.0,
+            "RoundingType": "ESlateBrushRoundingType::HalfHeightRadius",
+            "bUseBrushTransparency": false
+          },
+          "UVRegion": {
+            "Min": {
+              "X": 0.0,
+              "Y": 0.0
+            },
+            "Max": {
+              "X": 0.0,
+              "Y": 0.0
+            },
+            "bIsValid": 0
+          },
+          "bIsDynamicallyLoaded": false,
+          "ResourceName": "None"
+        },
+        "bShowActiveDescription": false,
+        "Description": {
+          "CultureInvariantString": null
+        },
+        "UnlockScene": "None",
+        "UnlockTips": {
+          "TableId": "/Game/Text/ST_Common.ST_Common",
+          "Key": "ui_functionUnlock_condition_TycoonPukalandLevel",
+          "SourceString": "噗卡计划{0}级解锁",
+          "LocalizedString": "噗卡计划{0}级解锁"
+        },
+        "bEnableQuickMenuOption": false,
+        "QuickMenuIndex_Keyboard": 22,
+        "QuickMenuIndex_Gamepad": 22,
+        "Place": "EQuickMenuSettingsButtonPlace::None"
+      },
+      "TycoonPukaland": {
+        "Comment": "噗卡计划",
+        "ActivatedOnEditor": false,
+        "ID": "TycoonPukaland",
+        "SwitchID": "ESwitchType::None",
+        "Requires": [
+          {
+            "ActiveType": "EFunctionUnlockActiveType::TycoonLevel",
+            "MaxValue": 16,
+            "ID": "None"
+          }
+        ],
+        "ConditionType": "EFunctionUnlockConditionType::And",
+        "Actions": [],
+        "UINameToOpen": "None",
+        "UIExtendParameter": "None",
+        "DisplayName": {
+          "TableId": "/Game/Text/UI/ST_LyyUI.ST_LyyUI",
+          "Key": "TycoonPukaland",
+          "SourceString": "噗卡计划",
+          "LocalizedString": "噗卡计划"
+        },
+        "icon": {
+          "TintColor": {
+            "SpecifiedColor": {
+              "R": 1.0,
+              "G": 1.0,
+              "B": 1.0,
+              "A": 1.0,
+              "Hex": "FFFFFF"
+            },
+            "ColorUseRule": "ESlateColorStylingMode::UseColor_Specified"
+          },
+          "DrawAs": "ESlateBrushDrawType::Image",
+          "Tiling": "ESlateBrushTileType::NoTile",
+          "Mirroring": "ESlateBrushMirrorType::NoMirror",
+          "ImageType": "ESlateBrushImageType::FullColor",
+          "ImageSize": {
+            "X": 92.0,
+            "Y": 92.0
+          },
+          "Margin": {
+            "Left": 0.0,
+            "Top": 0.0,
+            "Right": 0.0,
+            "Bottom": 0.0
+          },
+          "ResourceObject": {
+            "ObjectName": "Texture2D'YH_UI_weipai_icon'",
+            "ObjectPath": "/Game/UI/UI/DelegateMission/YH_UI_weipai_icon.0"
+          },
+          "OutlineSettings": {
+            "CornerRadii": {
+              "X": 0.0,
+              "Y": 0.0,
+              "Z": 0.0,
+              "W": 0.0
+            },
+            "Color": {
+              "SpecifiedColor": {
+                "R": 0.0,
+                "G": 0.0,
+                "B": 0.0,
+                "A": 0.0,
+                "Hex": "000000"
+              },
+              "ColorUseRule": "ESlateColorStylingMode::UseColor_Specified"
+            },
+            "Width": 0.0,
+            "RoundingType": "ESlateBrushRoundingType::HalfHeightRadius",
+            "bUseBrushTransparency": false
+          },
+          "UVRegion": {
+            "Min": {
+              "X": 0.0,
+              "Y": 0.0
+            },
+            "Max": {
+              "X": 0.0,
+              "Y": 0.0
+            },
+            "bIsValid": 0
+          },
+          "bIsDynamicallyLoaded": false,
+          "ResourceName": "None"
+        },
+        "bShowActiveDescription": false,
+        "Description": {
+          "CultureInvariantString": null
+        },
+        "UnlockScene": "None",
+        "UnlockTips": {
+          "TableId": "/Game/Text/ST_Common.ST_Common",
+          "Key": "ui_functionUnlock_condition_tycoonLevel",
+          "SourceString": "大亨计划{0}级解锁",
+          "LocalizedString": "大亨计划{0}级解锁"
+        },
+        "bEnableQuickMenuOption": false,
+        "QuickMenuIndex_Keyboard": 22,
+        "QuickMenuIndex_Gamepad": 22,
+        "Place": "EQuickMenuSettingsButtonPlace::None"
+      },
+      "EndlessTrial": {
+        "Comment": "全站深境",
+        "ActivatedOnEditor": false,
+        "ID": "EndlessTrial",
+        "SwitchID": "ESwitchType::None",
+        "Requires": [
+          {
+            "ActiveType": "EFunctionUnlockActiveType::PlayerLevel",
+            "MaxValue": 14,
+            "ID": "None"
+          }
+        ],
+        "ConditionType": "EFunctionUnlockConditionType::And",
+        "Actions": [],
+        "UINameToOpen": "None",
+        "UIExtendParameter": "None",
+        "DisplayName": {
+          "CultureInvariantString": null
+        },
+        "icon": {
+          "TintColor": {
+            "SpecifiedColor": {
+              "R": 1.0,
+              "G": 1.0,
+              "B": 1.0,
+              "A": 1.0,
+              "Hex": "FFFFFF"
+            },
+            "ColorUseRule": "ESlateColorStylingMode::UseColor_Specified"
+          },
+          "DrawAs": "ESlateBrushDrawType::Image",
+          "Tiling": "ESlateBrushTileType::NoTile",
+          "Mirroring": "ESlateBrushMirrorType::NoMirror",
+          "ImageType": "ESlateBrushImageType::NoImage",
+          "ImageSize": {
+            "X": 32.0,
+            "Y": 32.0
+          },
+          "Margin": {
+            "Left": 0.0,
+            "Top": 0.0,
+            "Right": 0.0,
+            "Bottom": 0.0
+          },
+          "ResourceObject": null,
+          "OutlineSettings": {
+            "CornerRadii": {
+              "X": 0.0,
+              "Y": 0.0,
+              "Z": 0.0,
+              "W": 0.0
+            },
+            "Color": {
+              "SpecifiedColor": {
+                "R": 0.0,
+                "G": 0.0,
+                "B": 0.0,
+                "A": 0.0,
+                "Hex": "000000"
+              },
+              "ColorUseRule": "ESlateColorStylingMode::UseColor_Specified"
+            },
+            "Width": 0.0,
+            "RoundingType": "ESlateBrushRoundingType::HalfHeightRadius",
+            "bUseBrushTransparency": false
+          },
+          "UVRegion": {
+            "Min": {
+              "X": 0.0,
+              "Y": 0.0
+            },
+            "Max": {
+              "X": 0.0,
+              "Y": 0.0
+            },
+            "bIsValid": 0
+          },
+          "bIsDynamicallyLoaded": false,
+          "ResourceName": "None"
+        },
+        "bShowActiveDescription": false,
+        "Description": {
+          "CultureInvariantString": null
+        },
+        "UnlockScene": "None",
+        "UnlockTips": {
+          "CultureInvariantString": null
+        },
+        "bEnableQuickMenuOption": false,
+        "QuickMenuIndex_Keyboard": 0,
+        "QuickMenuIndex_Gamepad": 0,
+        "Place": "EQuickMenuSettingsButtonPlace::None"
+      },
+      "LogisticsCenter": {
+        "Comment": "ly送货公司",
+        "ActivatedOnEditor": true,
+        "ID": "LogisticsCenter",
+        "SwitchID": "ESwitchType::Logistics",
+        "Requires": [
+          {
+            "ActiveType": "EFunctionUnlockActiveType::SpecifiedQuest",
+            "MaxValue": 1,
+            "ID": "S112101"
+          }
+        ],
+        "ConditionType": "EFunctionUnlockConditionType::And",
+        "Actions": [],
+        "UINameToOpen": "None",
+        "UIExtendParameter": "None",
+        "DisplayName": {
+          "CultureInvariantString": "送货公司"
+        },
+        "icon": {
+          "TintColor": {
+            "SpecifiedColor": {
+              "R": 1.0,
+              "G": 1.0,
+              "B": 1.0,
+              "A": 1.0,
+              "Hex": "FFFFFF"
+            },
+            "ColorUseRule": "ESlateColorStylingMode::UseColor_Specified"
+          },
+          "DrawAs": "ESlateBrushDrawType::Image",
+          "Tiling": "ESlateBrushTileType::NoTile",
+          "Mirroring": "ESlateBrushMirrorType::NoMirror",
+          "ImageType": "ESlateBrushImageType::FullColor",
+          "ImageSize": {
+            "X": 92.0,
+            "Y": 92.0
+          },
+          "Margin": {
+            "Left": 0.0,
+            "Top": 0.0,
+            "Right": 0.0,
+            "Bottom": 0.0
+          },
+          "ResourceObject": {
+            "ObjectName": "Texture2D'YH_UI_weipai_icon'",
+            "ObjectPath": "/Game/UI/UI/DelegateMission/YH_UI_weipai_icon.0"
+          },
+          "OutlineSettings": {
+            "CornerRadii": {
+              "X": 0.0,
+              "Y": 0.0,
+              "Z": 0.0,
+              "W": 0.0
+            },
+            "Color": {
+              "SpecifiedColor": {
+                "R": 0.0,
+                "G": 0.0,
+                "B": 0.0,
+                "A": 0.0,
+                "Hex": "000000"
+              },
+              "ColorUseRule": "ESlateColorStylingMode::UseColor_Specified"
+            },
+            "Width": 0.0,
+            "RoundingType": "ESlateBrushRoundingType::HalfHeightRadius",
+            "bUseBrushTransparency": false
+          },
+          "UVRegion": {
+            "Min": {
+              "X": 0.0,
+              "Y": 0.0
+            },
+            "Max": {
+              "X": 0.0,
+              "Y": 0.0
+            },
+            "bIsValid": 0
+          },
+          "bIsDynamicallyLoaded": false,
+          "ResourceName": "None"
+        },
+        "bShowActiveDescription": false,
+        "Description": {
+          "CultureInvariantString": null
+        },
+        "UnlockScene": "None",
+        "UnlockTips": {
+          "CultureInvariantString": null
+        },
+        "bEnableQuickMenuOption": false,
+        "QuickMenuIndex_Keyboard": 22,
+        "QuickMenuIndex_Gamepad": 22,
+        "Place": "EQuickMenuSettingsButtonPlace::None"
+      },
+      "ResourceManagement": {
+        "Comment": "资源管理默认开启",
+        "ActivatedOnEditor": false,
+        "ID": "ResourceManagement",
+        "SwitchID": "ESwitchType::None",
+        "Requires": [],
+        "ConditionType": "EFunctionUnlockConditionType::And",
+        "Actions": [],
+        "UINameToOpen": "None",
+        "UIExtendParameter": "None",
+        "DisplayName": {
+          "CultureInvariantString": null
+        },
+        "icon": {
+          "TintColor": {
+            "SpecifiedColor": {
+              "R": 1.0,
+              "G": 1.0,
+              "B": 1.0,
+              "A": 1.0,
+              "Hex": "FFFFFF"
+            },
+            "ColorUseRule": "ESlateColorStylingMode::UseColor_Specified"
+          },
+          "DrawAs": "ESlateBrushDrawType::Image",
+          "Tiling": "ESlateBrushTileType::NoTile",
+          "Mirroring": "ESlateBrushMirrorType::NoMirror",
+          "ImageType": "ESlateBrushImageType::NoImage",
+          "ImageSize": {
+            "X": 32.0,
+            "Y": 32.0
+          },
+          "Margin": {
+            "Left": 0.0,
+            "Top": 0.0,
+            "Right": 0.0,
+            "Bottom": 0.0
+          },
+          "ResourceObject": null,
+          "OutlineSettings": {
+            "CornerRadii": {
+              "X": 0.0,
+              "Y": 0.0,
+              "Z": 0.0,
+              "W": 0.0
+            },
+            "Color": {
+              "SpecifiedColor": {
+                "R": 0.0,
+                "G": 0.0,
+                "B": 0.0,
+                "A": 0.0,
+                "Hex": "000000"
+              },
+              "ColorUseRule": "ESlateColorStylingMode::UseColor_Specified"
+            },
+            "Width": 0.0,
+            "RoundingType": "ESlateBrushRoundingType::HalfHeightRadius",
+            "bUseBrushTransparency": false
+          },
+          "UVRegion": {
+            "Min": {
+              "X": 0.0,
+              "Y": 0.0
+            },
+            "Max": {
+              "X": 0.0,
+              "Y": 0.0
+            },
+            "bIsValid": 0
+          },
+          "bIsDynamicallyLoaded": false,
+          "ResourceName": "None"
+        },
+        "bShowActiveDescription": false,
+        "Description": {
+          "CultureInvariantString": null
+        },
+        "UnlockScene": "None",
+        "UnlockTips": {
+          "CultureInvariantString": null
+        },
+        "bEnableQuickMenuOption": false,
+        "QuickMenuIndex_Keyboard": 0,
+        "QuickMenuIndex_Gamepad": 0,
+        "Place": "EQuickMenuSettingsButtonPlace::None"
       }
     }
   }

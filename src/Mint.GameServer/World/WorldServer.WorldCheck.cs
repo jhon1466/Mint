@@ -610,7 +610,7 @@ public sealed partial class WorldServer
             Expect(session.Race?.Step == RacingSystem.Step.SpawnVehicle && await Drain() == 2, "the vehicle comes with the player");
             Expect(await Race(7) == 1 && await Race(9) == 1 && await Race(1) == 1 && session.Race?.Step == RacingSystem.Step.Ready, "countdown of the race");
             await Task.Delay(TimeSpan.FromSeconds(RacingSystem.ReadySeconds + 0.5));
-            Expect(session.Race?.Step == RacingSystem.Step.Gaming && await Drain() == 1, "the race begins");
+            Expect(session.Race?.Step == RacingSystem.Step.Gaming && await Drain() == 2, "the race begins, with its clock");
             Expect(await Race(2) == 1 && await Race(0x10) == 1 && session.Race is null, "the race is left");
             // A dungeon (F-253): the enemies wait for the player, and those that fall in the fight are counted.
             var visitor = Player();
@@ -759,6 +759,9 @@ public sealed partial class WorldServer
             Expect(await Call(4, TutorialSystem.MapTravelFn, w => w.Text("MapTransfer_00901").Bool(false)) == 0, "travel to a point that is not active");
             session.FormationPawns = [];
 
+            long owned = Has("OrdinaryMonMaterial_03_lv1");
+            Expect(await Call(4, ExplorationSystem.AddDropItemFn, w => w.Name("drop_mon_025_BP_World").Name("OrdinaryMonMaterial_03_lv1")) == 0 && Has("OrdinaryMonMaterial_03_lv1") == owned, "loot that nobody left");
+            session.TakenStones.Add("loot/A/drop_mon_025_BP_World/OrdinaryMonMaterial_03_lv1/2");
             Expect(await Call(4, ExplorationSystem.AddDropItemFn, w => w.Name("drop_mon_025_BP_World").Name("OrdinaryMonMaterial_03_lv1")) == 2 &&
                 Has("OrdinaryMonMaterial_03_lv1") > 0, "enemy loot");
             Expect(await Call(4, ExplorationSystem.AddDropItemFn, w => w.Name("drop_mon_025_BP_World").Name("Annulith")) == 0 && Has("Annulith") == 15, "loot of another group");
@@ -781,7 +784,7 @@ public sealed partial class WorldServer
             int limited = OpActivitySystem.Login(data, Player(), DateTimeOffset.UtcNow).OfType<StateRpc>().Sum(m =>
                 ActorRpcPacket.Parts(ActorRpcPacket.Block(m.Function, CharacterSystem.PlayerStateFunctionCount, w => m.Args(new RpcWriter(w)))));
             int lastDrain = await Drain();
-            Expect(limited > 2 && lastDrain == 16 + limited + CosmeticSystem.Login(data, Player()).Count && // what the account has unlocked (F-321); the notice beside the UID (F-268); the seasons of the abyss (F-254); tycoon balance (F-238); limited events in parts (F-233); events: saved claims, hunter's path and the two of the combat pass (F-231); the quests in progress go before (F-217): two profile lists, affinity, dice boards, garage, quick bar, achievement component, activity and its record
+            Expect(limited > 2 && lastDrain == 17 + limited + CosmeticSystem.Login(data, Player()).Count && // tycoon ranking (F-341); what the account has unlocked (F-321); the notice beside the UID (F-268); the seasons of the abyss (F-254); tycoon balance (F-238); limited events in parts (F-233); events: saved claims, hunter's path and the two of the combat pass (F-231); the quests in progress go before (F-217): two profile lists, affinity, dice boards, garage, quick bar, achievement component, activity and its record
                  Player().Quests!.Count == started, $"nothing to start at the second login ({lastDrain}, {limited} of limited events)");
             Expect(await Call(4, QuestSystem.AcceptFn, w => w.Name("q110102")) == 0, "quest without its previous one");
             Expect(await Call(4, QuestSystem.SetTrackFn, w => w.Name("B110001").Bool(false)) == 1 && Player().TrackedQuest == "B110001", "tracking");

@@ -133,7 +133,7 @@ public sealed class EquipmentTables
         Rows("Equipment/DT_EquipmentSuitData", (id, v) => t.Suits[id] = (
             [.. Items(v, "SuitStructList").Select(s => new ModuleSuitStep((int)Real(s, "SuitCondition"), Text(s, "SuitModifyPackID")))],
             [.. Items(v, "SuitGeometryCondition").Select(s => Enum(s.GetString() ?? ""))]));
-        foreach (string file in new[] { "DT_EquipmentModifyData", "DT_EquipmentModifySlotsEffect", "DT_ForkModifyData", "DT_SpecialFurnitureModifyData" })
+        foreach (string file in new[] { "DT_EquipmentModifyData", "DT_EquipmentModifySlotsEffect", "DT_ForkModifyData", "DT_SpecialFurnitureModifyData", "DT_PukalandTrainingModifyData" })
             Rows("PackData/ModifyData/" + file, (id, v) => t.Modifies[id] = [.. Items(v, "ModifyData").Select(m => (Text(m, "PropName"), (float)Real(m, "PropValue")))]);
         Rows("Equipment/DT_LotteryBlueData", (_, v) => t.Lottery.Add((Enum(Text(v, "GeometryType")), (int)Real(v, "Weight"))));
         Rows("Equipment/CT_EquipmentBaseAttribute", (id, v) => t._curves[id] = [.. Items(v, "Keys").Select(k => (Real(k, "Time"), Real(k, "Value")))]);

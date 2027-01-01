@@ -73,6 +73,8 @@ public sealed record QuestInfo(string Id, bool Enabled, bool AnyObjective, IRead
     public bool Ordered { get; init; }
     /// <summary>Effects that the server puts on the player while the quest is in progress (BuffInfo, F-281).</summary>
     public IReadOnlyList<string> Effects { get; init; } = [];
+    /// <summary>Hour at which the quest holds the clock, in units of 2400 a day, and how much the clock moves towards it each frame (QuestTimeLock).</summary>
+    public (float Hour, float Speed)? Lock { get; init; }
     /// <summary>The mission of the journal this step belongs to, its place in it and its kind (ChapterID, ChapterProgress, QuestType).</summary>
     public string Mission { get; init; } = "";
     public double Order { get; init; }
@@ -146,6 +148,12 @@ public sealed class WorldTables
     /// <summary>Sightseeing spots: WP id -> area. They are completed by a photo at the spot (ServerFinishViewPoint).</summary>
     public Dictionary<string, string> ViewAreas { get; } = new(StringComparer.Ordinal);
     public List<string> ExploreAreas { get; } = [];
+    /// <summary>Rewards of each area by the points that they ask for, the smallest first (MapRewardData).</summary>
+    public Dictionary<string, List<(int Points, string Drop)>> ExploreRewards { get; } = new(StringComparer.Ordinal);
+    public sealed record OfferResult(List<ItemCost> Items, int Effect, bool Taken);
+    /// <summary>What each offering accepts (OfferPropDataTable) and the deliveries that pay an item (DT_SubmitItemDataTable).</summary>
+    public Dictionary<string, List<OfferResult>> Offers { get; } = new(Ids);
+    public Dictionary<string, (List<ItemCost> Cost, string Award)> Submits { get; } = new(Ids);
     public List<GuideTask> GuideTasks { get; } = [];
     public Dictionary<string, AchievementInfo> Achievements { get; } = new(Ids);
     public List<DailyTask> DailyTasks { get; } = [];
@@ -160,7 +168,15 @@ public sealed class WorldTables
         {
             if (Text(v, "BelongsAreaID") is var area && Named(area)) t.ViewAreas[id] = area;
         });
-        Rows(Path.Combine(directory, "MapExplore", "DT_MapExploreConfig.json"), (id, _) => t.ExploreAreas.Add(id));
+        Rows(Path.Combine(directory, "MapExplore", "DT_MapExploreConfig.json"), (id, v) =>
+        {
+            t.ExploreAreas.Add(id);
+            t.ExploreRewards[id] = [.. Items(v, "MapRewardData").Select(r => (int.Parse(Text(r, "Key"), System.Globalization.CultureInfo.InvariantCulture), Text(r, "Value"))).OrderBy(r => r.Item1)];
+        });
+        Rows(Path.Combine(directory, "Inventory", "OfferPropDataTable.json"), (id, v) => t.Offers[id] = [.. Items(v, "ResultMaps").Select(r =>
+            new OfferResult([.. Items(r, "InfoSets").Select(i => new ItemCost(Text(i, "PropId"), Number(i, "Num")))], Number(r, "Effect"), r.GetProperty("bIsDeduct").GetBoolean()))]);
+        Rows(Path.Combine(directory, "Inventory", "DT_SubmitItemDataTable.json"), (id, v) =>
+            t.Submits[id] = ([.. Items(v, "PieceItems").Select(i => new ItemCost(Text(i, "PieceItemID"), Number(i, "PieceAmount")))], Text(v, "AwardItemID")));
         Rows(Path.Combine(directory, "SimpleQuest", "DT_AdventureManualSimpleQuest.json"), (id, v) =>
         {
             if (ReadGuideTask(id, v) is { } task) t.GuideTasks.Add(task);
@@ -260,6 +276,8 @@ public sealed class WorldTables
                 {
                     Ordered = Text(v, "ObjectiveType").EndsWith("_SEQUENCE", StringComparison.Ordinal),
                     Mission = Named(Text(v, "ChapterID")) ? Text(v, "ChapterID") : "", Order = Real(v, "ChapterProgress"), Kind = Text(v, "QuestType").Split("EQT_")[^1],
+                    Lock = v.TryGetProperty("QuestTimeLock", out var held) && held.ValueKind == JsonValueKind.Object && Real(held, "LockTime") is >= 0 and var at
+                        ? ((float)at, (float)Real(held, "TransitionSpeed")) : null,
                     Effects = v.TryGetProperty("BuffInfo", out var buffs) && buffs.ValueKind == JsonValueKind.Object
                         ? [.. Items(buffs, "AddBuffList").Select(b => Text(b, "AssetPathName")).Where(Named).Select(p => p[(p.LastIndexOf('/') + 1)..].Split('.')[0])] : [],
                 });
@@ -386,6 +404,7 @@ public sealed class WorldTables
             "SELFIE_CAPTURED" => Names("SelfieCapturedIDArray"),
             "ITEM_BAG" => Names("ItemIDArray"),
             "CHAT_END" => Names("ChatItemIDArray"),
+            "KILL" => [.. Names("MonsterTagList").Append(o.TryGetProperty("TargetType", out var enemy) && enemy.ValueKind == JsonValueKind.Object ? EnemySpawners.ClassOf(Text(enemy, "AssetPathName")) : "").Where(Named).Distinct(StringComparer.OrdinalIgnoreCase)],
             "PUKALAND_MINIGAME" => [Text(o, "PukalandGameId")],
             "INTERACT" => o.TryGetProperty("TargetType", out var type) && type.ValueKind == JsonValueKind.Object && Named(Text(type, "AssetPathName"))
                 ? [Text(type, "AssetPathName").Split('.')[^1]] : [],

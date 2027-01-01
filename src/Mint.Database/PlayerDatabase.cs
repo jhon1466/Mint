@@ -65,7 +65,7 @@ public sealed record PlayerEvents(IReadOnlyList<int>? Levels = null, int Path = 
     IReadOnlyList<int>? Seen = null, PlayerTeach? Teach = null, IReadOnlyList<string>? Guides = null, IReadOnlyList<string>? Songs = null, IReadOnlyList<string>? LikedSongs = null,
     PlayerVisions? Visions = null, bool FirstLevel = false, IReadOnlyList<PlayerDoll>? Claw = null, PlayerAppraisal? Appraisal = null, PlayerPukaland? Pukaland = null,
     PlayerPhone? Phone = null, PlayerCard? Card = null, IReadOnlyDictionary<string, int>? Dyes = null,
-    PlayerGarage? Garage = null)
+    PlayerGarage? Garage = null, float? DayTime = null)
 {
     public static readonly PlayerEvents Empty = new();
 }
@@ -277,10 +277,14 @@ public sealed record PlayerStamina(string Name, int Value, int Max = 0, int Cons
 /// <param name="Total">Fons that count for the level: twice what was earned. Spending does not lower it.</param>
 /// <param name="Rank">Fons earned in the ranking period.</param>
 /// <param name="Counts">What the tasks count that nothing else keeps, by name.</param>
-public sealed record PlayerTycoon(int Level = 1, long Total = 0, long Rank = 0, IReadOnlyDictionary<string, long>? Counts = null);
+/// <param name="Type">Plan that earns: 0 tycoon, 1 Pukaland (F-341).</param>
+/// <param name="Training">Level of the Pukaland training.</param>
+/// <param name="Awards">Awards of the ranking reached, and whether they were claimed.</param>
+public sealed record PlayerTycoon(int Level = 1, long Total = 0, long Rank = 0, IReadOnlyDictionary<string, long>? Counts = null,
+    int Type = 0, int PukalandLevel = 1, long PukalandTotal = 0, int Training = 0, IReadOnlyDictionary<string, bool>? Awards = null);
 /// <summary>Workshop of one vehicle: parts fitted (null = factory), parts bought and parts chosen for an order not sent yet.</summary>
 public sealed record VehicleTuning(string VehicleId, IReadOnlyList<string>? Fitted = null, IReadOnlyList<string>? Bought = null, IReadOnlyList<string>? Chosen = null,
-    IReadOnlyList<string>? Peers = null, bool OpenRoof = false, VehicleWear? Wear = null, string? Plate = null);
+    IReadOnlyList<string>? Peers = null, bool OpenRoof = false, VehicleWear? Wear = null, string? Plate = null, string? Number = null, uint Fish = 0);
 /// <summary>Damage of a vehicle (F-332): endurance left in the parts that lost some, health left (null = whole), tires reported and broken special glass, one bit each.</summary>
 public sealed record VehicleWear(IReadOnlyDictionary<string, float>? Parts = null, float? Health = null, IReadOnlyList<VehicleTire>? Tires = null, int Glass = 0);
 public sealed record VehicleTire(int Wheel, bool Whole);

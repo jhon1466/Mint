@@ -160,7 +160,7 @@ internal static class RacingSystem
             }
             case RestartReady when race is not null:
                 return (race, new Outcome(player, "race: next start", [Message(StartNext, Wrapper.Bool(true), Wrapper.Name(race.Racer), Wrapper.Name(race.Vehicle), Wrapper.Bool(race.Quest))]));
-            case FleetAward: return (race, Award(data, player, Word(0), values.Count > 1 ? (int)values[1].Number : -1, random));
+            case FleetAward: return (race, Award(data, player, Word(0), random));
             case ManagerReady or StartPlace or VehicleReady or Prepared or SequenceEnded or Finished or Quit or LeaveResult or RestartReady: return No($"not now ({race?.Step.ToString() ?? "no race"})");
             default: return No("races between players and tracks made by players need the online service");
         }
@@ -175,12 +175,22 @@ internal static class RacingSystem
     }
 
     /// <summary>The countdown ends.</summary>
-    public static Outcome? Go(PlayerProfile player, Race race, DateTimeOffset now)
+    /// <param name="clock">Clock of the player. The client measures the race from this value, which only the server can set (0x8562140, F-345).</param>
+    public static Outcome? Go(PlayerProfile player, Race race, DateTimeOffset now, double clock)
     {
         if (race.Step != Step.Ready) return null;
         race.Began = now;
-        return Go(player, race, Step.Gaming, "race: go");
+        var outcome = Go(player, race, Step.Gaming, "race: go");
+        return outcome with { Messages = [StartTime((float)clock), .. outcome.Messages] };
     }
+
+    static StateRpc StartTime(float seconds) => EventSystem.Property(("RacingGameStartWorldTimeSeconds", w => w.WriteUInt32(BitConverter.SingleToUInt32Bits(seconds))));
+
+    /// <summary>FConsumeCommonStaminaResult: its own fields go one after another, but the items of its list as named properties (0x8426EE0, F-345).</summary>
+    internal static Wrapper Paid(int spent, IReadOnlyList<RewardSystem.Reward> rewards) => new(38, new VehicleSystem.Bytes()
+        .Byte((byte)(spent > 0 ? 1 : 0)).Byte((byte)(rewards.Count > 0 ? 1 : 0)).Int(spent)
+        .Raw(GachaSystem.Join(rewards, r => new VehicleSystem.Bytes().Name("ItemID", r.ItemId)
+            .Tag("Amount", new VehicleSystem.Bytes().Raw(BitConverter.GetBytes((long)r.Amount)), "Int64Property", 0).Text("None"))).ToArray(), "FConsumeCommonStaminaResult");
 
     /// <summary>The checks of the official server (0x853E6E0).</summary>
     static string? Refusal(GameDataManager data, PlayerProfile player, string id, string vehicle, bool quest)
@@ -206,6 +216,8 @@ internal static class RacingSystem
         bool won = values.Count > 0 && values[0].Number != 0;
         int rank = values.Count > 1 ? (int)values[1].Number : 0;
         var (seconds, ahead) = (Real(2), Real(4));
+        // The race cannot last longer than since its start: a client without the start counts from the login.
+        if ((now - race.Began).TotalSeconds is var real && seconds > real + 5) seconds = (float)real;
         var racer = data.Racing.Racers[race.Racer];
         var track = data.Racing.Tracks[racer.Track];
         bool cheat = track.LeastSeconds > 0 && (now - race.Began).TotalSeconds < track.LeastSeconds;
@@ -238,12 +250,12 @@ internal static class RacingSystem
             counted = "; " + quest.Description;
         }
 
-        var drivers = values.FirstOrDefault(v => v is { Type: 36, TypeName: { } name } && name.Contains("RacingPlayerRankInfo", StringComparison.Ordinal)) is { } sent ? RaceRanks.Read(sent.Data) : null;
+        var listed = values.FirstOrDefault(v => v is { Type: 36, TypeName: { } name } && name.Contains("RacingPlayerRankInfo", StringComparison.Ordinal));
+        var drivers = listed is null ? null : RaceRanks.Read(listed.Data);
         bool unread = drivers is null;
         drivers ??= [RaceRanks.Alone(role, race.Vehicle, rank, true, seconds)];
         if (record) drivers = [.. drivers.Select(d => d.Role != 0 && d.Role == role ? d with { Record = true } : d)];
-        var paid = new Bytes().Byte((byte)(spent > 0 ? 1 : 0)).Byte((byte)(rewards.Count > 0 ? 1 : 0)).Int(spent).Int(rewards.Count);
-        foreach (var r in rewards) paid.Text(r.ItemId).Raw(BitConverter.GetBytes(r.Amount));
+        if (won) messages.Add(EventSystem.Property(("RacingPVESuccessed", w => w.WriteBit(true))));
         messages.Add(new StateRpc(ResultFn, w =>
         {
             w.Raw.WriteBit(true);
@@ -252,20 +264,30 @@ internal static class RacingSystem
             w.Raw.WriteBit(seconds != 0);
             if (seconds != 0) w.Raw.WriteUInt32(BitConverter.SingleToUInt32Bits(seconds));
             RaceRanks.Write(w, drivers);
-            w.Wrappers(Wrapper.Name(racer.Id), Wrapper.Name(stamina > 0 ? CityStaminaSystem.City : "None"), new Wrapper(38, paid.ToArray(), "FConsumeCommonStaminaResult"),
+            w.Wrappers(Wrapper.Name(racer.Id), Wrapper.Name(stamina > 0 ? CityStaminaSystem.City : "None"), Paid(spent, rewards),
                 Wrapper.Bool(next), Wrapper.Int32(result.Stars), Wrapper.Int32(fresh), Wrapper.Bool(record));
         }));
         race.Step = Step.Result;
         messages.Add(Process(Step.Result, Wrapper.Bool(won)));
-        return new Outcome(after, FormattableString.Invariant($"race against {racer.Id}: {(cheat ? "too fast to be true" : won ? "won" : "lost")}, place {rank}, {seconds:F2} s, {ahead / 100:F0} m ahead, stars {Convert.ToString(result.Stars, 2)}, {spent} stamina{(unread ? "; the list of drivers was not understood" : "")}{counted}"), messages);
+        return new Outcome(after, FormattableString.Invariant($"race against {racer.Id}: {(cheat ? "too fast to be true" : won ? "won" : "lost")}, place {rank}, {seconds:F2} s, {ahead / 100:F0} m ahead, stars {Convert.ToString(result.Stars, 2)}, {spent} stamina{(unread ? $"; the list of drivers was not understood: {(listed is null ? "none" : Convert.ToHexString(listed.Data.AsSpan(0, Math.Min(listed.Data.Length, 900))))}" : "")}{counted}"), messages);
     }
 
-    static Outcome Award(GameDataManager data, PlayerProfile player, string id, int index, Random random)
+    /// <summary>The button only says the team (RVA 0x9B6AA90): every star reward of it that waits is given at once.</summary>
+    static Outcome Award(GameDataManager data, PlayerProfile player, string id, Random random)
     {
-        if (!data.Racing.Fleets.TryGetValue(id, out var fleet) || index < 0 || index >= fleet.Awards.Count) return Outcome.Refuse($"team {id} has no reward {index}");
-        if (AwardState(data, player, fleet, index) is not 1 and var state) return Outcome.Refuse($"reward {index} of {id} is {(state == 2 ? "taken" : "not reached")}");
-        if (RewardSystem.Resolve(data, fleet.Awards[index].Drop, player.RoleLevel, AppraisalSystem.Current(data, player), random) is not { Count: > 0 } rewards) return Outcome.Refuse($"drop {fleet.Awards[index].Drop} is not known");
-        var noted = With(player, Of(player) with { Awards = new Dictionary<string, int>(Of(player).Awards) { [fleet.Id] = Of(player).Awards.GetValueOrDefault(fleet.Id) | 1 << index } });
-        return EventSystem.Give(data, player, noted, rewards, $"reward {index} of {fleet.Id}: {string.Join(", ", rewards.Select(r => $"{r.ItemId} x{r.Amount}"))}", _ => []);
+        if (!data.Racing.Fleets.TryGetValue(id, out var fleet)) return Outcome.Refuse($"team {id} does not exist");
+        var ready = Enumerable.Range(0, fleet.Awards.Count).Where(i => AwardState(data, player, fleet, i) == 1).ToList();
+        if (ready.Count == 0) return Outcome.Refuse($"team {id} has no reward that waits");
+        var rewards = new List<RewardSystem.Reward>();
+        int taken = Of(player).Awards.GetValueOrDefault(fleet.Id);
+        foreach (int index in ready)
+        {
+            if (RewardSystem.Resolve(data, fleet.Awards[index].Drop, player.RoleLevel, AppraisalSystem.Current(data, player), random) is not { Count: > 0 } some) return Outcome.Refuse($"drop {fleet.Awards[index].Drop} is not known");
+            rewards.AddRange(some);
+            taken |= 1 << index;
+        }
+        var all = RewardSystem.Merge(rewards);
+        var noted = With(player, Of(player) with { Awards = new Dictionary<string, int>(Of(player).Awards) { [fleet.Id] = taken } });
+        return EventSystem.Give(data, player, noted, all, $"rewards {string.Join(", ", ready)} of {fleet.Id}: {string.Join(", ", all.Select(r => $"{r.ItemId} x{r.Amount}"))}", _ => []);
     }
 }

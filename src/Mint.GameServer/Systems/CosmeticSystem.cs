@@ -14,7 +14,7 @@ namespace Mint.GameServer.Systems;
 internal static class CosmeticSystem
 {
     public const int ThemeRequestFn = 707, ThemeReplyFn = 339; // Server/ClientMobileSettingCommonRPC
-    const int ChangeTheme = 1, ChangeShell = 2, ResetShell = 3;
+    const int ChangeTheme = 1, ChangeShell = 2, ResetShell = 3, TypeBits = 3;
     public const string DefaultTheme = "DefaultTheme";
     static readonly StringComparer Ids = StringComparer.OrdinalIgnoreCase;
 
@@ -81,14 +81,14 @@ internal static class CosmeticSystem
     public static Outcome? Handle(GameDataManager data, PlayerProfile player, int channel, int function, RpcReader args)
     {
         if (channel != 4 || function != ThemeRequestFn) return null;
-        int type = args.Enum(2);
+        int type = args.Enum(TypeBits);
         var values = GachaSystem.Values(args);
         var names = values.Select(v => v.Word).Where(n => n.Length > 0).ToList();
         var phone = player.Events?.Phone ?? PlayerPhone.Empty;
         Outcome Save(PlayerPhone changed, string what, params Wrapper[] answer)
         {
             var after = player with { Events = (player.Events ?? PlayerEvents.Empty) with { Phone = changed } };
-            return new Outcome(after, what, [Properties(data, after), new StateRpc(ThemeReplyFn, w => w.Enum(type, 2).Wrappers(answer))]);
+            return new Outcome(after, what, [Properties(data, after), new StateRpc(ThemeReplyFn, w => w.Enum(type, TypeBits).Wrappers(answer))]);
         }
         switch (type)
         {
@@ -122,7 +122,7 @@ internal static class CosmeticSystem
     {
         var titles = OwnedTitles(data, player, now);
         var bytes = new VehicleSystem.Bytes().Int(titles.Count);
-        foreach (var (id, ends) in titles) bytes.Text(id).Raw(BitConverter.GetBytes(ends)).Raw(new byte[8]).Int(-1);
+        foreach (var (id, ends) in titles) bytes.Text(id).Raw(BitConverter.GetBytes(ServerTime.Local(ends))).Raw(new byte[8]).Int(-1);
         return new Wrapper(36, bytes.ToArray(), "FTitleSystemRecord");
     }
 

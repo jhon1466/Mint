@@ -92,11 +92,61 @@ internal static class CloneCheck
         }
         expect(CloneSystem.Taken(who, "Weekly_Clone", now.AddDays(3)) == 0, "a new week");
         expect(CloneSystem.Login(who, null, now).Count == 2, "what the login tells");
+        // Advanced anomalies are fought in the city: each one opens its arena, asks for a group of its table of pools and closes the arena (E-110).
+        expect(data.Vision.Dungeons.Count == 13, "13 advanced anomalies");
+        foreach (var adv in data.Vision.Dungeons.Values)
+        {
+            expect(adv.Guid.Length == 4 && adv.Guid.Any(g => g != 0), $"{adv.Id}: its enemies have no spawner");
+            var fight = new CloneSystem.Run(adv, adv.Nodes[0]);
+            var begun = CloneSystem.Begin(who, data, fight, Role, clock)!;
+            expect(begun.Messages.OfType<ControllerRpc>().Any(m => m.Function == AbyssSystem.PoolFn) && data.Clones.Enemies.GetValueOrDefault(fight.Group) > 0, $"{adv.Id}: its enemies are not asked for");
+            string layer = data.Vision.SceneLayers.GetValueOrDefault(data.Vision.Advanced[adv.Id].Scenes[0], "");
+            expect(data.World.LayerNames.TryGetValue(layer, out string? name), $"{adv.Id}: arena {layer} is not on the map");
+            CloneSystem.Run? inside = fight;
+            var gone13 = CloneSystem.Handle(data, who, 4, CloneSystem.ExitFn, new RpcReader(new BitReader([]), 0), inside, Role, clock, now, random)!.Value;
+            expect(gone13.Outcome.Messages.OfType<LayerRpc>().Any(l => l.Layer == name && l.Action == QuestSystem.LayerUnloaded), $"{adv.Id}: its arena stays open");
+        }
 
         // Ascension: its quest moves with the dungeon.
         var climb = who with { Quests = [.. who.Quests ?? [], new PlayerQuest("Sy100001", new Dictionary<string, int>())] };
         who = climb;
         expect(Into("DLC_levelbreakthrough_001", 1).Player is not null && Ask(0x4D).Player is not null && Fall(6) is { } done && Data(done) == 0x57, "ascension trial");
         expect(who.Quests!.All(q => q.QuestId != "Sy100001") || who.Quests!.First(q => q.QuestId == "Sy100001").Progress.Values.Any(v => v > 0), "the quest of the ascension moves");
+
+        // Test drive (F-340): every vehicle that the table lets try has its track, and the player comes back to the street.
+        run = null;
+        foreach (var (vehicle, clone) in data.Progression.TestDrives.Values)
+        {
+            var going = CloneSystem.TestDrive(data, p, vehicle, null);
+            expect(going.Outcome.Player is { } driver && CloneSystem.Of(driver).Inside == clone && going.Run is { Drive: true } r && data.World.Levels.ContainsKey(r.Clone.Map)
+                && going.Outcome.Messages.OfType<TransferOrder>().Single().Point.Level == r.Clone.Map, $"test drive of {vehicle}: {going.Outcome.Description}");
+        }
+        const string Street = "1.000000,2.000000,3.000000|0.000000,0.000000,0.000000|1.000000,1.000000,1.000000";
+        var (track, ride) = CloneSystem.TestDrive(data, p, "Vehicle002", null);
+        who = CloneSystem.From(ride.Player!, Street);
+        run = track;
+        var place = new BitWriter();
+        CloneSystem.StateProperty(track!).Args(new RpcWriter(place));
+        expect(System.Text.Encoding.Latin1.GetString(Shifted(place)).Contains("VehicleTrialCloneUseVehicleID") , "the track is not told which vehicle to make");
+        expect(CloneSystem.TestDrive(data, who, "Vehicle002", run).Outcome.Player is null && CloneSystem.TestDrive(data, p, "Vehicle015", null).Outcome.Player is null, "a second test drive, or one that is not in the table");
+        expect(CloneSystem.Begin(who, data, run!, Role, clock) is { Messages.Count: 0 } && Fall(5) is null && Ask(0x50).Player is null, "a track has neither enemies nor rewards");
+        expect(CloneSystem.Out(data, who) is { Map: null, Transform: Street }, "a player left on the track does not wake up in the street");
+        var home = Send(CloneSystem.ExitFn);
+        expect(run is null && CloneSystem.Of(who) is { Inside: "", Back: null } && home.Messages.OfType<TransferOrder>().Single().Point is { Level: QuestSystem.BigWorld, Transform: Street }, "way out of the track");
+        who = p with { RoleLevel = 30 };
+        expect(Ask(0x4C, Wrapper.Name("DLC_RT_C1_clone"), Wrapper.Int32(0), Wrapper.Bool(false), Wrapper.Name("Vehicle021")).Player is not null && run is { Vehicle: "Vehicle021" }, "test drive asked as a dungeon");
+    }
+
+    /// <summary>The bits at each of the eight alignments, to look for a text in them.</summary>
+    static byte[] Shifted(BitWriter w)
+    {
+        var all = new List<byte>();
+        for (int shift = 0; shift < 8; shift++)
+        {
+            var r = new BitReader(w.ToRawBytes());
+            r.ReadBits(shift);
+            for (int i = 0; i < (w.Position - shift) / 8; i++) all.Add(r.ReadByte());
+        }
+        return [.. all];
     }
 }

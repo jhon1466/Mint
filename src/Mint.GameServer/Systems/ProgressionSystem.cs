@@ -7,13 +7,13 @@ namespace Mint.GameServer.Systems;
 
 /// <summary>A message for the client: a PlayerState RPC or an inventory notification.</summary>
 internal abstract record Outgoing;
-internal record StateRpc(int Function, Action<RpcWriter> Args) : Outgoing;
+internal record StateRpc(int Function, Action<RpcWriter> Args) : Outgoing { readonly bool _noted = RpcAudit.Note(4, Function, Args); }
 /// <summary>A change of a map layer; the session remembers which ones are on.</summary>
 internal sealed record LayerRpc(int Function, string Layer, int Action, Action<RpcWriter> Write) : StateRpc(Function, Write);
 /// <summary>A replicated field of the PlayerState.</summary>
 internal sealed record StateField(uint Handle, Action<BitWriter> Write) : Outgoing;
 /// <summary>A PlayerController RPC.</summary>
-internal sealed record ControllerRpc(int Function, Action<RpcWriter> Args) : Outgoing;
+internal sealed record ControllerRpc(int Function, Action<RpcWriter> Args) : Outgoing { readonly bool _noted = RpcAudit.Note(3, Function, Args); }
 /// <summary>A PlayerController (3) or PlayerState (4) RPC about a placed actor, given to the writer as its NetGUID.</summary>
 internal sealed record ActorReply(int Channel, int Function, ActorRef Target, Action<RpcWriter, ulong> Args) : Outgoing;
 /// <summary>An RPC of the AchievementComponent.</summary>
@@ -31,6 +31,11 @@ internal sealed record Outcome(PlayerProfile? Player, string Description, IReadO
     /// <summary>One more step of a count that arrives dozens of times a second: it is saved with the next ones.</summary>
     public bool Step { get; init; }
     public static Outcome Refuse(string why) => new(null, why, []);
+    /// <summary>Refused for lack of money, with the notice of the game: silence looks like a broken button (E-120).</summary>
+    public static Outcome Poor(string why) => new(null, why, [HomeSystem.Notice("sys_goods_currency_not_enough")]);
+    /// <summary>Same, for a cost of money and materials: the notice is only for the money, the materials that are missing are on the screen.</summary>
+    public static Outcome Short(PlayerProfile player, IReadOnlyList<RewardSystem.Reward> cost, string why) =>
+        cost.Any(c => c.ItemId.ToLowerInvariant() is "gold" or "fons" && RewardSystem.Spend(player, [c]) is null) ? Poor(why) : Refuse(why);
 }
 
 /// <summary>
@@ -40,7 +45,7 @@ internal sealed record Outcome(PlayerProfile? Player, string Description, IReadO
 /// </summary>
 internal static class ProgressionSystem
 {
-    public const int CharacterAwakenFn = 584, CharacterBreakthroughFn = 586, BreakthroughRewardFn = 587, ForkChangeFn = 593,
+    public const int CharacterAwakenFn = 584, CharacterBreakthroughFn = 586, BreakthroughRewardFn = 587, ForkChangeFn = 593, ForkRemoveFn = 594,
         CharacterUpgradeFn = 598, ForkBreakthroughFn = 669, ForkStrengthenFn = 674, ForkStarFn = 675, ForkLockFn = 671, ForksLockFn = 672,
         AbilityUpgradeFn = 890, AbilityUpgradeToFn = 891, DiscardFn = 627,
         ChangeEffectFn = 588, FullExpUpgradeFn = 599;
@@ -109,6 +114,11 @@ internal static class ProgressionSystem
                     function == AbilityUpgradeToFn ? args.Int32() : c.AbilityLevel(ability) + 1);
             }
             case DiscardFn: return Discard(data.Progression, player, args.Materials(wide: true));
+            case ForkRemoveFn:
+            {
+                var (character, fork) = (Character(args.ItemId()), Fork(args.ItemId()));
+                return character is null || fork is null ? unknown : RemoveFork(player, character, fork);
+            }
             case ForkChangeFn:
             {
                 var (character, fork) = (Character(args.ItemId()), Fork(args.ItemId()));
@@ -170,7 +180,7 @@ internal static class ProgressionSystem
             return Outcome.Refuse($"{c.CharacterId} has no upgrade data");
         if (Feed(t, player, materials, "CharacterUpMaterial") is not { } feed) return Outcome.Refuse("materials");
         if (Raise(t, info.UpgradePack, c.Level, c.Exp, feed.Exp, stage.MaxLevel) is not { } r) return Outcome.Refuse("level limit reached");
-        if (RewardSystem.Spend(player, feed.Cost) is not { } paid) return Outcome.Refuse("not enough gold or materials");
+        if (RewardSystem.Spend(player, feed.Cost) is not { } paid) return Outcome.Short(player, feed.Cost, "not enough gold or materials");
 
         var updated = c with { Level = r.Level, Exp = r.Exp };
         var messages = new List<Outgoing>
@@ -192,7 +202,7 @@ internal static class ProgressionSystem
             return Outcome.Refuse("no further breakthrough");
         if (c.Level < current.MaxLevel) return Outcome.Refuse($"needs level {current.MaxLevel}");
         if (AppraisalSystem.Highest(data, player) < next.WorldLevel) return Outcome.Refuse($"needs world level {next.WorldLevel}");
-        if (Pay(player, next.Cost) is not { } paid) return Outcome.Refuse("not enough gold or materials");
+        if (Pay(player, next.Cost) is not { } paid) return Outcome.Short(player, Merge(next.Cost), "not enough gold or materials");
 
         var updated = c with { BreakthroughLevel = c.BreakthroughLevel + 1 };
         var messages = new List<Outgoing>
@@ -289,6 +299,9 @@ internal static class ProgressionSystem
         if (player.Forks?.FirstOrDefault(f => f.Serial == serial) is not { } fork) return Outcome.Refuse("la cuenta no tiene ese disco");
         return fork.CharacterId == characterId ? Outcome.Refuse("ya lleva ese disco") : ChangeFork(player, c, fork, serialOf);
     }
+
+    internal static Outcome TakeOffFork(PlayerProfile player, string characterId, uint serial) =>
+        player.Characters?.FirstOrDefault(x => x.CharacterId == characterId) is { } c && player.Forks?.FirstOrDefault(f => f.Serial == serial) is { } fork ? RemoveFork(player, c, fork) : Outcome.Refuse("unknown character or weapon");
 
     /// <summary>GM: sets the level of a weapon, with the breakthrough that the level needs.</summary>
     public static Outcome SetForkLevel(ProgressionTables t, PlayerProfile player, uint serial, int level)
@@ -392,7 +405,7 @@ internal static class ProgressionSystem
                 return Outcome.Refuse($"needs breakthrough {row.Breakthrough} and awakening {row.Awaken}");
             cost.AddRange(row.Cost);
         }
-        if (Pay(player, cost) is not { } paid) return Outcome.Refuse("not enough gold or materials");
+        if (Pay(player, cost) is not { } paid) return Outcome.Short(player, Merge(cost), "not enough gold or materials");
         return RaiseAbility(player, paid, c, ability, level, target);
     }
 
@@ -416,6 +429,15 @@ internal static class ProgressionSystem
     }
 
     /// <summary>Equips a Fork. If another character carried it, both swap so that nobody is left without one.</summary>
+    /// <summary>ServerCharacterForkUnequiped: the character is left without a weapon, and the weapon without an owner (RVA 0x847F070).</summary>
+    static Outcome RemoveFork(PlayerProfile player, PlayerCharacter c, PlayerFork fork)
+    {
+        if (fork.CharacterId != c.CharacterId) return Outcome.Refuse($"{c.CharacterId} does not carry that weapon");
+        var released = fork with { CharacterId = null };
+        return new Outcome(player with { Forks = [.. player.Forks!.Select(f => f.Serial == fork.Serial ? released : f)] }, $"{c.CharacterId} leaves {fork.ForkId}",
+            [new ItemNotice(CharacterFork, c, Wrapper.ItemId(0, 0)), new ItemNotice(ForkCharacter, released, Wrapper.ItemId(0, 0))], c.CharacterId);
+    }
+
     static Outcome ChangeFork(PlayerProfile player, PlayerCharacter c, PlayerFork fork, Func<string, uint> serialOf)
     {
         if (fork.CharacterId == c.CharacterId) return Outcome.Refuse("already equipped");
@@ -441,7 +463,7 @@ internal static class ProgressionSystem
             return Outcome.Refuse($"{f.ForkId} has no upgrade data");
         if (Feed(t, player, materials, "WeaponUpMaterial") is not { } feed) return Outcome.Refuse("materials");
         if (Raise(t, info.UpgradePack, f.Level, f.Exp, feed.Exp, stage.MaxLevel) is not { } r) return Outcome.Refuse("level limit reached");
-        if (RewardSystem.Spend(player, feed.Cost) is not { } paid) return Outcome.Refuse("not enough gold or materials");
+        if (RewardSystem.Spend(player, feed.Cost) is not { } paid) return Outcome.Short(player, feed.Cost, "not enough gold or materials");
         var updated = f with { Level = r.Level, Exp = (int)r.Exp };
         var messages = new List<Outgoing>
         {
@@ -462,7 +484,7 @@ internal static class ProgressionSystem
             !t.Breakthroughs.TryGetValue($"{info.BreakthroughPack}_{f.Breakthrough + 1}", out var next))
             return Outcome.Refuse("no further breakthrough");
         if (f.Level < current.MaxLevel) return Outcome.Refuse($"needs level {current.MaxLevel}");
-        if (Pay(player, next.Cost) is not { } paid) return Outcome.Refuse("not enough gold or materials");
+        if (Pay(player, next.Cost) is not { } paid) return Outcome.Short(player, Merge(next.Cost), "not enough gold or materials");
         var updated = f with { Breakthrough = f.Breakthrough + 1 };
         var messages = new List<Outgoing>
         {
@@ -490,7 +512,7 @@ internal static class ProgressionSystem
             if (!t.StarCost.TryGetValue($"{info.StarPack}_{star}", out var row)) return Outcome.Refuse("star data missing");
             cost.AddRange(row);
         }
-        if (Pay(player, cost) is not { } paid) return Outcome.Refuse("not enough gold");
+        if (Pay(player, cost) is not { } paid) return Outcome.Short(player, Merge(cost), "not enough gold");
         var updated = f with { Star = target };
         var after = With(paid with { Forks = paid.Forks!.Where(x => used.All(u => u!.Serial != x.Serial)).ToList() }, updated);
         var messages = new List<Outgoing> { new StateRpc(307, w => w.ItemId(id.Item1, id.Item2).Int32(f.Star).Int32(target)) };
@@ -560,6 +582,32 @@ internal static class ProgressionSystem
         75 => CostClaw,         // Add_ClawMachine
         _ => CostUsedUp,        // Cost_SetAmountZero
     }));
+
+    /// <summary>Set by the checks: what each change of the account forgot to tell.</summary>
+    internal static Action<string>? Forgotten = Environment.GetEnvironmentVariable("MINT_TOLD_AUDIT") is { Length: > 0 } file ? line => File.AppendAllText($"{file}.{Environment.ProcessId}", line + "\n") : null;
+
+    /// <summary>
+    /// Last step of every change of the account (E-120): a stack that changed and was not told leaves the client with an old balance, and it
+    /// offers purchases that the server must refuse. Whatever is missing, or was told with an amount that is no longer true, is told here.
+    /// </summary>
+    public static Outcome Complete(PlayerProfile before, Outcome outcome)
+    {
+        if (outcome.Player is not { } after || ReferenceEquals(before, after)) return outcome;
+        var all = new List<Outgoing>();
+        AddStacks(all, before, after, 0);
+        static long? Serial(object? item) => item is PlayerItem i ? i.Serial : null;
+        List<Outgoing>? missing = null;
+        foreach (var notice in all.OfType<ItemNotice>())
+        {
+            if (Serial(notice.Item) is not { } serial) continue;
+            var told = outcome.Messages.OfType<ItemNotice>().LastOrDefault(m => Serial(m.Item) == serial && m.Type is Add or Amount or Remove);
+            bool right = notice.Type == Remove ? told?.Type == Remove : told is { Type: Add or Amount } && ((PlayerItem)told.Item!).Amount == ((PlayerItem)notice.Item!).Amount;
+            if (right) continue;
+            (missing ??= []).Add(told is { Type: Add or Amount } && notice.Type == Add ? new ItemNotice(Amount, notice.Item, Wrapper.Int64(((PlayerItem)notice.Item!).Amount)) : notice);
+            Forgotten?.Invoke($"{outcome.Description}: {((PlayerItem)notice.Item!).ItemId} {(told is null ? "not told" : "told with another amount")}");
+        }
+        return missing is null ? outcome : outcome with { Messages = [.. missing, .. outcome.Messages] };
+    }
 
     /// <summary>Notifications for every stack and Fork that differs between two states of a player.</summary>
     /// <param name="toast">Also show the "item obtained" line that world rewards have.</param>

@@ -45,7 +45,7 @@ internal static class AppraisalSystem
     public static (string, Action<BitWriter>)[] Properties(GameDataManager data, PlayerProfile player) =>
     [
         ("MaxWorldLevel", w => w.WriteInt32(Highest(data, player))),
-        ("LastAjustWorldLevelTime", w => w.WriteUInt64((ulong)Of(player).ChangedTicks)),
+        ("LastAjustWorldLevelTime", w => w.WriteUInt64((ulong)ServerTime.Local(Of(player).ChangedTicks))),
     ];
 
     public static void Follow(GameDataManager data, PlayerProfile before, PlayerProfile after, List<Outgoing> messages)

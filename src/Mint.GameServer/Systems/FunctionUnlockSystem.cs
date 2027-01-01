@@ -190,6 +190,7 @@ internal static class FunctionUnlockSystem
             "PlayerLevel" => player.RoleLevel >= r.Value,
             "SpecifiedQuest" => QuestSystem.IsDone(player, r.Id),
             "TycoonLevel" => TycoonSystem.Level(player) >= r.Value,
+            "PukalandLevel" => TycoonSystem.Level(player, TycoonSystem.Pukaland) >= r.Value,
             "OpenStore" => StoreSystem.Of(player).Brands.Any(b => b.Id == r.Id),
             "FishingLevel" => FishingSystem.Of(player).Level >= r.Value,
             "ItemGet" => (player.Forks ?? []).Any(f => string.Equals(f.ForkId, r.Id, StringComparison.OrdinalIgnoreCase)) ||

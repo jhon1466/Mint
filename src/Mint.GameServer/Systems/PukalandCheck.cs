@@ -123,9 +123,9 @@ internal static class PukalandCheck
             expect(page.Grades.Concat(page.Others).All(id => Park.Rows(data, stamped).Single(r => r.Id == id).State == 2), $"{g.Id}: album complete");
             foreach (bool grades in new[] { true, false })
             {
-                var claim = Park.Handle(data, stamped, 4, Park.ClaimFn, Args(x => x.Enum(page.Kind, 2).Name(g.Id).Bool(grades)), null, null, now, random)!.Value.Outcome;
+                var claim = Park.Handle(data, stamped, 4, Park.ClaimFn, Args(x => x.Enum(page.Kind, 3).Name(g.Id).Bool(grades)), null, null, now, random)!.Value.Outcome;
                 expect(claim.Player is not null && (grades ? page.Grades : page.Others).All(id => EventSystem.IsSubmitted(claim.Player!, id)), $"{g.Id}: album reward {grades}");
-                if (claim.Player is not null) expect(Park.Handle(data, claim.Player, 4, Park.ClaimFn, Args(x => x.Enum(page.Kind, 2).Name(g.Id).Bool(grades)), null, null, now, random)!.Value.Outcome.Player is null, $"{g.Id}: album reward once");
+                if (claim.Player is not null) expect(Park.Handle(data, claim.Player, 4, Park.ClaimFn, Args(x => x.Enum(page.Kind, 3).Name(g.Id).Bool(grades)), null, null, now, random)!.Value.Outcome.Player is null, $"{g.Id}: album reward once");
             }
             var alone = t.Punches.Values.First(x => !x.Ride && x.Source == g.Id);
             expect(Ask(rich, null, now, door, Park.Punched, Park.WriteReport(alone.Id, false, 0, false, g.Id, g.Type, new byte[16])).Outcome.Player is null, $"{g.Id}: stamp without playing");

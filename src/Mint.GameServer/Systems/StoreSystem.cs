@@ -251,12 +251,12 @@ internal static class StoreSystem
         return table switch
         {
             BrandsTable => [.. store.Brands.Select(b => new[] { W(b.Id), W(b.First), W(b.Second), W(b.Item) })],
-            IncomeTable => store.Brands.Count == 0 ? [] : [[W("StoreBrandIncomeID"), RecordValue.Long(store.Income), F(store.Decimals), RecordValue.Long(store.Collected), RecordValue.Long(store.Started), RecordValue.Long(store.Last)]],
+            IncomeTable => store.Brands.Count == 0 ? [] : [[W("StoreBrandIncomeID"), RecordValue.Long(store.Income), F(store.Decimals), RecordValue.Long(ServerTime.Local(store.Collected)), RecordValue.Long(ServerTime.Local(store.Started)), RecordValue.Long(ServerTime.Local(store.Last))]],
             StockTable => [.. store.Stock.Select(s => new[] { W(s.Key), F(s.Value) })],
             ItemsTable => data is null ? [] : [.. Dishes(data, player).Select(i => new[] { W(i.Key), (RecordValue)i.Value })],
             PropertyTable => [[F(0), W("StoreBrandCommonID"), .. Enumerable.Range(PriceBase, 13).Select(p => F(data is null ? 0 : store.Brands.SelectMany(b => data.Store.Brands.GetValueOrDefault(b.Id)?.Bonuses ?? []).Where(b => b.Property == p).Sum(b => b.Value)))]],
             SalesTable => [.. store.Sales.Select(s => new[] { W(s.Key), RecordValue.Long(s.Value), int.Parse(s.Key.Split('#')[1]) })],
-            EventsTable => [.. store.Events.Select(e => new[] { W(e.Brand), W(e.Id), RecordValue.Long(e.Until), e.Attended })],
+            EventsTable => [.. store.Events.Select(e => new[] { W(e.Brand), W(e.Id), RecordValue.Long(ServerTime.Local(e.Until)), e.Attended })],
             _ => [.. store.Fitments.Select(f => new[] { W($"{f.Brand}_{f.Fitment}"), W(f.Brand), W(f.Fitment), W(f.Item) })],
         };
     }
@@ -367,7 +367,7 @@ internal static class StoreSystem
         if (!data.Store.Brands.TryGetValue(id, out var brand)) return Outcome.Refuse($"no store {id}");
         if (store.Brands.Any(b => b.Id == id)) return Outcome.Refuse($"store {id} is open already");
         if (brand.Unlock is { } unlock && !Met(data, player, unlock)) return Outcome.Refuse($"store {id}: {unlock.Type} {unlock.Value}");
-        if (RewardSystem.Spend(player, [new RewardSystem.Reward(Coin, brand.Price)]) is not { } paid) return Outcome.Refuse($"store {id} costs {brand.Price} fons");
+        if (RewardSystem.Spend(player, [new RewardSystem.Reward(Coin, brand.Price)]) is not { } paid) return Outcome.Poor($"store {id} costs {brand.Price} fons");
         var fitments = data.Store.Fitments.Values.Where(f => f.Brands.Contains(id)).Select(f => new StoreFitment(id, f.Id, f.Default));
         store = store with { Brands = [.. store.Brands, new StoreBrand(id)], Fitments = [.. store.Fitments, .. fitments] };
         if (store.Last == 0) store = store with { Last = now.UtcTicks, Started = now.UtcTicks, Collected = now.UtcTicks };
@@ -478,7 +478,7 @@ internal static class StoreSystem
         if (store.Missing.Count == 0) return Outcome.Refuse("no material is missing");
         if (store.Missing.FirstOrDefault(m => GoodsPrice(data, m.Item) <= 0) is { } unknown) return Outcome.Refuse($"{unknown.Item} is not for sale");
         var (goods, delivery) = Price(data, player);
-        if (RewardSystem.Spend(player, [new RewardSystem.Reward(Coin, goods + delivery)]) is not { } paid) return Outcome.Refuse($"the materials cost {goods + delivery} fons");
+        if (RewardSystem.Spend(player, [new RewardSystem.Reward(Coin, goods + delivery)]) is not { } paid) return Outcome.Poor($"the materials cost {goods + delivery} fons");
         ProgressionSystem.AddStacks(messages, player, paid, delivery > 0 ? DeliveryPaid : GoodsPaid);
         var own = store.Ready.Select(m => new RewardSystem.Reward(m.Item, Math.Min(Bag(paid, m.Item), Whole(m.Amount)))).Where(m => m.Amount > 0).ToList();
         var moved = own.Count == 0 ? paid : RewardSystem.Spend(paid, own)!;

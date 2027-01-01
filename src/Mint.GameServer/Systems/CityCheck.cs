@@ -80,6 +80,7 @@ internal static class CityCheck
         expect(TycoonSystem.Rows(data, two).Single(r => r.Id == "TY1002").State == 3 && TycoonSystem.Rows(data, two).Single(r => r.Id == "TY1004").State == 1, "state of the tasks");
         var spent = Settle(two, new Outcome(two with { Items = [.. two.Items!.Select(i => i.ItemId.Equals("fons", StringComparison.OrdinalIgnoreCase) ? i with { Amount = 0 } : i)] }, "", [])).Player!;
         expect(TycoonSystem.Of(spent).Total == TycoonSystem.Of(two).Total, "spending keeps the total");
+        Plans(data, expect, Player("B110004"), Settle);
         CityStamina(data, expect, q => Player(q), Settle);
         Taxi(data, expect, Player([]));
         Orders(data, expect, Player([]));
@@ -97,9 +98,123 @@ internal static class CityCheck
         expect(TycoonSystem.Of(Player() with { Obtained = new() { ["fons"] = 500 } }).Total == 1000, "what an older account earned");
     }
 
+    /// <summary>Donations, the Pukaland plan, its training and the ranking (F-341).</summary>
+    static void Plans(GameDataManager data, Action<bool, string> expect, PlayerProfile start, Func<PlayerProfile, Outcome, Outcome> settle)
+    {
+        var random = new Random(7);
+        static RpcReader Ask(int type, params Wrapper[] values) => Read(w => OpActivitySystem.HottaMessage(TycoonSystem.RequestFn, type, values).Args(new RpcWriter(w)));
+        static (int Type, List<Wrapper> Values)? Reply(Outcome o, int type) => o.Messages.OfType<StateRpc>().Where(m => m.Function == TycoonSystem.ReplyFn)
+            .Select(m => ((int Type, List<Wrapper> Values)?)Read(w => m.Args(new RpcWriter(w))).HottaMessage()).LastOrDefault(m => m!.Value.Type == type);
+        Outcome Do(PlayerProfile p, int type, params Wrapper[] values) => TycoonSystem.Handle(data, p, 4, TycoonSystem.RequestFn, Ask(type, values), random) is { Player: not null } done ? settle(p, done) : Outcome.Refuse("refused");
+        PlayerProfile With(PlayerProfile p, PlayerTycoon t) => p with { Events = EventSystem.Of(p) with { Tycoon = t } };
+        PlayerProfile Bag(PlayerProfile p, params (string Id, long Amount)[] items) => p with { Items = [.. items.Select((i, n) => new PlayerItem(i.Id, i.Amount, (uint)(900 + n), 0))] };
+        long Has(PlayerProfile p, string id) => (p.Items ?? []).Where(i => i.ItemId == id).Sum(i => i.Amount);
+        const string box = TycoonSystem.Box, only = TycoonSystem.TycoonBox;
+        const int main = TycoonSystem.Main, puka = TycoonSystem.Pukaland;
+        Wrapper One(int plan) => Wrapper.Enum(plan);
+
+        expect(data.Tycoon.Pukaland.Count == 45 && data.Tycoon.Levels.Count == 45 && data.Tycoon.Training.Count == 20 && data.Tycoon.Gifts[box] == (100000, 100000) && data.Tycoon.Gifts[only].Fons == 100000, "tables of both plans");
+        foreach (var level in data.Tycoon.Pukaland.Values.Where(l => l.Level > 1))
+            expect(level.Tasks.All(data.Tycoon.Tasks.ContainsKey) && RewardSystem.Resolve(data, level.DropId, 20, 1, random) is { Count: > 0 } given && (level.Special.Length == 0 || given.Any(g => g.ItemId.Equals(level.Special, StringComparison.OrdinalIgnoreCase))), $"tasks and reward of Pukaland level {level.Level}");
+        expect(data.Tycoon.Training.Values.All(t => data.Equipment.Modifies.GetValueOrDefault(t.Attribute) is { Count: > 0 }), "what each training level gives");
+
+        // donation: what the user did on 01/01, 123 [plan, item, count]
+        var two = Bag(With(start, new PlayerTycoon(2, 200000, 100000)), (box, 99), (only, 3), ("fons", 250000));
+        var gave = Do(two, 123, One(main), Wrapper.Name(box), Wrapper.Int32(2));
+        expect(gave.Player is { } a && TycoonSystem.Of(a) is { Total: 600000, Rank: 100000, PukalandTotal: 0 } && Has(a, box) == 97, "two boxes add 200.000 each to the tycoon plan");
+        expect(Reply(gave, 134) is { } said && said.Values.Select(v => v.Number).SequenceEqual([0, 0, 600000, 400000]), "the donation is announced: plan, both totals and what was added");
+        expect(Do(two, 123, One(main), Wrapper.Name(only), Wrapper.Int32(3)).Player is { } b && Has(b, only) == 0 && TycoonSystem.Of(b).Total == 800000, "the other box");
+        expect(Do(two, 123, One(main), Wrapper.Name(box), Wrapper.Int32(100)).Player is null && Do(two, 123, One(main), Wrapper.Name(box), Wrapper.Int32(0)).Player is null &&
+            Do(two, 123, One(main), Wrapper.Name(box), Wrapper.Int32(-5)).Player is null && Do(two, 123, One(main), Wrapper.Name("fons"), Wrapper.Int32(1)).Player is null, "more than owned, none, or another item");
+        expect(Do(two, 123, One(puka), Wrapper.Name(box), Wrapper.Int32(1)).Player is null && Do(two, 122, One(puka)).Player is null && Do(two with { CompletedQuests = [] }, 123, One(main), Wrapper.Name(box), Wrapper.Int32(1)).Player is null, "a locked plan takes nothing");
+        // buying
+        var bought = Do(two, 124, One(main), Wrapper.Int32(2));
+        expect(bought.Player is { } c && Has(c, box) == 101 && Has(c, "fons") == 50000 && TycoonSystem.Of(c).Total == 200000 && Reply(bought, 135)?.Values.Select(v => v.Number).SequenceEqual([0, 2]) == true, "two boxes bought for 200.000 fons");
+        expect(Do(two, 124, One(main), Wrapper.Int32(3)).Player is null, "boxes without money");
+
+        // the second plan
+        expect(FunctionUnlockSystem.UnlockedFunctions(data, With(start, new PlayerTycoon(16))).Contains("TycoonPukaland") && !FunctionUnlockSystem.UnlockedFunctions(data, With(start, new PlayerTycoon(15))).Contains("TycoonPukaland"), "Pukaland opens with level 16");
+        var open = Bag(With(start, new PlayerTycoon(16, 4000000, 0)), (box, 9), (only, 1), ("fons", 900000));
+        var used = Do(open, 122, One(puka)).Player!;
+        expect(TycoonSystem.Of(used).Type == puka && Do(used, 122, One(puka)).Player is null && Do(used, 122, One(main)).Player is not null, "change of plan, and back");
+        var paid = settle(used, new Outcome(RewardSystem.Apply(data, used, [new RewardSystem.Reward("fons", 1000)]), "", [])).Player!;
+        expect(TycoonSystem.Of(paid) is { Total: 4000000, PukalandTotal: 1000, Rank: 1000 }, "what is earned goes once to Pukaland");
+        expect(Do(used, 123, One(puka), Wrapper.Name(only), Wrapper.Int32(1)).Player is null, "a box only for the tycoon plan");
+        var rich = Do(used, 123, One(puka), Wrapper.Name(box), Wrapper.Int32(5)).Player!;
+        expect(TycoonSystem.Of(rich).PukalandTotal == 500000 && Do(rich, 120, One(puka)).Player is null, "five boxes to Pukaland; its level also asks to spend fons");
+        rich = settle(rich, new Outcome(RewardSystem.Spend(rich, [new("fons", 10)]), "", [])).Player!;
+        expect(TycoonSystem.CanLevelUp(data, rich, puka) && RedPointSystem.Marks(data, rich, DateTimeOffset.UtcNow).Any(m => m.Type == "Redpoint.Menu.Tycoon.Pukaland"), "Pukaland level 2 ready, with its mark");
+        var rose = Do(rich, 120, One(puka));
+        expect(rose.Player is { } d && TycoonSystem.Level(d, puka) == 2 && TycoonSystem.Level(d) == 16 && Reply(rose, 130)?.Values.Take(2).Select(v => v.Number).SequenceEqual([1, 2]) == true && Do(d, 120, One(puka)).Player is null, "Pukaland level 2");
+        // a full plan
+        long max = data.Tycoon.MaxFons(main);
+        var full = Bag(With(start, new PlayerTycoon(16, max - 150000, 0)), (box, 9));
+        expect(Do(full, 123, One(main), Wrapper.Name(box), Wrapper.Int32(2)).Player is null, "no more boxes than the plan takes");
+        var over = Do(full, 123, One(main), Wrapper.Name(box), Wrapper.Int32(1)).Player!;
+        expect(TycoonSystem.Of(over) is { PukalandTotal: 25000, Type: puka } t1 && t1.Total == max, "what goes over passes to Pukaland at its rate, which is then in use");
+
+        // training
+        var seven = Bag(With(start, new PlayerTycoon(16, 0, 0, PukalandLevel: 7)), ("fons", 150000));
+        var trained = Do(seven, 125);
+        expect(trained.Player is { } e && TycoonSystem.Of(e).Training == 1 && Has(e, "fons") == 50000 && trained.ChangedCharacter is not null && Reply(trained, 136)?.Values[0].Number == 1 &&
+            TycoonSystem.Attributes(data, e).SequenceEqual(["PukalandTraining_1"]) && Do(e, 125).Player is null, "training 1: money, notice and attributes; 2 needs level 9");
+        expect(Do(With(seven, TycoonSystem.Of(seven) with { PukalandLevel = 6 }), 125).Player is null, "training below level 7");
+        var plain = AttributeSystem.Total(data, "1051", data.GetCharacterStats("1051", 1, 0)!, null, []);
+        expect(Math.Abs(AttributeSystem.Total(data, "1051", data.GetCharacterStats("1051", 1, 0)!, null, [], TycoonSystem.Attributes(data, trained.Player)).Atk - plain.Atk - 2) < 0.01, "training 1 gives 2 of attack");
+
+        // ranking, against TycoonMyRankData of the capture of 27/12: 4756094 fons, period P2, day 242
+        var when = new DateTimeOffset(2026, 12, 27, 16, 8, 0, TimeSpan.Zero);
+        var ranked = With(start, new PlayerTycoon(12, 0, 4756094));
+        var list = Read(w => TycoonSystem.Ranking(data, ranked, when)!.Args(new RpcWriter(w))).HottaMessage();
+        expect(list.Type == 132 && list.Values[0].Number == 4756094 && list.Values[1].Word.Equals("P2", StringComparison.OrdinalIgnoreCase) && list.Values[2].Number == 242 && list.Values[3].Type == 25, "ranking as the official one");
+        expect(TycoonSystem.Position(data, ranked, when) > 100 && TycoonSystem.Position(data, With(start, new PlayerTycoon(12, 0, long.MaxValue)), when) == 1, "position in the ranking");
+        var top = settle(ranked, new Outcome(RewardSystem.Apply(data, With(start, new PlayerTycoon(12, 0, 2_000_000_000_000)), [new RewardSystem.Reward("fons", 1)]), "", []));
+        expect(TycoonSystem.HasAward(top.Player!) && TycoonSystem.Of(top.Player!).Awards!.ContainsKey("FirstAward") && Reply(top, 133) is not null, "award of the first places");
+        var claimed = Do(top.Player!, 121, Wrapper.Bool(true));
+        expect(claimed.Player is { } f && !TycoonSystem.HasAward(f) && Do(f, 121, Wrapper.Bool(true)).Player is null, "the award is claimed once");
+        expect(Do(ranked, 121, Wrapper.Bool(true)).Player is null, "no award to claim");
+
+        string path = Path.Combine(Path.GetTempPath(), $"mint-plans-{Guid.NewGuid():N}.json");
+        try
+        {
+            PlayerDatabase Db() => new("0,0,0|0,0,0|1,1,1", "/Game/X.X_C", path, skipTutorialForNewPlayers: false, starter: RewardSystem.DefaultStarter);
+            var wanted = new PlayerTycoon(16, 500, 7, new Dictionary<string, long> { ["a"] = 3 }, puka, 8, 900, 2, new Dictionary<string, bool> { ["FirstAward"] = true });
+            var db = Db();
+            db.GetOrCreatePlayer("a");
+            db.Update("a", p => With(p, wanted));
+            var again = TycoonSystem.Of(Db().GetOrCreatePlayer("a"));
+            expect(again with { Counts = null, Awards = null } == wanted with { Counts = null, Awards = null } && again.Counts!["a"] == 3 && again.Awards!["FirstAward"], "both plans, the training and the awards are saved");
+        }
+        finally { foreach (string file in Directory.GetFiles(Path.GetTempPath(), Path.GetFileNameWithoutExtension(path) + "*")) try { File.Delete(file); } catch (IOException) { } }
+        expect(System.Text.Json.JsonSerializer.Deserialize<PlayerTycoon>("{\"Level\":2,\"Total\":5}") is { Type: 0, PukalandLevel: 1, Training: 0 }, "an account from before starts the second plan at level 1");
+    }
+
     /// <summary>Own stores (F-251), against the account and the messages of the capture of 27/12.</summary>
+    /// <summary>E-118: what the client compares with the local hour of the server must be written in it, in any zone and with summer time.</summary>
+    static void Clocks(GameDataManager data, PlayerProfile p, Action<bool, string> expect)
+    {
+        var zone = ServerTime.Zone;
+        try
+        {
+            foreach (string id in new[] { "America/New_York", "America/Bogota", "Europe/Madrid", "Asia/Tokyo", "UTC" })
+                foreach (var month in new[] { 1, 7 })
+                {
+                    ServerTime.Zone = TimeZoneInfo.FindSystemTimeZoneById(id);
+                    long at = new DateTime(2027, month, 1, 18, 6, 38, DateTimeKind.Utc).Ticks, local = at + ServerTime.Offset(new DateTime(at)).Ticks;
+                    var owner = p with { Events = EventSystem.Of(p) with { Store = StoreSystem.Of(p) with { Brands = [new StoreBrand("200")], Started = at, Collected = at, Last = at, Events = [new StoreEvent("200", "x", at)] } } };
+                    var income = StoreSystem.Rows(StoreSystem.IncomeTable, owner, data)!.Single();
+                    expect(income[3].Int == local && income[4].Int == local && income[5].Int == local, $"{id} {month}: hour of the cafe");
+                    expect(StoreSystem.Rows(StoreSystem.EventsTable, owner, data)!.Single()[2].Int == local, $"{id} {month}: end of a visit to the cafe");
+                }
+            ServerTime.Zone = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
+            expect(ServerTime.Offset(new DateTime(2027, 1, 1)).Hours == -5 && ServerTime.Offset(new DateTime(2027, 7, 1)).Hours == -4 && ServerTime.Local(0) == 0, "winter and summer time of the official zone");
+        }
+        finally { ServerTime.Zone = zone; }
+    }
+
     static void Stores(GameDataManager data, PlayerProfile p, Action<bool, string> expect)
     {
+        Clocks(data, p, expect);
         var t = data.Store;
         var random = new Random(3);
         var now = new DateTimeOffset(2026, 12, 27, 11, 0, 0, TimeSpan.Zero);
@@ -243,16 +358,28 @@ internal static class CityCheck
             expect(Step(moved) == 3 && moved.Messages.OfType<TransferOrder>().Single() is { Id: "RaceTransform", Point: { Level: QuestSystem.BigWorld, Transform: "1000.000000,2000.000000,300.000000|0.000000,90.000000,-0.000000|1.000000,1.000000,1.000000" } }, "to the start line: " + moved.Description + " " + moved.Messages.OfType<TransferOrder>().FirstOrDefault()?.Point);
             expect(RacingSystem.Arrive(who, race!) is { Messages.Count: 2 } there && Step(there) == 5 && RacingSystem.Arrive(who, race!) is null, "the vehicle comes once");
             expect(Step(Send(7)) == 7 && Step(Send(9)) == 8 && Step(Send(1)) == 9, "countdown");
-            expect(Send(0xD, Wrapper.Bool(true)).Player is null && Step(RacingSystem.Go(who, race!, now)) == 10, "the race begins after the countdown");
+            expect(Send(0xD, Wrapper.Bool(true)).Player is null && Step(RacingSystem.Go(who, race!, now.AddSeconds(-95), 1234.5)) == 10, "the race begins after the countdown");
         }
         // The list of drivers as the client sends it: the player and one rival.
         byte[] Drivers(float seconds) => GachaSystem.Join([(Role, "None", 1), (0L, "Racer001_01", 2)], d => new VehicleSystem.Bytes().Int(d.Item3 - 1).Raw(BitConverter.GetBytes(d.Item1)).Text(d.Item2).Text("None").Text(car.VehicleId)
-            .Int(0).Raw([11]).Text("/Game/Text/ST_ActorName.ST_ActorName").Text("NPC_03310_Name").Text("None").Text("None").Text("None").Text("None").Raw(new byte[8]).Int(0).Raw([6, 3]).Int(d.Item3).Raw([1]).Float(seconds)
-            .Raw([0]).Float(50).Int(4).Float(1).Float(1).Raw([0]).Int(0).Int(0).Int(1).Raw([6]).Int(4).Int(7));
+            .Int(0).Raw([11]).Text("/Game/Text/ST_ActorName.ST_ActorName").Text("NPC_03310_Name")
+            .Tag("ID", Name("player_003"), "NameProperty", 0).Tag("FrameId", Name("None"), "NameProperty", 0).Tag("BackGroundId", Name("None"), "NameProperty", 0).Tag("TitleId", Name("None"), "NameProperty", 0)
+            .Tag("TitleCustomNameValue", new VehicleSystem.Bytes().Raw(new byte[8]), "Int64Property", 0).Tag("TitleBlueprintIndex", new VehicleSystem.Bytes().Int(0), "IntProperty", 0).Text("None")
+            .Text("ERacingPlayerStatus::Result").Text("ERacingPlayerPrepareState::Ready").Int(d.Item3).Raw([1]).Float(seconds)
+            .Raw([0]).Float(50).Int(4).Float(1).Float(1).Text("EPlayerBattleStatus::PS_Normal").Int(0).Int(0).Int(1).Raw([6]).Int(4).Int(7));
+        static VehicleSystem.Bytes Name(string value) => new VehicleSystem.Bytes().Text(value);
         var read = RaceRanks.Read(Drivers(73.21875f));
         expect(read is [{ Role: Role, Rank: 1, Status: 6, Complete: true, Seconds: 73.21875f, Extra: [{ Type: 6 }] }, { DriverId: "Racer001_01", Name: { History: 11, Table: "/Game/Text/ST_ActorName.ST_ActorName" } }]
             && RaceRanks.Read(Drivers(1)[..^1]) is null, "drivers of the race");
         Outcome Finish(bool won, float seconds, float ahead) => Send(0xD, Wrapper.Bool(won), Wrapper.Int32(won ? 1 : 2), Wrapper.Float(seconds), Wrapper.Float(0), Wrapper.Float(ahead), new Wrapper(36, Drivers(seconds), RaceRanks.TypeName));
+        float ResultSeconds(Outcome o)
+        {
+            var w = new BitWriter();
+            o.Messages.OfType<StateRpc>().Single(m => m.Function == RacingSystem.ResultFn).Args(new RpcWriter(w));
+            var q = new RpcReader(new BitReader(w.ToRawBytes()), w.Position);
+            q.Enum(4); q.Bool(); q.Bool(); q.Name(); q.Int32();
+            return q.Bool() ? BitConverter.Int32BitsToSingle(q.Raw.ReadInt32()) : 0;
+        }
         long Fons() => (who.Items ?? []).Where(i => i.ItemId.Equals("Fons", StringComparison.OrdinalIgnoreCase)).Sum(i => i.Amount);
 
         Run();
@@ -271,14 +398,97 @@ internal static class CityCheck
         expect(CityStaminaSystem.Now(data, who, CityStaminaSystem.City, now).Consumed == 5 && Fons() > paid && Rows(who, RacingSystem.RacerTable).StartsWith("Racer001_01,2,73.21875,7 ", StringComparison.Ordinal), "only the new star is paid, as in the official row");
         expect(Rows(who, RacingSystem.InviteTable).StartsWith("FD_001,1 FD_001A,0", StringComparison.Ordinal) && Rows(who, RacingSystem.StarsTable).StartsWith("Fleet001,0,1 Fleet001,1,0", StringComparison.Ordinal), "track for friends and star reward");
         expect(RedPointSystem.Marks(data, who, now).Any(m => m == ("Redpoint.Menu.Tycoon.Racing.RacingPVEStarAwardsReceiveState", "Fleet001")), "mark of the reward");
-        expect(Send(0x1F, N("Fleet001"), Wrapper.Int32(1)).Player is null && Send(0x1F, N("Fleet001"), Wrapper.Int32(0)).Player is not null && Send(0x1F, N("Fleet001"), Wrapper.Int32(0)).Player is null
+        expect(Send(0x1F, N("Fleet002")).Player is null && Send(0x1F, N("Fleet001")).Player is not null && Send(0x1F, N("Fleet001")).Player is null
             && Rows(who, RacingSystem.StarsTable).StartsWith("Fleet001,0,2 ", StringComparison.Ordinal) && !RacingSystem.Ready(data, who).Any(), "the reward is given once");
+        // The hour of the day: the official message of the login, and the value that the client saves every minute (F-345).
+        byte[] Hour(PlayerProfile p, out int length)
+        {
+            var w = new BitWriter();
+            QuestSystem.DayTime(p).Args(new RpcWriter(w));
+            length = w.Position;
+            return w.ToRawBytes();
+        }
+        var official = Convert.FromHexString("5755357E00");
+        var saved = QuestSystem.Handle(data, who, 4, QuestSystem.SaveTimeFn, new RpcReader(new BitReader(official), 33), Random.Shared);
+        expect(saved?.Player is { Events.DayTime: > 0.6f and < 0.61f } slept && Hour(slept, out int size).AsSpan().StartsWith(official.AsSpan(0, 4)) && size == 33, "the hour that the player left comes back at the login");
+        Hour(who with { Events = EventSystem.Of(who) with { DayTime = 0 } }, out int none);
+        expect(none == 1, "the hour of a new account");
+        // The client's clock, as in 0x8E58380 and 0x8E63DA7: frames until the hour of the quest, for an account that was left at that hour.
+        int Frames(float from, (float Hour, float Speed) held)
+        {
+            bool ahead = from < held.Hour;
+            for (int frame = 1; frame < 5000; frame++)
+            {
+                float next = from + held.Speed;
+                if (ahead && next >= held.Hour) return frame;
+                if (!ahead && next < held.Hour) ahead = true;
+                from = next >= 2400 ? 0 : next;
+                if (from == 0) ahead = held.Hour > 0;
+            }
+            return 5000;
+        }
+        float Sent(PlayerProfile p)
+        {
+            var w = new BitWriter();
+            QuestSystem.DayTime(p, data).Args(new RpcWriter(w));
+            var r = new RpcReader(new BitReader(w.ToRawBytes()), w.Position);
+            return r.Bool() ? BitConverter.Int32BitsToSingle(r.Raw.ReadInt32()) * 2400 : 0;
+        }
+        var holders = data.World.Quests.Values.Where(q => q.Lock is { Speed: > 0, Hour: > 0 }).ToList();
+        expect(holders.Count > 50 && Frames(800, (800, 3)) > 700, $"quests that hold the clock: {holders.Count}");
+        foreach (var q in holders)
+            foreach (float over in new[] { 0f, q.Lock!.Value.Speed })
+            {
+                var at = who with { Quests = [new PlayerQuest(q.Id, new Dictionary<string, int>())], Events = EventSystem.Of(who) with { DayTime = (q.Lock.Value.Hour + over) / 2400 } };
+                expect(Frames(Sent(at), q.Lock.Value) <= 3, $"{q.Id} runs through a day at the login");
+            }
+
+        // The client counts the time from the property that goes before the start, and shows the prize from its own structure (F-345).
+        Run();
+        var start = RacingSystem.Go(who, new RacingSystem.Race("Racer001_01", car.VehicleId, false) { Step = RacingSystem.Step.Ready }, now, 1234.5)!.Messages.OfType<StateRpc>().ToList();
+        var clock = new BitWriter();
+        start[0].Args(new RpcWriter(clock));
+        expect(start.Count == 2 && start[0].Function == AppearanceSystem.PropertiesFn && start[1].Function == RacingSystem.ProcessFn
+            && Convert.ToHexString(clock.ToRawBytes()).Length > 60, "the start of the race goes to the client before the race");
+        var late = Finish(true, 9999, 0);
+        expect(ResultSeconds(late) is > 90 and < 100, $"a time longer than the race is not believed: {ResultSeconds(late)}");
+        expect(Convert.ToHexString(RacingSystem.Paid(4, [new("Fons", 4000)]).Data).EndsWith(
+            Convert.ToHexString(new VehicleSystem.Bytes().Raw([1, 1]).Int(4).Int(1).Tag("ItemID", Name("Fons"), "NameProperty", 0)
+                .Tag("Amount", new VehicleSystem.Bytes().Raw(BitConverter.GetBytes(4000L)), "Int64Property", 0).Text("None").ToArray()), StringComparison.Ordinal), "prize of the race");
         foreach (var m in new[] { lost, win, again }.SelectMany(o => o.Messages).OfType<StateRpc>()) m.Args(new RpcWriter(new BitWriter())); // it can be written
 
         // The result as the client reads it.
         win.Messages.OfType<StateRpc>().Single(m => m.Function == RacingSystem.ResultFn).Args(new RpcWriter(bits));
         var r = new RpcReader(new BitReader(bits.ToRawBytes()), bits.Position);
         expect(r.Enum(4) == 1 && r.Bool() && r.Bool() && r.Name() == "Track001_01" && r.Int32() == 1 && r.Bool() && BitConverter.Int32BitsToSingle(r.Raw.ReadInt32()) == 73.21875f && r.Bool() && r.Raw.ReadUInt16() == 2, "result of the race");
+        // Every driver has to be read back with the widths of the game, or the client throws the whole result away.
+        string RawName()
+        {
+            r.Raw.ReadBit();
+            byte[] text = [.. Enumerable.Range(0, r.Raw.ReadInt32()).Select(_ => (byte)r.Raw.ReadBits(8))];
+            r.Raw.ReadInt32();
+            return System.Text.Encoding.UTF8.GetString(text).TrimEnd('\0');
+        }
+        r = new RpcReader(new BitReader(bits.ToRawBytes()), bits.Position);
+        (r.Enum(4), r.Bool(), r.Bool(), r.Name(), r.Int32(), r.Bool(), r.Raw.ReadInt32(), r.Bool()).ToString();
+        var seen = Enumerable.Range(0, r.Raw.ReadUInt16()).Select(_ =>
+        {
+            r.Raw.ReadInt32(); r.Raw.ReadBits(64);                                   // seat, role
+            string who = RawName(); RawName(); RawName();                            // robot, vehicle
+            r.Raw.ReadInt32(); r.Raw.ReadBits(8); RawName();                         // text of a table
+            for (int n = r.Raw.ReadInt32(); n > 0; n--) r.Raw.ReadBits(8);
+            for (int n = 0; n < 4; n++) RawName();                                   // avatar
+            r.Raw.ReadBits(64); r.Raw.ReadInt32();
+            var (status, prepare, rank) = (r.Raw.ReadBits(4), r.Raw.ReadBits(3), r.Raw.ReadInt32());
+            r.Raw.ReadBit(); r.Raw.ReadInt32(); r.Raw.ReadBit(); r.Raw.ReadInt32(); r.Raw.ReadInt32(); r.Raw.ReadInt32(); r.Raw.ReadInt32();
+            ulong battle = r.Raw.ReadBits(2);
+            int kills = r.Raw.ReadInt32();
+            int riders = r.Raw.ReadUInt16();
+            int extra = r.Raw.ReadInt32();
+            for (int n = 0; n < extra; n++) { r.Raw.ReadBits(8); for (int size = r.Raw.ReadInt32(); size > 0; size--) r.Raw.ReadBits(8); }
+            return (who, status, prepare, rank, battle, kills, riders, extra);
+        }).ToList();
+        expect(seen.SequenceEqual([("None", 6ul, 3ul, 1, 0ul, 0, 0, 1), ("Racer001_01", 6ul, 3ul, 2, 0ul, 0, 0, 1)]) && r.Raw.ReadBit() && r.Raw.ReadInt32() == 7, $"drivers in the result: {string.Join(", ", seen)}");
         expect(Send(2).Player is not null && Send(2).Player is null, "leaving works once");
         foreach (string id in (string[])["Racer999_Quest1", "Racer_ZX_Quest1"])
             expect(Send(0x12, N(id), N(t.Tracks[t.Racers[id].Track].LentVehicles[0]), Wrapper.Bool(true)).Player is not null, $"quest race {id} with its lent car");
@@ -373,9 +583,12 @@ internal static class CityCheck
     {
         var now = new DateTimeOffset(2026, 12, 28, 12, 0, 0, TimeSpan.Zero);
         string Bits(StateRpc rpc) { var w = new BitWriter(); rpc.Args(new RpcWriter(w)); return Convert.ToHexString(w.ToRawBytes()); }
-        // 0xf0604697fda5de08 ticks: the only field that Mint keeps in seconds is compared apart.
-        var official = new PlayerStamina("CityStamina", 200, 200, 149, 402, new DateTimeOffset(BitConverter.ToInt64(Convert.FromHexString("f0604697fda5de08")), TimeSpan.Zero).ToUnixTimeSeconds());
+        // 0xf0604697fda5de08 ticks, in the local hour of the official server (April, UTC-4; E-118): the only field that Mint keeps in seconds is compared apart.
+        var zone = ServerTime.Zone;
+        ServerTime.Zone = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
+        var official = new PlayerStamina("CityStamina", 200, 200, 149, 402, new DateTimeOffset(BitConverter.ToInt64(Convert.FromHexString("f0604697fda5de08")), TimeSpan.FromHours(-4)).ToUnixTimeSeconds());
         string mine = Bits(CityStaminaSystem.State(official));
+        ServerTime.Zone = zone;
         expect(mine.Length == OfficialStamina.Length && Enumerable.Range(0, mine.Length).Count(i => char.ToLowerInvariant(mine[i]) != OfficialStamina[i]) <= 8, $"stamina message {mine}");
 
         var p = player([]);

@@ -244,6 +244,9 @@ public sealed partial class WorldServer
                 {
                     int told, ready;
                     lock (lines) (told, ready) = (lines.FindIndex(l => l.Contains("quests in progress told: q110083")), lines.FindIndex(l => l.Contains("possession sent")));
+                    int hour;
+                    lock (lines) hour = lines.FindIndex(l => l.Contains("hour of the day told"));
+                    if (hour < 0 || hour > told) { log($"  FAIL hour told at {hour}, quests at {told}: a quest that holds the hour makes the client drop it"); ok = false; }
                     if (told < 0 || ready < told) { log($"  FAIL quests told at {told}, character at {ready}"); ok = false; }
                 }
                 log($"{(ok ? "PASS" : "FAIL")} world entry, {(starter is null ? "sandbox" : "new")} account {options.GetOwnedCharacters()[0].CharacterId} on {options.EntryLevel.Package} ({partySize}-character party, {packets} packets, largest {largest} B, {options.GetUnlockedFunctions().Count} menus)");

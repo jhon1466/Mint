@@ -154,6 +154,10 @@ public sealed class GameDataManager
     public Dictionary<string, MapStarts> StartPoints { get; private init; } = [];
     public Systems.AbilityTables Abilities { get; private init; } = new();
     public Systems.BalanceTables Balance { get; private init; } = new();
+    public EnemySpawners Spawners { get; private init; } = new();
+    /// <summary>Whether the enemy that fell can be one of those.</summary>
+    public string? LootOf(FallenEnemy enemy) => Spawners.LootOf(enemy, Balance.HealthsOf);
+    public bool CanBe(FallenEnemy enemy, IReadOnlyList<string> wanted) => Spawners.CanBe(enemy, wanted, Balance.HealthsOf);
     /// <summary>Weapon blueprint of each character (/Game/Blueprints/Weapon/Player). 1020 has none in the game files.</summary>
     public IReadOnlyDictionary<string, string> Weapons { get; private init; } = new Dictionary<string, string>();
     /// <summary>World level that belongs to an account level (DT_RoleLevel), without trials nor changes: AppraisalSystem has that of an account.</summary>
@@ -268,6 +272,7 @@ public sealed class GameDataManager
             StartPoints = MapStarts.Load(configDir),
             Abilities = Systems.AbilityTables.Load(configDir),
             Balance = Systems.BalanceTables.Load(configDir),
+            Spawners = EnemySpawners.Load(configDir),
             Weapons = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(Path.Combine(configDir, "Mint", "CharacterWeapons.json"))) ?? [],
             Protagonists = protagonists,
             MaleAbilities = LoadMaleAbilities(Path.Combine(configDir, "DT_RoleSexChangeDataTable.json")),
@@ -467,6 +472,13 @@ public sealed class GameDataManager
         return result;
     }
 
+    /// <summary>Menus of systems that Mint does not have yet (J-28): open, they would be empty pages.</summary>
+    static readonly IReadOnlySet<string> Closed = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        "Bagel", "DarkRacing", "FinalTower", "FinalTowerAdventure", "JailFight", "DiyBoss", "YunNTE", "BidKing", "BidKing_Unlock", "ShinkuPromotion",
+        "Volleyball", "VolleyballWeek", "actwork", "PropHunt", "EndlessTrial", "LogisticsCenter", "TycoonIncentivePayment",
+    };
+
     static (List<string> FunctionIds, List<string> RequiredQuests) LoadFunctionUnlockTable(string path)
     {
         var functionIds = new List<string>();
@@ -477,6 +489,7 @@ public sealed class GameDataManager
         {
             foreach (var prop in rows.EnumerateObject())
             {
+                if (Closed.Contains(prop.Name)) continue;
                 functionIds.Add(prop.Name);
                 if (prop.Value.TryGetProperty("Requires", out var reqs) && reqs.ValueKind == JsonValueKind.Array)
                 {
@@ -598,7 +611,7 @@ public sealed class GameDataManager
         if (!TryReadRows(path, out var doc, out var rows)) return result;
         using (doc)
         {
-            foreach (var prop in rows.EnumerateObject())
+            foreach (var prop in rows.EnumerateObject().Where(p => !Closed.Contains(p.Name)))
             {
                 var requires = prop.Value.TryGetProperty("Requires", out var reqs) && reqs.ValueKind == JsonValueKind.Array
                     ? reqs.EnumerateArray().Select(r => new UnlockRequirement(

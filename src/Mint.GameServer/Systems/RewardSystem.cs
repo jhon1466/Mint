@@ -16,6 +16,10 @@ internal static class RewardSystem
 
     public sealed record Reward(string ItemId, long Amount);
 
+    /// <summary>The same item of several drops in one line.</summary>
+    internal static List<Reward> Merge(IEnumerable<Reward> rewards) =>
+        [.. rewards.GroupBy(r => r.ItemId, StringComparer.OrdinalIgnoreCase).Select(g => new Reward(g.Key, g.Sum(r => r.Amount)))];
+
     /// <summary>
     /// Resolves a drop id. Groups where every row has weight 1 give all their rows. The few with other weights
     /// (dice and gacha previews) pick by a rule Mint does not know yet, so they are refused, as are missing ids.
@@ -37,6 +41,8 @@ internal static class RewardSystem
             if (level < row.MinLevel || level > row.MaxLevel || row.SequenceId is "" or "None") continue;
             if (!data.DropSequences.TryGetValue(row.SequenceId, out var sequence))
             {
+                // Slot for the special item of a Pukaland level: only the levels with one (SpecialItemID) have its sequence (F-341).
+                if (row.SequenceId.StartsWith("droplist_tycoon_Pukaland_lv", StringComparison.OrdinalIgnoreCase)) continue;
                 // DEDUCIDO: all 53 existing droplist_fork_X sequences give 1 fork_X; if a droplist_fork_X is missing (e.g. droplist_fork_Butterfly)
                 // and the fork_X item exists in the game tables, deliver 1 fork_X. If the item does not exist, keep refusing.
                 const string ForkListPrefix = "droplist_fork_";

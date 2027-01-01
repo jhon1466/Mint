@@ -33,7 +33,7 @@ internal static class ShopTheft
                 return new Outcome(WorldFlagSystem.With(player, f => f.Remove(Open)), "nothing else is taken", WorldFlagSystem.Active(player, Open, now) ? [Stealing(false)] : []);
             case List:
                 var (shop, items, price) = Debt(data, player, now);
-                return new Outcome(player, $"to pay in {shop}: {items.Count} items, {price} Fons", [OpActivitySystem.HottaMessage(ExplorationSystem.CommonToClientFn, ListReply, Wrapper.Name(shop),
+                return new Outcome(player, $"to pay in {shop}: {items.Count} items, {price} Fons", [Reply(ListReply, Wrapper.Name(shop),
                     new Wrapper(36, GachaSystem.Join(items, i => new VehicleSystem.Bytes().Text(i.ItemId).Raw(BitConverter.GetBytes(i.Amount))), "FHTItemInfo"))]);
             case Pay:
                 long cost = Debt(data, player, now).Price;
@@ -49,7 +49,13 @@ internal static class ShopTheft
     }
 
     static StateField Stealing(bool on) => new(StealingHandle, w => w.WriteBit(on));
-    static StateRpc Paid(bool done) => OpActivitySystem.HottaMessage(ExplorationSystem.CommonToClientFn, PayReply, Wrapper.Bool(done));
+    static StateRpc Paid(bool done) => Reply(PayReply, Wrapper.Bool(done));
+    /// <summary>The message names an actor after its values; here there is none.</summary>
+    static StateRpc Reply(int type, params Wrapper[] values) => new(ExplorationSystem.CommonToClientFn, w =>
+    {
+        OpActivitySystem.HottaMessage(ExplorationSystem.CommonToClientFn, type, values).Args(w);
+        w.Default();
+    });
     static PlayerProfile Forget(PlayerProfile player) => WorldFlagSystem.With(player, f => { f.Remove(Open); f.Remove(Taken); });
 
     /// <summary>Notes what was picked up while an assistant was looking.</summary>

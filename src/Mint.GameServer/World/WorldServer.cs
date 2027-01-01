@@ -379,6 +379,19 @@ public sealed partial class WorldServer(int port, Action<string> log, WorldRepli
             // PS actor open=base, PS identity properties=base+1; first PS RPC at base+2.
             int psNextSeq = (psActor.ReliableSequence + 2) & 0x3FF;
 
+            // The hour that the player left: without it the client runs from 10:00 to the hour of the quests. It goes before them, as in the
+            // official login: once a quest holds the hour the client drops this message (0x8E5F5C0, F-346).
+            if (_replicationOptions.GetPlayerProfile() is { } sleeper)
+            {
+                var hour = QuestSystem.DayTime(sleeper, _replicationOptions.GameData);
+                var hourBlock = ActorRpcPacket.Block(hour.Function, playerStateFunctionCount, w => hour.Args(new RpcWriter(w)));
+                var o = state.ReserveActorPacket();
+                await SendReliableAsync(endpoint, state, o.Sequence, ActorRpcPacket.CreatePart(state.BasisPacket, o.Sequence, o.ClientAck, o.ClientHistory,
+                    psActor.ChannelIndex, psNextSeq, hourBlock, 0, (int)(_uptime.ElapsedMilliseconds & 0x3FF), o.FrameTime), ct);
+                psNextSeq = (psNextSeq + 1) & 0x3FF;
+                log($"[{endpoint}] hour of the day told");
+            }
+
             // Finished quests (394) and then those in progress: the snapshot (380), or the empty ClientReliableQuestInfo (393, six
             // default params) without any, as the official server does (F-217). They initialise UHTQuestComponent; without them the
             // client's QuestReady loading task never completes and the loading screen stays at 100 % (F-149).

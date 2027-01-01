@@ -11,7 +11,7 @@ namespace Mint.GameServer.Systems;
 internal static class ExplorationSystem
 {
     const int PlayerControllerChannel = 3, PlayerStateChannel = 4;
-    public const int ActivateTeleportFn = 161, SetCurrentTeleportFn = 172, UnlockChestFn = 183, InteractFn = 203, AddDropItemFn = 562, ChestOpenedFn = 105, ChestUnlockedFn = 106;
+    public const int ActivateTeleportFn = 161, SetCurrentTeleportFn = 172, UnlockChestFn = 183, InteractFn = 203, AddDropItemFn = 562, LeaveDropItemFn = 757, EnemyLootFn = 242, ChestOpenedFn = 105, ChestUnlockedFn = 106;
     public const int FinishViewPointFn = 668;
     internal const int ConfirmInteractFn = 128, InteractFinishedFn = 135, CommonToClientFn = 257, RemoveStoneIconFn = 400;
     const int RoleExpFn = 352, ExploreTipFn = 376, StoneTakenType = 83;
@@ -25,7 +25,8 @@ internal static class ExplorationSystem
     /// <summary>Mark in <see cref="PlayerProfile.Collected"/> of a chest whose guards were beaten and that is still closed.</summary>
     internal const string UnlockedMark = "unlocked/";
     /// <summary>Mark in <see cref="PlayerProfile.Collected"/> of a sightseeing spot already photographed.</summary>
-    internal const string ViewMark = "viewpoint/";
+    internal const string ViewMark = "viewpoint/", RewardMark = "explorereward/";
+    public const int AreaRewardsFn = 683;
 
     public static bool IsUnlocked(PlayerProfile player, Collectible chest) =>
         (player.Collected ?? []).Contains(UnlockedMark + chest.Id, StringComparer.OrdinalIgnoreCase);
@@ -90,11 +91,43 @@ internal static class ExplorationSystem
                 return new Outcome(player, $"interaction without a system: {actor} (option {option})", [confirm]);
             }
             case (PlayerStateChannel, AddDropItemFn):
-                return PickUp(data, player, args.Name(), args.Name(), random);
+                return PickUp(data, player, args.Name(), args.Name(), session);
+            case (PlayerStateChannel, LeaveDropItemFn):
+            {
+                string from = args.Text(), left = args.Name();
+                foreach (string mark in session.Where(m => m.StartsWith($"{LootMark}{from}/", StringComparison.OrdinalIgnoreCase) && m.Split('/')[3].Equals(left, StringComparison.OrdinalIgnoreCase)).ToList()) session.Remove(mark);
+                return new Outcome(player, $"{left} was left on the ground", []);
+            }
             case (PlayerStateChannel, FinishViewPointFn):
                 return FinishViewPoint(data, player, args.Name());
+            case (PlayerStateChannel, AreaRewardsFn):
+                return AreaRewards(data, player, args.Name(), random);
             default: return null;
         }
+    }
+
+    /// <summary>Points of an area whose rewards were taken: column 1 of MapExploreRec.</summary>
+    public static int RewardsTaken(PlayerProfile player, string area) => (player.Collected ?? []).Where(c => c.StartsWith(RewardMark + area + "/", StringComparison.OrdinalIgnoreCase))
+        .Select(c => int.Parse(c[(c.LastIndexOf('/') + 1)..], System.Globalization.CultureInfo.InvariantCulture)).DefaultIfEmpty(0).Max();
+
+    /// <summary>
+    /// ServerGetRewards(area): every reward above the points already paid that the area has reached, at once, as the
+    /// official code does (RVA 0x84D8220).
+    /// </summary>
+    public static Outcome AreaRewards(GameDataManager data, PlayerProfile player, string area, Random random)
+    {
+        if (!data.World.ExploreRewards.TryGetValue(area, out var steps)) return Outcome.Refuse($"unknown area {area}");
+        int taken = RewardsTaken(player, area), points = ExplorationProgress.Areas(player, data).FirstOrDefault(a => a.Area == area).Value;
+        var ready = steps.Where(s => s.Points > taken && s.Points <= points).ToList();
+        if (ready.Count == 0) return Outcome.Refuse($"area {area} has no reward that waits ({points} points, {taken} paid)");
+        var rewards = new List<RewardSystem.Reward>();
+        foreach (var step in ready)
+        {
+            if (RewardSystem.Resolve(data, step.Drop, player.RoleLevel, AppraisalSystem.Current(data, player), random) is not { Count: > 0 } some) return Outcome.Refuse($"drop {step.Drop} is not known");
+            rewards.AddRange(some);
+        }
+        var noted = player with { Collected = [.. player.Collected ?? [], $"{RewardMark}{area}/{ready[^1].Points}"] };
+        return EventSystem.Give(data, player, noted, RewardSystem.Merge(rewards), $"exploration of {area}: rewards up to {ready[^1].Points} points", _ => []);
     }
 
     /// <summary>
@@ -172,13 +205,40 @@ internal static class ExplorationSystem
         return new Outcome(after, $"teleport {point.Id} activated", messages);
     }
 
-    /// <summary>The client asks for each item that an enemy dropped; only rows of an enemy group are valid.</summary>
-    static Outcome PickUp(GameDataManager data, PlayerProfile player, string group, string item, Random random)
+    /// <summary>What lies on the ground in this session: mark/enemy/group/item/amount.</summary>
+    const string LootMark = "loot/";
+
+    /// <summary>
+    /// What an enemy leaves when it falls (F-348): the official server tells the client, which puts it on the ground and asks for each
+    /// item when the player takes it. Null when that enemy leaves nothing.
+    /// </summary>
+    internal static (string Said, Outgoing Message)? Drop(GameDataManager data, PlayerProfile player, FallenEnemy enemy, CombatSystem.NetCharacter target, ISet<string> session, Random random)
     {
-        if (!group.StartsWith("drop_mon_", StringComparison.OrdinalIgnoreCase)) return Outcome.Refuse($"{group} is not enemy loot");
-        var loot = RewardSystem.Resolve(data, group, player.RoleLevel, AppraisalSystem.Current(data, player), random)?
-            .Where(r => r.ItemId.Equals(item, StringComparison.OrdinalIgnoreCase)).Take(1).ToList();
-        if (loot is not { Count: 1 }) return Outcome.Refuse($"{group} has no {item} at this level");
+        if (data.LootOf(enemy) is not { } group) return null;
+        if (RewardSystem.Resolve(data, group, player.RoleLevel, AppraisalSystem.Current(data, player), random) is not { Count: > 0 } some) return null;
+        var items = RewardSystem.Merge(some).Select(r => (r.ItemId, r.Amount)).ToList();
+        string id = Guid.NewGuid().ToString("N").ToUpperInvariant();
+        foreach (var (item, amount) in items) session.Add($"{LootMark}{id}/{group}/{item}/{amount}");
+        return ($"{group}: {string.Join(", ", items.Select(i => $"{i.ItemId} x{i.Amount}"))}", new StateRpc(EnemyLootFn, w => WriteLoot(w, items, target, id)));
+    }
+
+    /// <summary>ClientCharacterDeadDropItem: the items, the enemy as the fight names it, its actor (empty in the capture) and the id of this loot.</summary>
+    internal static void WriteLoot(RpcWriter w, IReadOnlyList<(string ItemId, long Amount)> items, CombatSystem.NetCharacter target, string id)
+    {
+        w.Awards(items);
+        w.Raw.WriteBit(true);
+        w.Raw.WriteBitsFrom(target.Raw, target.Bits);
+        w.Bool(false).Text(id);
+    }
+
+    /// <summary>The client asks for each item that an enemy dropped: only what lies on the ground is given, and once.</summary>
+    static Outcome PickUp(GameDataManager data, PlayerProfile player, string group, string item, ISet<string> session)
+    {
+        var lying = session.Where(m => m.StartsWith(LootMark, StringComparison.OrdinalIgnoreCase)).Select(m => (Mark: m, Parts: m.Split('/'))).Where(m => m.Parts[3].Equals(item, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (lying.Count == 0) return Outcome.Refuse($"{item} of {group} is not on the ground");
+        var (mark, parts) = lying.FirstOrDefault(m => m.Parts[2].Equals(group, StringComparison.OrdinalIgnoreCase), lying[0]);
+        session.Remove(mark);
+        List<RewardSystem.Reward> loot = [new(parts[3], long.Parse(parts[4], System.Globalization.CultureInfo.InvariantCulture))];
         var after = RewardSystem.Apply(data, player, loot);
         var messages = new List<Outgoing>();
         ProgressionSystem.AddStacks(messages, player, after, MonsterDropReason, toast: true);

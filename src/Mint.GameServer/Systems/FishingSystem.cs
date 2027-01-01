@@ -39,7 +39,7 @@ internal static class FishingSystem
                 w.WriteUInt16((ushort)f.Rises.Count);
                 foreach (var r in f.Rises) { RpcWriter.RawName(w, r.Id); w.WriteInt32(r.Sold); }
             }),
-            ("FishSellListNextRefreshTime", w => w.WriteUInt64((ulong)DateTimeOffset.FromUnixTimeSeconds(f.Day + 86400).UtcTicks)),
+            ("FishSellListNextRefreshTime", w => w.WriteUInt64((ulong)ServerTime.LocalOfUnix(f.Day + 86400))),
             ("RecommendFishInteract", w => RpcWriter.RawName(w, f.Recommended)),
         ];
     }

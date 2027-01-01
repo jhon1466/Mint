@@ -24,8 +24,17 @@ internal static class RaceRanks
     public static Driver Alone(long role, string vehicle, int rank, bool complete, float seconds) =>
         new(0, role, "None", "None", vehicle, Text.Empty, ["None", "None", "None", "None"], 0, 0, 6, 0, rank, complete, seconds, false, 0, 0, 0, complete ? 1 : 0, 0, 0, [], []);
 
-    /// <summary>Null when it does not end where it should.</summary>
-    public static List<Driver>? Read(byte[] data)
+    /// <summary>
+    /// Null when it does not end where it should. Enums go by their name and a structure inside the driver as named properties;
+    /// for its extra values, which no capture shows, both forms are tried.
+    /// </summary>
+    public static List<Driver>? Read(byte[] data) => Read(data, false) ?? Read(data, true);
+
+    static readonly string[] Statuses = ["None", "Waiting", "Preparing", "PlayingStartSequence", "Ready", "Gaming", "Result", "End"];
+    static readonly string[] Prepares = ["None", "Waiting", "Preparing", "Ready", "Refused"];
+    static readonly string[] Battles = ["PS_Normal", "PS_Dead", "PS_Exited"];
+
+    static List<Driver>? Read(byte[] data, bool namedExtra)
     {
         try
         {
@@ -42,6 +51,26 @@ internal static class RaceRanks
                 return [.. BitConverter.GetBytes(length), .. Take(length < 0 ? -length * 2 : length)];
             }
             string Name() { var raw = Raw(); return raw.Length <= 5 ? "None" : Encoding.UTF8.GetString(raw, 4, raw.Length - 5); }
+            byte OneOf(string[] names)
+            {
+                int index = Array.IndexOf(names, Name().Split("::")[^1]);
+                return index >= 0 ? (byte)index : throw new InvalidDataException();
+            }
+            void Kind() { Name(); for (int inner = Int(); inner > 0; inner--) Kind(); }
+            Dictionary<string, byte[]> Named()
+            {
+                var found = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+                while (Name() is not "None" and var key)
+                {
+                    Kind();
+                    int size = Int();
+                    byte flags = Byte();
+                    if ((flags & 1) != 0) Int();    // place in a fixed array
+                    if ((flags & 2) != 0) Take(16); // its own ID
+                    found[key] = Take(size);
+                }
+                return found;
+            }
             Text Words()
             {
                 uint flags = (uint)Int();
@@ -62,15 +91,20 @@ internal static class RaceRanks
             for (int i = 0; i < count; i++)
             {
                 var (seat, role, who, robot, vehicle, name) = (Int(), Long(), Name(), Name(), Name(), Words());
-                string[] avatar = [Name(), Name(), Name(), Name()];
-                var (value, blueprint, status, prepare, rank, complete, seconds, record, speed) = (Long(), Int(), Byte(), Byte(), Int(), Byte(), Real(), Byte(), Real());
-                var (checkpoint, distance, progress, battle, kills) = (Int(), Real(), Real(), Byte(), Int());
+                var look = Named();
+                string Of(string key) => look.TryGetValue(key, out var raw) && raw.Length > 5 ? Encoding.UTF8.GetString(raw, 4, raw.Length - 5) : "None";
+                string[] avatar = [Of("ID"), Of("FrameId"), Of("BackGroundId"), Of("TitleId")];
+                long value = look.TryGetValue("TitleCustomNameValue", out var custom) && custom.Length == 8 ? BitConverter.ToInt64(custom) : 0;
+                int blueprint = look.TryGetValue("TitleBlueprintIndex", out var drawn) && drawn.Length == 4 ? BitConverter.ToInt32(drawn) : 0;
+                var (status, prepare, rank, complete, seconds, record, speed) = (OneOf(Statuses), OneOf(Prepares), Int(), Byte(), Real(), Byte(), Real());
+                var (checkpoint, distance, progress, battle, kills) = (Int(), Real(), Real(), OneOf(Battles), Int());
                 int riders = Int();
                 if (riders is < 0 or > 16) return null;
                 long[] roles = [.. Enumerable.Range(0, riders).Select(_ => Long())];
-                int extras = Int();
-                if (extras is < 0 or > 32) return null;
                 var extra = new List<Wrapper>();
+                if (namedExtra) Named();
+                int extras = namedExtra ? 0 : Int();
+                if (extras is < 0 or > 32) return null;
                 for (int e = 0; e < extras; e++)
                 {
                     byte type = Byte();
@@ -84,7 +118,7 @@ internal static class RaceRanks
         catch (InvalidDataException) { return null; }
     }
 
-    /// <summary>As a parameter: enums take the bits that their highest value needs and bools one.</summary>
+    /// <summary>As a parameter: enums take the bits that their MAX needs and bools one.</summary>
     public static void Write(RpcWriter rpc, IReadOnlyList<Driver> drivers)
     {
         var w = rpc.Raw;
@@ -104,8 +138,8 @@ internal static class RaceRanks
             foreach (string id in d.Avatar) RpcWriter.RawName(w, id);
             w.WriteUInt64(unchecked((ulong)d.TitleValue));
             w.WriteInt32(d.TitleBlueprint);
-            w.WriteBits(d.Status, 3);  // ERacingPlayerStatus, up to 8
-            w.WriteBits(d.Prepare, 3); // ERacingPlayerPrepareState, up to 5
+            w.WriteBits(d.Status, 4);  // ERacingPlayerStatus, MAX = 8
+            w.WriteBits(d.Prepare, 3); // ERacingPlayerPrepareState, MAX = 5
             w.WriteInt32(d.Rank);
             w.WriteBit(d.Complete);
             Real(d.Seconds);
@@ -114,7 +148,7 @@ internal static class RaceRanks
             w.WriteInt32(d.Checkpoint);
             Real(d.Distance);
             Real(d.Progress);
-            w.WriteBits(d.Battle, 2);  // EPlayerBattleStatus, up to 3
+            w.WriteBits(d.Battle, 2);  // EPlayerBattleStatus, MAX = 3
             w.WriteInt32(d.Kills);
             w.WriteUInt16((ushort)d.Riders.Count);
             foreach (long rider in d.Riders) w.WriteUInt64(unchecked((ulong)rider));

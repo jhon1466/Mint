@@ -271,7 +271,55 @@ internal static class StoryCheck
                 Expect(ordered > 150 && together > 20 && notices > 250, "quests with several steps");
             }
 
+            // Who counts for a mission of defeating enemies (F-339).
+            void Enemies()
+            {
+                Expect(data.Spawners.Count > 700, $"spawn points: {data.Spawners.Count}");
+                int missions = 0, pairs = 0, refused = 0;
+                FallenEnemy Of(string point, string name) => new(point, data.Balance.HealthsOf(name).FirstOrDefault());
+                var street = data.Spawners.Points.First(p => p.Value.Count == 1 && p.Value[0].SequenceEqual(["mon_01_BP_World"])).Key;
+                foreach (var quest in data.World.Quests.Values)
+                    foreach (var goal in quest.Objectives.Where(o => o.Type == "KILL"))
+                    {
+                        missions++;
+                        var start = player with { CompletedQuests = [], Quests = [new PlayerQuest(quest.Id, quest.Objectives.TakeWhile(o => o != goal).ToDictionary(o => o.Id, o => o.Amount), 0)] };
+                        bool Counts(FallenEnemy e) => QuestSystem.Defeated(data, start, [e], random) is not null;
+                        if (!Counts(new FallenEnemy("", 0)) || !Counts(new FallenEnemy(new string('F', 32), 1))) Expect(false, $"{quest.Id}: an enemy of an unknown point must count");
+                        foreach (var (point, waves) in data.Spawners.Points)
+                            foreach (string name in waves.SelectMany(w => w).Where(n => goal.Targets.Contains(n, StringComparer.OrdinalIgnoreCase)))
+                            {
+                                pairs++;
+                                foreach (float health in data.Balance.HealthsOf(name).Append(0))
+                                    if (!Counts(new FallenEnemy(point, health))) Expect(false, $"{quest.Id}: its own {name} with {health} does not count");
+                            }
+                        if (!Counts(Of(street, "mon_01_BP_World"))) refused++;
+                    }
+                log($"enemies: {missions} steps of defeating, {pairs} own enemies count, {refused} steps refuse one of the street");
+                Expect(missions > 140 && pairs > 50 && refused > 100, "enemies of the missions");
+
+                string point2 = VisionSystem.SpawnerHex(data.Vision.Visions["Vision_TuyaGuai_01"].Spawner);
+                Expect(point2.StartsWith("1B8E50EC", StringComparison.Ordinal) && data.Spawners.Points.ContainsKey(point2), "point of Vision_TuyaGuai_01");
+                var now = DateTimeOffset.UtcNow;
+                var graffiti = player with { CompletedQuests = ["B110010"], Quests = [new PlayerQuest("B110011", [], 0)], Events = PlayerEvents.Empty };
+                int State(PlayerProfile p) => VisionSystem.Effective(data, p, now).Rows.Single(r => r.Id == "Vision_TuyaGuai_01").State;
+                foreach (float health in data.Balance.HealthsOf("mon_012_1_BP_Vision"))
+                    Expect(QuestSystem.Defeated(data, graffiti, [new(point2, health)], random) is null && VisionSystem.Defeated(data, graffiti, [new(point2, health)], now, random) is null, $"first shape of B110011 ({health}) does not end it");
+                var second = Of(point2, "mon_012_2_BP_Vision");
+                var paid = VisionSystem.Defeated(data, graffiti, [second], now, random)?.Player;
+                Expect(paid is not null && State(paid) == 4 && QuestSystem.Defeated(data, paid, [second], random)?.Player?.CompletedQuests!.Contains("B110011") == true, "second shape ends the anomaly and its mission");
+                // The account of E-106: the anomaly was saved closed, and its mission was done later.
+                var rows = VisionSystem.Effective(data, graffiti with { Quests = [] }, now);
+                Expect(rows.Rows.Single(r => r.Id == "Vision_TuyaGuai_01").State == 1, "closed before its mission");
+                var late = graffiti with { Quests = [], CompletedQuests = ["B110011"], Events = PlayerEvents.Empty with { Visions = rows } };
+                Expect(State(late) == 3 && VisionSystem.Defeated(data, late, [second], now, random)?.Player is { } won && State(won) == 4, "a saved closed anomaly opens when its mission is done");
+                // One group of three different enemies for a mission that names one (q1100741): the three count, or it has no way out.
+                var three = data.Spawners.Points.First(p => p.Value.Sum(w => w.Length) == 3 && p.Value.Any(w => w.Contains("mon_02_BP_q110070")));
+                var group = player with { CompletedQuests = [], Quests = [new PlayerQuest("q1100741", [], 0)] };
+                Expect(QuestSystem.Defeated(data, group, [.. three.Value.SelectMany(w => w).Select(n => Of(three.Key, n))], random)?.Player?.CompletedQuests!.Contains("q1100741") == true, "group of q1100741");
+            }
+
             Steps();
+            Enemies();
             if (officialPath is null) return ok;
             var official = JsonSerializer.Deserialize<Official>(File.ReadAllText(officialPath))!;
             var ids = StringComparer.OrdinalIgnoreCase;

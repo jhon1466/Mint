@@ -250,7 +250,7 @@ internal sealed class GmApi(GameDataManager data, PlayerDatabase database, World
     /// Things that stay in the bag, account experience and packs that Mint can open. The client uses the other automatic
     /// items at once (stickers, frames, titles...) and Mint does not know their effect: they would be lost, so they are not offered (F-188).
     /// </summary>
-    bool IsStack(string id, ItemInfo item) => item.Type != "FORK" && item.Type != "VEHICLE_KEY" && !ShopSystem.Unsupported.Contains(item.Type) &&
+    bool IsStack(string id, ItemInfo item) => item.Type != "FORK" && item.Type != "VEHICLE_KEY" && (!ShopSystem.Unsupported.Contains(item.Type) || data.Progression.VehiclePaints.Contains(id)) &&
         (!item.AutoUse || item.Unlock is not null || item.AutoUseDropId is { } drop && Opens(drop) || item.Uses?.Any(u => u.Kind is ItemUseKind.Affinity or ItemUseKind.Dye or ItemUseKind.Stamina || u.Kind == ItemUseKind.Pack && Opens(u.Target)) == true || id.Equals(RewardSystem.RoleExpItem, StringComparison.OrdinalIgnoreCase));
     /// <summary>Some packs have no content in the tables of the game.</summary>
     bool Opens(string drop) => RewardSystem.Resolve(data, drop, 60, data.WorldLevel(60), Random.Shared) is { Count: > 0 };
@@ -447,7 +447,7 @@ internal sealed class GmApi(GameDataManager data, PlayerDatabase database, World
     object? Stats(PlayerProfile p, PlayerCharacter c)
     {
         if (data.GetCharacterStats(c.CharacterId, c.Level, c.BreakthroughLevel) is not { } own) return null;
-        var total = AttributeSystem.Total(data, c.CharacterId, own, p.Forks?.FirstOrDefault(f => f.CharacterId == c.CharacterId), ModuleSystem.Fitted(p, c.CharacterId), HomeSystem.Attributes(data, p));
+        var total = AttributeSystem.Total(data, c.CharacterId, own, p.Forks?.FirstOrDefault(f => f.CharacterId == c.CharacterId), ModuleSystem.Fitted(p, c.CharacterId), [.. HomeSystem.Attributes(data, p), .. TycoonSystem.Attributes(data, p)]);
         return new { hp = Math.Round(total.Hp), atk = Math.Round(total.Atk), def = Math.Round(total.Def), added = total.Added };
     }
 

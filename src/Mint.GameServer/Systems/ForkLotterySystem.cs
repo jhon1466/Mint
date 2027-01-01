@@ -55,7 +55,7 @@ internal static class ForkLotterySystem
     static Outcome Buy(GameDataManager data, PlayerProfile player, string id, GachaForks state, DateTimeOffset now, GachaSystem.Lot lot)
     {
         if (!data.Lottery.Forks.TryGetValue(id, out var pool)) return Outcome.Refuse($"unknown Fork lottery {id}");
-        if (GachaSystem.Pay(player, [pool.LimitCurrency, pool.Currency], pool.Price) is not { } after) return Outcome.Refuse("not enough Fork lottery keys");
+        if (GachaSystem.Pay(player, [pool.LimitCurrency, pool.Currency], pool.Price) is not { } after) return Outcome.Poor("not enough Fork lottery keys");
 
         var forks = new List<(string Id, bool IsNew)>();
         var extra = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);

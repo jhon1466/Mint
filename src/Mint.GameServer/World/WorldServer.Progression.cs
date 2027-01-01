@@ -135,11 +135,13 @@ public sealed partial class WorldServer
             ?? GachaSystem.Handle(data, player, channel, function, args, DateTimeOffset.Now, Random.Shared)
             ?? ForkLotterySystem.Handle(data, player, channel, function, args, DateTimeOffset.Now, Random.Shared)
             ?? LikeabilitySystem.Handle(data, player, channel, function, args, DateTimeOffset.Now, Random.Shared)
+            ?? RunVehicle(session, data, player, channel, function, args)
             ?? QuickBarSystem.Handle(data, player, channel, function, args, FightClock(session), session.ItemReady, session.Pukaland,
                 (item, amount, parameters) => UseOnCharacter(session, data, player, item, amount, parameters))
             ?? MusicSystem.Handle(data, player, channel, function, args)
             ?? FallingSystem.Handle(data, player, channel, function, args, session.Position)
             ?? TutorialSystem.Handle(data, player, channel, function, args)
+            ?? HandOverSystem.Handle(data, player, channel, function, args, Random.Shared)
             ?? ExplorationSystem.Handle(data, player, channel, function, args, session.TakenStones, Random.Shared)
             ?? AchievementSystem.Handle(data, player, channel, function, args)
             ?? EventSystem.Handle(data, player, channel, function, args, DateTimeOffset.UtcNow, Random.Shared)
@@ -240,10 +242,24 @@ public sealed partial class WorldServer
     /// <summary>Dungeon where the player is (F-253). It stays here because a weekly boss opens another connection.</summary>
     CloneSystem.Run? _clone;
 
+    /// <summary>Requests of the garage; the test drive goes to a level of its own, like a dungeon.</summary>
+    Outcome? RunVehicle(WorldSession session, GameDataManager data, PlayerProfile player, int channel, int function, RpcReader args)
+    {
+        if (QuickBarSystem.VehicleRequest(channel, function, args) is not var (type, values)) return null;
+        return type == VehicleSystem.TestDriveRequest ? FollowClone(session, data, (_clone, _clone?.Number), CloneSystem.TestDrive(data, player, GachaSystem.Name(values, 0), _clone))
+            : QuickBarSystem.OfVehicle(data, player, type, values);
+    }
+
     Outcome? RunClone(WorldSession session, GameDataManager data, PlayerProfile player, int channel, int function, RpcReader args)
     {
-        var (was, attempt) = (_clone, _clone?.Number);
-        if (CloneSystem.Handle(data, player, channel, function, args, _clone, (long)session.RoleId, ServerClock, DateTimeOffset.UtcNow, Random.Shared) is not { } step) return null;
+        var before = (_clone, _clone?.Number);
+        return CloneSystem.Handle(data, player, channel, function, args, _clone, (long)session.RoleId, ServerClock, DateTimeOffset.UtcNow, Random.Shared) is { } step
+            ? FollowClone(session, data, before, step) : null;
+    }
+
+    Outcome FollowClone(WorldSession session, GameDataManager data, (CloneSystem.Run?, int?) before, (CloneSystem.Run? Run, Outcome Outcome) step)
+    {
+        var (was, attempt) = before;
         _clone = step.Run;
         // Starting over in the haunted house leaves the game that was being played.
         if (step.Run is { House: true, Step: CloneSystem.Step.Entering } again && again.Number != attempt && session.Pukaland is { Over: false } played)
@@ -251,7 +267,7 @@ public sealed partial class WorldServer
             session.Pukaland = played with { Over = true, Armed = false };
             _ = FitParkAsync(session);
         }
-        if (step.Run is { House: true } visit && !ReferenceEquals(was, visit) && session.Position is { } at && step.Outcome.Player is { } entering)
+        if (step.Run is { Visit: true } visit && !ReferenceEquals(was, visit) && session.Position is { } at && step.Outcome.Player is { } entering)
             step = step with { Outcome = step.Outcome with { Player = CloneSystem.From(entering, FormattableString.Invariant($"{at.X:F6},{at.Y:F6},{at.Z:F6}|0.000000,0.000000,0.000000|1.000000,1.000000,1.000000")) } };
         if (step.Run is { Step: CloneSystem.Step.Entering } run && step.Outcome.Player is not null && (!ReferenceEquals(was, run) || run.Number != attempt)
             && run.Clone.Map.Length == 0 | run.Clone.Map.Equals(session.Map, StringComparison.OrdinalIgnoreCase)) _ = StandInsideAsync(session, data, run, session.Arrivals);
@@ -398,7 +414,7 @@ public sealed partial class WorldServer
         try
         {
             await Task.Delay(TimeSpan.FromSeconds(RacingSystem.ReadySeconds));
-            if (IsConnected(session) && ReferenceEquals(session.Race, race)) await ApplyAsync(session, "race countdown", player => RacingSystem.Go(player, race, DateTimeOffset.UtcNow));
+            if (IsConnected(session) && ReferenceEquals(session.Race, race)) await ApplyAsync(session, "race countdown", player => RacingSystem.Go(player, race, DateTimeOffset.UtcNow, FightClock(session)));
         }
         catch (Exception ex) { log($"[{session.Endpoint}] race countdown: {ex.GetType().Name}: {ex.Message}"); }
     }
@@ -588,6 +604,7 @@ public sealed partial class WorldServer
             // The client repeats a report several times a second until it is answered.
             if (session.LastRefusal != outcome.Description) log($"[{session.Endpoint}] {what} refused: {outcome.Description}");
             session.LastRefusal = outcome.Description;
+            if (outcome.Messages.Count > 0) await SendOutgoingAsync(session, outcome.Messages, CancellationToken.None);
             return true;
         }
         log($"[{session.Endpoint}] {outcome.Description}");
@@ -669,6 +686,8 @@ public sealed partial class WorldServer
         // Helpers called by a boss do not count for the quest: the official one only moves when the boss falls (F-221).
         int targets = results.Count(r => r.DeadState == 2 && !r.Target.Summoned);
         log($"[{session.Endpoint}] {dead} enemies defeated{(targets < dead ? $", {dead - targets} of them helpers" : "")}");
+        var fallen = results.Where(r => r.DeadState == 2 && !r.Target.Summoned)
+            .Select(r => new FallenEnemy(r.Target.Guid ?? "", session.Battle.MaxOf(r.Target) ?? 0)).ToList();
         if (InLessons(session))
         {
             if (targets > 0) await DefeatedInLessonAsync(session, targets);
@@ -676,15 +695,23 @@ public sealed partial class WorldServer
         }
         if (targets > 0 && _replicationOptions.GameData is { } visionData)
         {
-            var guids = results.Where(r => r.DeadState == 2 && !r.Target.Summoned).Select(r => r.Target.Guid).OfType<string>().ToList();
-            if (guids.Count > 0) await ApplyAsync(session, "vision", player => VisionSystem.Defeated(visionData, player, guids, DateTimeOffset.UtcNow, Random.Shared));
-            foreach (string guid in guids.Distinct())
+            if (fallen.Count > 0) await ApplyAsync(session, "vision", player => VisionSystem.Defeated(visionData, player, fallen, DateTimeOffset.UtcNow, Random.Shared));
+            foreach (string guid in fallen.Select(f => f.Spawner).Where(g => g.Length > 0).Distinct())
                 if (visionData.World.GuardedBy.TryGetValue(guid, out var chest) && session.Battle.Fallen(guid) >= chest.GuardCount) await UnlockChestAsync(session, chest);
         }
+        // What they leave on the ground (F-348); dungeons and the abyss pay at their end.
+        if (_replicationOptions.GameData is { } lootData && _clone is null && session.Abyss is null)
+            foreach (var target in results.Where(r => r.DeadState == 2 && !r.Target.Summoned).Select(r => r.Target))
+            {
+                var enemy = new FallenEnemy(target.Guid ?? "", session.Battle.MaxOf(target) ?? 0);
+                if (_replicationOptions.GetPlayerProfile() is not { } finder || ExplorationSystem.Drop(lootData, finder, enemy, target, session.TakenStones, Random.Shared) is not { } loot) { log($"[{session.Endpoint}] enemy of {enemy.Spawner} leaves nothing"); continue; }
+                log($"[{session.Endpoint}] an enemy leaves {loot.Said}");
+                await SendOutgoingAsync(session, [loot.Message], CancellationToken.None);
+            }
         await ApplyAsync(session, "defeat", player =>
         {
             var counted = DailySystem.Defeated(_replicationOptions.GameData!, player, dead, DateTimeOffset.UtcNow);
-            return (targets == 0 ? null : QuestSystem.Report(_replicationOptions.GameData!, counted, "KILL", targets, Random.Shared))
+            return (targets == 0 ? null : QuestSystem.Defeated(_replicationOptions.GameData!, counted, fallen, Random.Shared))
                 ?? (ReferenceEquals(counted, player) ? null : new Outcome(counted, "daily task: enemies", []));
         });
         if (targets > 0 && _replicationOptions.GameData is { } tables) await CountCloneAsync(session, tables, targets);
@@ -1128,7 +1155,7 @@ public sealed partial class WorldServer
         var now = DateTimeOffset.UtcNow;
         database.Update(uid, player => EventSystem.SignToday(data, MailSystem.Deliver(data, player, now), now));
         messages.AddRange(EventSystem.Login(data, _replicationOptions.GetPlayerProfile()!, now));
-        messages.Add(TycoonSystem.Fons(_replicationOptions.GetPlayerProfile()!));
+        messages.AddRange(TycoonSystem.Login(data, _replicationOptions.GetPlayerProfile()!, now));
         var today = DailySystem.Today(_replicationOptions.GetPlayerProfile()!, now);
         messages.Add(DailySystem.Activation(0, today.Activation));
         messages.Add(DailySystem.Record(today.Rewards));

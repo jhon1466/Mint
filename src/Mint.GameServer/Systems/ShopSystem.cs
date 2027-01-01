@@ -83,7 +83,7 @@ internal static class ShopSystem
 
         var paid = player;
         if (price > 0 && (paid = RewardSystem.Spend(player, [new(good.CurrencyId, checked(price * amount))])) is null)
-            return Outcome.Refuse($"not enough {good.CurrencyId}");
+            return Outcome.Poor($"not enough {good.CurrencyId}");
 
         long units = checked(good.ItemAmount * amount);
         var shown = new RewardSystem.Reward(good.ItemId, units);
@@ -106,6 +106,8 @@ internal static class ShopSystem
             gained.Add(shown);
         }
         var after = RewardSystem.Apply(data, paid, gained) with { Purchases = purchases };
+
+        if (t.Vehicles.TryGetValue(good.ItemId, out var key)) after = VehicleSystem.Bought(after, key.VehicleId);
 
         var messages = new List<Outgoing>();
         if (popup) messages.Add(ProgressionSystem.Popup([shown]));

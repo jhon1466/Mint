@@ -28,7 +28,8 @@ public sealed record GateOptions
     /// <summary>Loaded game DataTables from Data/Configs (optional for offline tests).</summary>
     public GameDataManager? GameData { get; init; }
     /// <summary>The official server answered with times in UTC and UTC-4.</summary>
-    public TimeSpan ServerClockOffset { get; init; } = TimeSpan.FromHours(-4);
+    /// <summary>Zone that the client is told; that of this PC unless a test fixes another (F-349).</summary>
+    public TimeSpan? ServerClockOffset { get; init; }
 }
 
 /// <summary>Gate/login server (TCP). Implements the minimum observed sequence: login → 0x460, 0x7DA, 0x45D; heartbeats.</summary>
@@ -178,7 +179,7 @@ public sealed class GateServer(GateOptions options, Action<string> log, Action<s
         yield return new(GateMessageId.EnterWorld, 0,
             GateReplies.EnterWorld(uid, world, changingMap ? "" : QuestSystem.Entry(options.GameData, player, options.SpawnTransform),
                 LeaderBlueprint(player), player.EntityId, player.ObjId, saveInfo, changingMap));
-        yield return new(GateMessageId.HeartbeatReply, null, GateReplies.HeartbeatReply(ServerMicros, now, options.ServerClockOffset));
+        yield return new(GateMessageId.HeartbeatReply, null, GateReplies.HeartbeatReply(ServerMicros, now, options.ServerClockOffset ?? ServerTime.Offset(now)));
         onRecords(uid, player);
         yield return new(GateMessageId.PlayerData, 0, GateReplies.PlayerData(player.EntityId, PlayerRecords.BuildMain(player, unlockedFogBlocks: PlayerRecords.UnlockedFog(player, options.GameData), data: options.GameData)));
         yield return new(GateMessageId.PlayerData, 0, GateReplies.PlayerData(player.EntityId, PlayerRecords.BuildExtra(player)));
@@ -194,7 +195,7 @@ public sealed class GateServer(GateOptions options, Action<string> log, Action<s
                 var req = LoginRequest.Parse(env.Payload);
                 var uid = string.IsNullOrWhiteSpace(req.Uid) ? "0" : req.Uid;
                 yield return new(GateMessageId.ServerInfo, null,
-                    GateReplies.ServerInfo(options.ProtocolDate, options.AdvertisedIp, RandomNumberGenerator.GetBytes(32), now, options.ServerClockOffset));
+                    GateReplies.ServerInfo(options.ProtocolDate, options.AdvertisedIp, RandomNumberGenerator.GetBytes(32), now, options.ServerClockOffset ?? ServerTime.Offset(now)));
                 yield return new(GateMessageId.SessionHash, null, GateReplies.SessionHash(session.Hash));
                 if (options.GameData is { Protagonists.Count: 2 } && _players.MustChooseRole(uid))
                 {
@@ -225,7 +226,7 @@ public sealed class GateServer(GateOptions options, Action<string> log, Action<s
             }
             case GateMessageId.Heartbeat:
                 yield return new(GateMessageId.HeartbeatReply, null,
-                    GateReplies.HeartbeatReply(ServerMicros, now, options.ServerClockOffset));
+                    GateReplies.HeartbeatReply(ServerMicros, now, options.ServerClockOffset ?? ServerTime.Offset(now)));
                 break;
             default:
                 log($"[{peer}] unhandled msg 0x{env.MessageId:x} ({env.Payload.Length} bytes)");

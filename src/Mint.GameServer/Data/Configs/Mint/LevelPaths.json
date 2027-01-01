@@ -106,5 +106,13 @@
   "DLC_SpookHouse_FB": {
     "Package": "/Game/Maps/Map_DLC/DLC_SpookHouse/DLC_SpookHouse_FB",
     "Partitioned": true
+  },
+  "DLC_RT_C1_clone": {
+    "Package": "/Game/Maps/Map_DLC/DLC_RaceTrack/DLC_RT_C1_clone",
+    "Partitioned": true
+  },
+  "DLC_WaterDrive": {
+    "Package": "/Game/Maps/Map_DLC/DLC_Volleyball/DLC_WaterDrive",
+    "Partitioned": false
   }
 }

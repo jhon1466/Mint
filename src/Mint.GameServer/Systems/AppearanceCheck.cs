@@ -326,6 +326,43 @@ internal static class AppearanceCheck
             && van.Peer == pair[0].Character && van.Passengers!.SequenceEqual(["None", pair[1].Character]), "two companions in the van");
         expect(Ask(full, 18, name, Wrapper.Name("None")).Player!.Events!.Garage!.Car == key.VehicleId, "car of the smart key");
 
+        // "Disable" (F-340): nothing on show, also after entering again; an account that never chose shows its first vehicle.
+        var hidden = Ask(full, 7, Wrapper.Name("None"));
+        expect(hidden is { Player: not null, Messages: [PlayerComponentRpc { Function: 6 }] }, $"the vehicle on show cannot be disabled: {hidden.Description}");
+        var again = full with { Events = System.Text.Json.JsonSerializer.Deserialize<PlayerEvents>(System.Text.Json.JsonSerializer.Serialize(hidden.Player!.Events)) };
+        expect(VehicleSystem.Shown(data, again) == "None" && VehicleSystem.Shown(data, Ask(again, 7, name).Player!) == key.VehicleId
+            && VehicleSystem.Shown(data, owner) == VehicleSystem.Owned(data, owner)[0], "vehicle on show after disabling it");
+        foreach (int type in new[] { 3, 4, 8, 9, 12, 15, 16, 24 }) expect(Ask(full, type, name).Player is not null, $"request {type} does nothing in the game, and was refused");
+
+        // Every part of every vehicle with a key goes through the workshop: chosen, ordered, fitted alone in its place and kept. Boats ask with 1 and 6.
+        int tried = 0;
+        foreach (var of in t.VehicleParts.Values.Where(x => !x.Factory).GroupBy(x => x.VehicleId, StringComparer.OrdinalIgnoreCase))
+        {
+            if (t.Vehicles.Values.FirstOrDefault(v => v.VehicleId.Equals(of.Key, StringComparison.OrdinalIgnoreCase)) is not { } ride) continue;
+            bool boat = ride.KeyType is "EKUT_PWC" or "EKUT_Boat";
+            var start = With(before, ride.ItemId, 1);
+            foreach (var piece in of)
+            {
+                if (piece.Needs is null) { expect(false, $"condition of {piece.Id} is not known"); continue; }
+                var with = piece.Needs.Aggregate(start, (who, need) => With(who, need, 1));
+                if (piece.Furniture is { } furniture)
+                {
+                    expect(data.Homes.Special[furniture.Id].Levels.Any(l => l.Level == furniture.Level), $"{furniture.Id} has no level {furniture.Level}");
+                    PlayerProfile Level(int level) => with with { Events = (with.Events ?? PlayerEvents.Empty) with { Home = HomeSystem.Of(with) with { Special = [new SpecialPiece(furniture.Id, true, level)] } } };
+                    var early = Shop(Level(furniture.Level - 1), 0, Wrapper.Name(ride.VehicleId), Wrapper.Name(piece.Id), Wrapper.Bool(true))!.Player!;
+                    expect(!VehicleSystem.Tuned(data, Shop(early, 5, Wrapper.Name(ride.VehicleId))!.Player!, ride.VehicleId).Modules.Contains(piece.Id), $"{piece.Id} before its furniture is ready");
+                    with = Level(furniture.Level);
+                }
+                foreach (string coin in new[] { piece.Currency, piece.FitCurrency }.Distinct(StringComparer.OrdinalIgnoreCase)) with = With(with, coin, 50_000_000);
+                var picked = Shop(with, boat ? 1 : 0, Wrapper.Name(ride.VehicleId), Wrapper.Name(piece.Id), Wrapper.Bool(true));
+                var done = picked?.Player is { } chooser ? Shop(chooser, boat ? 6 : 5, Wrapper.Name(ride.VehicleId)) : null;
+                var now = done?.Player is { } modified ? VehicleSystem.Tuned(data, modified, ride.VehicleId).Modules : [];
+                expect(now.Contains(piece.Id) && now.Count(m => t.VehicleParts[m].Type == piece.Type) == 1, $"{piece.Id} cannot be fitted: {picked?.Description}; {done?.Description}");
+                tried++;
+            }
+        }
+        expect(tried > 500 && t.VehicleModules["Vehicle044"].Count == 3, $"only {tried} parts tried");
+
         // Dealers: every car on sale is charged, arrives in the garage and can be called.
         foreach (var good in t.Goods.Values.Where(g => g.ShopId.StartsWith("Shop_035_", StringComparison.Ordinal)))
         {
@@ -334,6 +371,34 @@ internal static class AppearanceCheck
             var bought = ShopSystem.Handle(data, rich, ShopSystem.BuyFn, new RpcReader(new BitReader(bits.ToRawBytes()), bits.Position), DateTimeOffset.UtcNow, new Random(1));
             expect(bought?.Player is { } buyer && VehicleSystem.Owned(data, buyer).Contains(t.Vehicles[good.ItemId].VehicleId, StringComparer.OrdinalIgnoreCase)
                 && buyer.Items!.First(i => i.ItemId == good.CurrencyId).Amount < 20_000_000, $"{good.Id} ({good.ItemId}) cannot be bought: {bought?.Description}");
+            if (bought?.Player is null) continue;
+            // The screen of the purchase: what the user missed on 01/01 (E-109).
+            string id = t.Vehicles[good.ItemId].VehicleId;
+            var announced = Told(rich, bought);
+            expect(announced is { Type: 19, After: true } && announced.Value.Values.All(v => v.Data[^1] == 0) && announced.Value.Values.Select(v => v.Word).SequenceEqual([id, "BuyVehicle", "00000001"], StringComparer.OrdinalIgnoreCase), $"{id}: the purchase is not announced");
+            expect(VehicleSystem.Tuned(data, System.Text.Json.JsonSerializer.Deserialize<PlayerEvents>(System.Text.Json.JsonSerializer.Serialize(bought.Player.Events)) is { } stored ? bought.Player with { Events = stored } : bought.Player, id).Number == "00000001", $"{id}: owner number not kept");
+            expect(Told(rich, new Outcome(RewardSystem.Apply(data, rich, [new RewardSystem.Reward(good.ItemId, 1)]), "", [])) is null, $"{id}: a gift announced as bought");
+        }
+        foreach (var boat in t.Goods.Values.Where(g => t.Vehicles.GetValueOrDefault(g.ItemId)?.KeyType.EndsWith("EKUT_Boat", StringComparison.Ordinal) == true))
+        {
+            var none = before with { Items = [.. (before.Items ?? []).Where(i => i.ItemId != boat.ItemId)] };
+            var sailed = VehicleSystem.Bought(RewardSystem.Apply(data, none, [new RewardSystem.Reward(boat.ItemId, 1)]), t.Vehicles[boat.ItemId].VehicleId);
+            expect(Told(none, new Outcome(sailed, "", [])) is { Type: 26, After: true }, $"{boat.ItemId}: a boat has its own notice");
+        }
+
+        (int Type, List<Wrapper> Values, bool After)? Told(PlayerProfile old, Outcome outcome)
+        {
+            var sent = AppearanceSystem.AfterChange(data, old, outcome).Messages;
+            int list = sent.ToList().FindIndex(m => m is StateRpc { Function: VehicleSystem.ListFn });
+            int at = sent.ToList().FindIndex(m => m is PlayerComponentRpc { Function: 6 } rpc && rpc.Component == PlayerComponent.Vehicle);
+            if (at < 0) return null;
+            var bits = new BitWriter(); ((PlayerComponentRpc)sent[at]).Args(new RpcWriter(bits)); int size = bits.Position; bits.WriteBits(0, 64);
+            // int32 and array, each after its "present" bit: type, count, and for each value its type byte, size and bytes.
+            var read = new BitReader(bits.ToRawBytes());
+            read.ReadBits(1); int type = read.ReadInt32(); read.ReadBits(1);
+            var values = new List<Wrapper>();
+            for (int n = read.ReadInt32(); n > 0; n--) { byte kind = read.ReadByte(); int length = read.ReadInt32(); values.Add(new Wrapper(kind, read.ReadBytes(length))); }
+            return (type, values, at > list && list >= 0);
         }
         expect(System.Text.Json.JsonSerializer.Deserialize<PlayerEvents>(System.Text.Json.JsonSerializer.Serialize(fitted.Player.Events))!.Vehicles![0].Fitted!.Contains(part.Id), "the workshop is not kept");
     }
@@ -393,7 +458,7 @@ internal static class AppearanceCheck
         long Money(PlayerProfile p) => p.Items!.First(i => i.ItemId == "fons").Amount;
         var mended = Ask(hurt, 10, name, Wrapper.Bool(false));
         expect(mended.Player is { } whole && Money(whole) == 1_000_000 - price && VehicleSystem.RepairPrice(data, whole, Car).Price == 0 && Sent(whole).Health == fresh.Health && Sent(whole).Tires!.Count == 0
-            && Sent(whole).Glass == 0 && Sent(whole).Parts.SequenceEqual(fresh.Parts) && TycoonSystem.Count(whole, "VehicleMaintainCost") == price && mended.Messages is [PlayerComponentRpc { Function: 6 }], $"repair: {mended.Description}");
+            && Sent(whole).Glass == 0 && Sent(whole).Parts.SequenceEqual(fresh.Parts) && TycoonSystem.Count(whole, "VehicleMaintainCost") == price && mended.Messages[0] is PlayerComponentRpc { Function: 6 } && mended.Messages.OfType<ItemNotice>().Any(m => m.Item is PlayerItem told && told.Amount == Money(whole)), $"repair: {mended.Description}");
         var poor = Ask(With(hurt, "fons", price - 1), 10, name, Wrapper.Bool(false));
         expect(Money(poor.Player!) == price - 1 && Sent(poor.Player!).Health == 123 && poor.Messages.Count == 1, $"repaired without money: {poor.Description}");
 
@@ -417,6 +482,60 @@ internal static class AppearanceCheck
         expect(Money(oiled.Player!) == 1_000_000 && Sent(oiled.Player!).Health == fresh.Health && HomeSystem.Oil(data, oiled.Player!, now) == 50 && oiled.Messages.Count == 2, $"repair of the robot: {oiled.Description}");
         expect(Money(Ask(Helped(149), 10, name, Wrapper.Bool(false)).Player!) == 1_000_000 - price, "little oil and no charge");
         expect(Ask(Helped(149), 10, name, Wrapper.Bool(true)) is { Messages.Count: 0 } dry && Money(dry.Player!) == 1_000_000 && Sent(dry.Player!).Health == 123, "the robot repaired without oil");
+
+        // Quick repair of the garage button (F-347): same price and same robot as the other one, answered with the vehicle and how it went.
+        (int Type, string Name, byte Result) Quick(Outcome o)
+        {
+            if (o.Messages.OfType<PlayerComponentRpc>().FirstOrDefault(m => m.Function == 6) is not { } rpc) return default;
+            var bits = new BitWriter(); rpc.Args(new RpcWriter(bits)); int length = bits.Position; bits.WriteBits(0, 64);
+            var args = new RpcReader(new BitReader(bits.ToRawBytes()), length);
+            int type = args.Int32(); var v = GachaSystem.Values(args);
+            return (type, GachaSystem.Name(v, 0).Equals(Car, StringComparison.OrdinalIgnoreCase) ? Car : GachaSystem.Name(v, 0), v[1].Data[0]);
+        }
+        var quick = Ask(hurt, 20, name);
+        expect(quick.Player is { } fixedUp && Money(fixedUp) == 1_000_000 - price && Sent(Reopened(fixedUp)).Health == fresh.Health && Sent(fixedUp).Glass == 0 && Sent(fixedUp).Parts.SequenceEqual(fresh.Parts)
+            && TycoonSystem.Count(fixedUp, "VehicleMaintainCost") == price && Quick(quick) == (18, Car, 4), $"quick repair: {quick.Description} {Quick(quick)}");
+        // E-120: the client must know the new balance, in both repairs, even if the system forgot to say it.
+        bool Tells(Outcome o) => o.Messages.OfType<ItemNotice>().LastOrDefault(m => m.Item is PlayerItem { ItemId: "Fons" } or PlayerItem { ItemId: "fons" })?.Item is PlayerItem told && told.Amount == Money(o.Player!);
+        expect(Tells(quick), "the quick repair does not tell the new balance");
+        var silent = quick with { Messages = [] };
+        expect(Tells(ProgressionSystem.Complete(hurt, silent)) && ReferenceEquals(ProgressionSystem.Complete(hurt, quick), quick), "a charge that nobody told is not completed");
+        var unpaid = Ask(With(hurt, "fons", price - 1), 20, name);
+        expect(Money(unpaid.Player!) == price - 1 && Sent(unpaid.Player!).Health == 123 && Quick(unpaid) == (18, Car, 3), $"quick repair without money: {unpaid.Description} {Quick(unpaid)}");
+        var quickOil = Ask(Helped(200), 20, name);
+        expect(Money(quickOil.Player!) == 1_000_000 && Sent(quickOil.Player!).Health == fresh.Health && HomeSystem.Oil(data, quickOil.Player!, now) == 50 && Quick(quickOil) == (18, Car, 4), $"quick repair of the robot: {quickOil.Description}");
+        var idle = Ask(clean, 20, name);
+        expect(Money(idle.Player!) == 1_000_000 && Quick(idle) == (18, Car, 4), $"quick repair of a whole car: {idle.Description}");
+        expect(Ask(clean with { Items = [] }, 20, name).Player is null, "quick repair of a car that is not owned");
+
+        // A fish hung on the vehicle (F-347): kept, sent when entering, moved to another one, taken off, and gone when it is sold.
+        const string Fish = "FreshwaterFish5001", Other = "Vehicle020";
+        var second = t.Vehicles.Values.First(v => v.VehicleId.Equals(Other, StringComparison.OrdinalIgnoreCase));
+        var angler = With(clean, second.ItemId, 1);
+        angler = angler with { Items = [.. angler.Items!, new PlayerItem(Fish, 1, 7001) { Weight = 3000 }, new PlayerItem("fons_x", 1, 7002)] };
+        (string From, string To, byte[] Id, bool Done) Hung(Outcome o)
+        {
+            if (o.Messages.OfType<PlayerComponentRpc>().FirstOrDefault(m => m.Function == 6) is not { } rpc) return ("", "", [], false);
+            var bits = new BitWriter(); rpc.Args(new RpcWriter(bits)); int length = bits.Position; bits.WriteBits(0, 64);
+            var args = new RpcReader(new BitReader(bits.ToRawBytes()), length);
+            if (args.Int32() != 24) return ("", "", [], false);
+            var v = GachaSystem.Values(args);
+            return (GachaSystem.Name(v, 0), GachaSystem.Name(v, 1), v[2].Data, v[3].Data.Any(b => b != 0));
+        }
+        bool Shows(PlayerProfile p, string car) => Encoding.Latin1.GetString(VehicleSystem.Serialize([VehicleSystem.Tuned(data, p, car)], car)).Contains(Fish);
+        var fishId = Wrapper.ItemId(InventorySystem.StackSolt, 7001);
+        var hang = Ask(angler, 26, name, fishId);
+        expect(Hung(hang) is { From: "None", Done: true } h1 && h1.To.Equals(Car, StringComparison.OrdinalIgnoreCase) && h1.Id.SequenceEqual(fishId.Data) && Shows(Reopened(hang.Player!), Car), $"hang a fish: {hang.Description}");
+        if (hang.Player is { } hooked && hang.Messages.Count > 0)
+        {
+            expect(Shows(Ask(hooked, 10, name, Wrapper.Bool(false)).Player!, Car), "the repair took the fish off");
+            var moved = Ask(hooked, 26, Wrapper.Name(second.VehicleId), fishId);
+            expect(Hung(moved) is { Done: true } h2 && h2.From.Equals(Car, StringComparison.OrdinalIgnoreCase) && !Shows(moved.Player!, Car) && Shows(moved.Player!, Other), $"move the fish: {moved.Description}");
+            var off = Ask(hooked, 26, name, Wrapper.ItemId(0, 0));
+            expect(Hung(off) is { Done: true } h3 && h3.Id.All(b => b == 0) && !Shows(off.Player!, Car), $"take the fish off: {off.Description}");
+            expect(!Shows(hooked with { Items = [.. hooked.Items!.Where(i => i.Serial != 7001)] }, Car), "a fish that was sold is still hung");
+        }
+        expect(!Hung(Ask(angler, 26, name, Wrapper.ItemId(InventorySystem.StackSolt, 7002))).Done && !Hung(Ask(angler, 26, name, Wrapper.ItemId(InventorySystem.StackSolt, 9999))).Done, "something that is not a fish was hung");
 
         // An order of the workshop also repairs, and charges it.
         var order = Ask(hurt, 5, name);
@@ -489,6 +608,21 @@ internal static class AppearanceCheck
         expect(ExplorationProgress.Counts(view.Player!, data).Any(c => c.Key == "003WP_00306" && c.Count == 1), "viewpoint count");
         expect(ExplorationSystem.FinishViewPoint(data, view.Player!, "WP_00306").Player is null, "same viewpoint counted twice");
         expect(ExplorationSystem.FinishViewPoint(data, p, "WP_NOPE").Player is null, "unknown viewpoint accepted");
+        HandOverCheck.Run(data, p, expect);
+        // Rewards of the areas (ServerGetRewards, 683): one press pays every step reached, once (E-112).
+        expect(data.World.ExploreRewards.Count == 7 && data.World.ExploreRewards.Values.All(r => r.Count == 5), "35 exploration rewards");
+        foreach (var (area, steps) in data.World.ExploreRewards)
+            foreach (var step in steps) expect(RewardSystem.Resolve(data, step.Drop, 30, 1, new Random(1)) is { Count: > 0 }, $"exploration reward {step.Drop}");
+        var spots = p with { Collected = [.. data.World.ViewAreas.Where(v => v.Value == "009" && data.World.ExploreValues.ContainsKey(v.Key)).Select(v => ExplorationSystem.ViewMark + v.Key)] };
+        int reached = ExplorationProgress.Areas(spots, data).First(a => a.Area == "009").Value;
+        var explorer = spots with { Collected = [.. spots.Collected!, .. data.World.ViewAreas.Where(v => v.Value == "003").Select(v => ExplorationSystem.ViewMark + v.Key)] };
+        foreach (var chest in data.World.ByActor.Values.Where(c => c.AreaId == "009").Take(60)) explorer = explorer with { Collected = [.. explorer.Collected!, chest.Id] };
+        int points = ExplorationProgress.Areas(explorer, data).First(a => a.Area == "009").Value;
+        expect(points >= 200 && points > reached, $"area 009 with {points} points");
+        var paid = ExplorationSystem.AreaRewards(data, explorer, "009", new Random(1));
+        int due = data.World.ExploreRewards["009"].Where(s => s.Points <= points).Max(s => s.Points);
+        expect(paid.Player is not null && ExplorationSystem.RewardsTaken(paid.Player, "009") == due && ExplorationProgress.Areas(paid.Player, data).First(a => a.Area == "009").Value == points, $"rewards up to {due}: {paid.Description}");
+        expect(ExplorationSystem.AreaRewards(data, paid.Player!, "009", new Random(1)).Player is null && ExplorationSystem.AreaRewards(data, p, "009", new Random(1)).Player is null, "an area paid twice, or without points");
 
         // Official FAwakenEffectData wrapper (capture N1 5.37): int32 count, then bool + int32 length + text per effect.
         var awaken = Wrapper.AwakenEffects(InventorySystem.AwakenEffectData(6));

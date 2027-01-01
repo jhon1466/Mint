@@ -64,8 +64,10 @@ aes*.txt
 !/src/Mint.GameServer/Data/Configs/Treasurebox_LevelActors.json
 !/src/Mint.GameServer/Data/Configs/Music/DT_PlayerMusic.json
 !/src/Mint.GameServer/Data/Configs/Vehicle/DT_VehicleData.json
+!/src/Mint.GameServer/Data/Configs/Vehicle/DT_VehicleFishHookData.json
 !/src/Mint.GameServer/Data/Configs/Vehicle/DT_VehicleItemData.json
 !/src/Mint.GameServer/Data/Configs/Vehicle/DT_vehicleModuleData.json
+!/src/Mint.GameServer/Data/Configs/Vehicle/DT_WaterVehicleModuleData.json
 !/src/Mint.GameServer/Data/Configs/Vehicle/DT_VehiclePeerConditionData.json
 !/src/Mint.GameServer/Data/Configs/Vehicle/VehicleDeformDataTable.json
 !/src/Mint.GameServer/Data/Configs/Vehicle/RepairCostCurve/
@@ -124,6 +126,8 @@ aes*.txt
 !/src/Mint.GameServer/Data/Configs/Guide/DT_GuideDataTable.json
 !/src/Mint.GameServer/Data/Configs/Inventory/DT_CapitalItemConfig.json
 !/src/Mint.GameServer/Data/Configs/Inventory/DT_ItemConfig.json
+!/src/Mint.GameServer/Data/Configs/Inventory/OfferPropDataTable.json
+!/src/Mint.GameServer/Data/Configs/Inventory/DT_SubmitItemDataTable.json
 !/src/Mint.GameServer/Data/Configs/Mail/DT_MailConditionConfig.json
 !/src/Mint.GameServer/Data/Configs/Pukaland/DT_PukalandAtmosphereGameDefinition.json
 !/src/Mint.GameServer/Data/Configs/Pukaland/DT_PukalandGameDefinition.json
@@ -148,6 +152,7 @@ aes*.txt
 !/src/Mint.GameServer/Data/Configs/Mint/DataLayerNames.json
 !/src/Mint.GameServer/Data/Configs/Mint/EnemyBalance.json
 !/src/Mint.GameServer/Data/Configs/Mint/StoryDamage.json
+!/src/Mint.GameServer/Data/Configs/Mint/EnemySpawners.json
 !/src/Mint.GameServer/Data/Configs/Mint/LevelPaths.json
 !/src/Mint.GameServer/Data/Configs/Mint/LotteryModules.json
 !/src/Mint.GameServer/Data/Configs/Mint/MissionNames.es.json
@@ -155,6 +160,9 @@ aes*.txt
 !/src/Mint.GameServer/Data/Configs/Mint/RpcNames.json
 !/src/Mint.GameServer/Data/Configs/Mint/StartPoints.json
 !/src/Mint.GameServer/Data/Configs/Monster/DT_SupportCharacterDataTable.json
+!/src/Mint.GameServer/Data/Configs/Monster/DT_MonsterStaticData_BigWorld.json
+!/src/Mint.GameServer/Data/Configs/Monster/DT_MonsterStaticData_BigWorld_Gameplay.json
+!/src/Mint.GameServer/Data/Configs/Monster/DT_MonsterStaticData_BigWorld_Quest.json
 !/src/Mint.GameServer/Data/Configs/Monopoly/DT_MonopolyCellDataTable.json
 !/src/Mint.GameServer/Data/Configs/PackData/DT_PlayerPackData.json
 !/src/Mint.GameServer/Data/Configs/PackData/ModifyData/DT_PlayerModifyPackData.json
@@ -194,6 +202,11 @@ aes*.txt
 !/src/Mint.GameServer/Data/Configs/StaminaSystem/DT_CommonStaminaData.json
 !/src/Mint.GameServer/Data/Configs/CityEvent/DT_CityEventLibrary.json
 !/src/Mint.GameServer/Data/Configs/Tycoon/DT_TycoonRight.json
+!/src/Mint.GameServer/Data/Configs/Tycoon/DT_TycoonPukalandTraining.json
+!/src/Mint.GameServer/Data/Configs/Tycoon/DT_TycoonRankAward.json
+!/src/Mint.GameServer/Data/Configs/Tycoon/DT_TycoonRankPeriod.json
+!/src/Mint.GameServer/Data/Configs/Mint/TycoonRank.json
+!/src/Mint.GameServer/Data/Configs/PackData/ModifyData/DT_PukalandTrainingModifyData.json
 !/src/Mint.GameServer/Data/Configs/Taxi/DA_TaxiGameplayDataAsset.json
 !/src/Mint.GameServer/Data/Configs/Taxi/CV_TaxiOrderRating.json
 !/src/Mint.GameServer/Data/Configs/Taxi/DT_TaxiGameplayBaseFareDataTable.json

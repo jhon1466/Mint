@@ -84,7 +84,7 @@ internal static class CraftSystem
         int answer, int spentReason, int gainedReason, string what)
     {
         if (gained.Count == 0) return Outcome.Refuse("nothing to give");
-        if (RewardSystem.Spend(player, cost) is not { } paid) return Outcome.Refuse("not enough materials or gold");
+        if (RewardSystem.Spend(player, cost) is not { } paid) return Outcome.Short(player, cost, "not enough materials or gold");
         if (gained.Any(g => Full(data, paid, g))) return Outcome.Refuse("the bag is full");
         var after = RewardSystem.Apply(data, paid, gained);
         var messages = new List<Outgoing>();

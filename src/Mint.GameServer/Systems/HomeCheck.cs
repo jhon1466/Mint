@@ -52,6 +52,9 @@ internal static class HomeCheck
         int needed = data.Tycoon.Levels.Values.First(l => l.Rights.Contains("RealEstate_01")).Level;
         var rich = Level(start, needed);
         Expect(Buy(rich, "bigword_none").Player is null, "house that does not exist");
+        // E-120: one Fons short is refused with the notice of the game, not in silence.
+        var few = Buy(rich with { Items = [.. rich.Items!.Select(x => x.ItemId.Equals("fons", StringComparison.OrdinalIgnoreCase) ? x with { Amount = 199_999 } : x)] }, House);
+        Expect(few.Player is null && Replied(few, AppearanceSystem.MessageFn), $"house without money: {few.Description}, {few.Messages.Count} messages");
         var bought = Buy(rich, House);
         var owner = bought.Player ?? rich;
         Expect(bought.Player is not null && Has(owner, "fons") == 2_800_000 && Replied(bought, HomeSystem.BoughtFn), $"buy: {bought.Description}, {Has(owner, "fons")} fons");

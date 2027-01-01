@@ -95,9 +95,10 @@ internal static class VisionSystem
         {
             if (!saved.TryGetValue(v.Id, out var row))
             {
-                int state = v.QuestId.Length > 0 && !QuestSystem.IsDone(player, v.QuestId) ? 1 : 3;
+                int state = Closed(player, v) ? 1 : 3;
                 row = new PlayerVision(v.Id, state, 0); // stable: an account without saved rows must not change its records by itself
             }
+            else if (row.State == 1 && !Closed(player, v)) row = row with { State = 3 }; // saved while its quest was still to come
             else if (row.State == 2 && v.CompleteDays > 0 && row.Ticks > 0 && Ticks(now) - row.Ticks >= TimeSpan.FromDays(v.CompleteDays).Ticks)
                 row = row with { State = 3, Ticks = Ticks(now) };
             rows.Add(row);
@@ -113,6 +114,13 @@ internal static class VisionSystem
         var advanced = EffectiveAdvanced(data, player, stored, rows, now);
         return new PlayerVisions(rows, stored?.Categories ?? [], awards, advanced, stored?.Souls ?? []);
     }
+
+    /// <summary>
+    /// Waiting for its quest. The only one is Vision_TuyaGuai_01 with B110011, and that quest is to defeat it: it is open from the
+    /// moment the quest is accepted (deduced, no capture shows it), or it would have to be defeated twice.
+    /// </summary>
+    static bool Closed(PlayerProfile player, VisionInfo v) => v.QuestId.Length > 0 && !QuestSystem.IsDone(player, v.QuestId) &&
+        player.Quests?.Any(q => Ids.Equals(q.QuestId, v.QuestId)) != true;
 
     static List<PlayerAdvVision> EffectiveAdvanced(GameDataManager data, PlayerProfile player, PlayerVisions? stored,
         IReadOnlyList<PlayerVision> rows, DateTimeOffset now)
@@ -191,17 +199,17 @@ internal static class VisionSystem
     // --- completing a normal anomaly
 
     /// <summary>A death of an enemy completes the anomalies whose spawner has that network GUID (F-273).</summary>
-    public static Outcome? Defeated(GameDataManager data, PlayerProfile player, IEnumerable<string> guids, DateTimeOffset now, Random random)
+    public static Outcome? Defeated(GameDataManager data, PlayerProfile player, IReadOnlyList<FallenEnemy> fallen, DateTimeOffset now, Random random)
     {
-        var killed = guids.Where(g => !string.IsNullOrEmpty(g)).Select(g => g.ToUpperInvariant()).ToHashSet();
-        if (killed.Count == 0) return null;
+        if (fallen.Count == 0) return null;
         var state = Effective(data, player, now);
         var matches = new List<string>();
         foreach (var v in data.Vision.Visions.Values)
         {
             if (v.Spawner.Length == 0 || v.Spawner.StartsWith("00000000-00000000-00000000-00000000", StringComparison.Ordinal)) continue;
             if (state.Rows.First(r => Ids.Equals(r.Id, v.Id)).State != 3) continue;
-            if (killed.Contains(SpawnerHex(v.Spawner))) matches.Add(v.Id);
+            string spawner = SpawnerHex(v.Spawner);
+            if (fallen.Any(f => Ids.Equals(f.Spawner, spawner) && data.CanBe(f, v.MonsterTag.Length > 0 ? [v.MonsterTag] : []))) matches.Add(v.Id);
         }
         if (matches.Count == 0) return null;
         var messages = new List<Outgoing>();
@@ -479,8 +487,8 @@ internal static class VisionSystem
         PlayerVisions state() => Effective(data, player, DateTimeOffset.UtcNow);
         return table switch
         {
-            "VisionDataRec" => state().Rows.Select(r => new[] { RecordValue.Wide(r.Id), r.State, RecordValue.Long(r.Ticks) }).ToList(),
-            "VisionCategoryDataRec" => state().Categories.Select(c => new[] { RecordValue.Wide(c.Id), c.State, c.Comment, RecordValue.Long(c.Ticks) }).ToList(),
+            "VisionDataRec" => state().Rows.Select(r => new[] { RecordValue.Wide(r.Id), r.State, RecordValue.Long(ServerTime.Local(r.Ticks)) }).ToList(),
+            "VisionCategoryDataRec" => state().Categories.Select(c => new[] { RecordValue.Wide(c.Id), c.State, c.Comment, RecordValue.Long(ServerTime.Local(c.Ticks)) }).ToList(),
             "VisionDifficultyAwardRec" => state().Awards.Select(a => new[] { RecordValue.Wide(a.Id), a.State }).ToList(),
             "AdvVisionDataRec" => state().Advanced.Select(a => new[] { RecordValue.Wide(a.Id), a.State, a.First, RecordValue.Long(a.Best), RecordValue.Wide(a.Text) }).ToList(),
             "AdvVisionWaitUnlockRec" => [],

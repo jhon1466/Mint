@@ -16,7 +16,7 @@ internal sealed class RpcReader(BitReader reader, int bits)
     public int Int32() => Present() ? Bits(32).ReadInt32() : 0;
     public long Int64() => Present() ? unchecked((long)Bits(64).ReadBits(64)) : 0;
     public string Name() => Present() ? RawName() : "None";
-    /// <summary>An enum travels in as many bits as its highest value needs.</summary>
+    /// <summary>An enum travels in the bits that its MAX needs, MAX itself included: with MAX = 4 they are 3 (RVA 0x18CBA00 and 0x1800E90).</summary>
     public int Enum(int bits) => Present() ? (int)Bits(bits).ReadBits(bits) : 0;
     public (uint Solt, uint Serial) ItemId() => Present() ? (Bits(64).ReadUInt32(), reader.ReadUInt32()) : default;
     /// <summary>
@@ -254,6 +254,14 @@ internal sealed class RpcReader(BitReader reader, int bits)
         static bool Sound(double v) => double.IsFinite(v) && Math.Abs(v) < 1e8 && (v == 0 || Math.Abs(v) > 1e-6);
     }
 
+    /// <summary>TArray of FOfferInfoSet: an item and how many.</summary>
+    public List<Mint.GameServer.Data.ItemCost> Props(int max)
+    {
+        var list = new List<Mint.GameServer.Data.ItemCost>();
+        for (int count = Count(max); count > 0; count--) { string id = NameOrNone() ?? "None"; list.Add(new(id, Bits(32).ReadInt32())); }
+        return list;
+    }
+
     /// <summary>TArray of int32, or of a struct with nothing else.</summary>
     public List<int> Ints(int max)
     {
@@ -402,7 +410,7 @@ internal sealed class RpcWriter(BitWriter w)
     public RpcWriter Object(ulong guid) { w.WriteBit(true); w.WritePackedUInt64(guid); return this; }
     public RpcWriter Bool(bool value) { w.WriteBit(value); return this; }
     public RpcWriter Int32(int value) { w.WriteBit(value != 0); if (value != 0) w.WriteInt32(value); return this; }
-    /// <summary>In as many bits as its highest value needs.</summary>
+    /// <summary>In the bits that MAX needs, MAX itself included (see <see cref="RpcReader.Enum"/>).</summary>
     public RpcWriter Enum(int value, int bits) { w.WriteBit(value != 0); if (value != 0) w.WriteBits((ulong)value, bits); return this; }
     public RpcWriter Int64(long value) { w.WriteBit(value != 0); if (value != 0) w.WriteUInt64(unchecked((ulong)value)); return this; }
     public RpcWriter Name(string value)
@@ -555,6 +563,8 @@ internal sealed record Wrapper(byte Type, byte[] Data, string? TypeName = null)
     public static Wrapper Double(double value) => new(13, BitConverter.GetBytes(value));
     public static Wrapper Float(float value) => new(12, BitConverter.GetBytes(value));
     public static Wrapper Name(string value) => new(15, Text(value));
+    /// <summary>A text (FString): type 14 (RVA 0x7AF0E10).</summary>
+    public static Wrapper String(string value) => new(14, Text(value));
     public static Wrapper Guid(byte[] value) => new(29, value);
     /// <summary>A number of any size, or 0.</summary>
     public long Number => Data.Length switch { 1 => Data[0], 4 => BitConverter.ToInt32(Data), 8 => BitConverter.ToInt64(Data), _ => 0 };
@@ -570,6 +580,11 @@ internal sealed record Wrapper(byte Type, byte[] Data, string? TypeName = null)
         new(38, [.. BitConverter.GetBytes(solt), .. BitConverter.GetBytes(serial)], "FHTItemNetID");
     public static Wrapper AwakenEffects(IReadOnlyList<(bool Unlocked, string Id)> effects) =>
         new(36, [.. BitConverter.GetBytes(effects.Count), .. effects.SelectMany(e => (byte[])[(byte)(e.Unlocked ? 1 : 0), .. Text(e.Id)])], "FAwakenEffectData");
+
+    /// <summary>FTycoonRankAwardData: name, then whether it was claimed.</summary>
+    public static Wrapper RankAwards(IReadOnlyList<(string Id, bool Claimed)> awards) =>
+        new(36, [.. BitConverter.GetBytes(awards.Count), .. awards.SelectMany(a => (byte[])[.. Text(a.Id), (byte)(a.Claimed ? 1 : 0)])], "FTycoonRankAwardData");
+    public static Wrapper Date(long ticks) => new(25, BitConverter.GetBytes(ticks));
 
     static byte[] Text(string value)
     {

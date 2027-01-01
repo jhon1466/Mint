@@ -130,6 +130,25 @@ internal static class QuestSystem
         return notes.Count == 0 ? null : new Outcome(player, string.Join("; ", notes), messages) { Step = steps };
     }
 
+    /// <summary>Enemies that fell: each one moves one step of each mission, and only of the missions that can be asking for it (F-339).</summary>
+    public static Outcome? Defeated(GameDataManager data, PlayerProfile player, IReadOnlyList<FallenEnemy> fallen, Random random)
+    {
+        var messages = new List<Outgoing>();
+        var notes = new List<string>();
+        bool steps = true;
+        foreach (var enemy in fallen)
+            foreach (var (quest, objective) in Pending(data, player, "KILL").Where(p => data.CanBe(enemy, p.Objective.Targets)).DistinctBy(p => p.Quest.Id).ToList())
+            {
+                var step = Progress(data, player, quest.Id, objective.Id, 1, true, random);
+                if (step.Player is not { } after) continue;
+                player = after;
+                messages.AddRange(step.Messages);
+                notes.Add(step.Description);
+                steps &= step.Step;
+            }
+        return notes.Count == 0 ? null : new Outcome(player, string.Join("; ", notes), messages) { Step = steps };
+    }
+
     /// <summary>
     /// Steps that wait for a sentence of the phone (CHAT_END, F-310). The official server raises them each time a sentence is read
     /// (HTGame.exe 0x84B6120), not only the last of a chat, and the client never reports them (0xA1758A0). A sentence read before
@@ -253,8 +272,20 @@ internal static class QuestSystem
                 var messages = new List<Outgoing>();
                 return new Outcome(Start(player, quest, messages, data), $"quest {quest.Id} accepted", messages);
             }
-            case SaveTimeFn when Pending(data, player, "SLEEP").Any():
-                return Report(data, player, "SLEEP", 1, random);
+            case SaveTimeFn:
+            {
+                // Part of the day, 0 to 1; the client sends it every minute and when the player rests. The login gives it back (F-345).
+                string what = "";
+                if (args.Left > 0)
+                {
+                    float time = args.Bool() ? BitConverter.Int32BitsToSingle(args.Raw.ReadInt32()) : 0;
+                    if (!(time is >= 0 and <= 1)) return Outcome.Refuse($"time of day {time}");
+                    player = player with { Events = EventSystem.Of(player) with { DayTime = time } };
+                    what = FormattableString.Invariant($"time of day {time * 24:F2}");
+                }
+                if (Pending(data, player, "SLEEP").Any()) return Report(data, player, "SLEEP", 1, random);
+                return new Outcome(player, what, []);
+            }
             case SetTrackFn:
             {
                 string id = args.Name();
@@ -467,6 +498,28 @@ internal static class QuestSystem
     /// <summary>Shows a quest that another system keeps (taxi, deliveries): it is not saved.</summary>
     public static StateRpc ShowAccepted(string id) => Accepted(id);
     static StateRpc Accepted(string id) => new(ClientAcceptFn, w => w.Name(id).Int32(0).EmptyArray().Bool(true));
+    /// <summary>Client_SetTimeOfDayNormalize, once at each login; 0 for an account that has saved none, as the official server does (F-345).</summary>
+    /// <remarks>
+    /// A quest that holds the clock moves it forward until its hour, and if it is already that hour the client goes around the whole day
+    /// (0x8E58380, 0x8E63DA7). One step before it, the clock only takes that step (F-346).
+    /// </remarks>
+    public static StateRpc DayTime(PlayerProfile player, GameDataManager? data = null)
+    {
+        const float Day = 2400;
+        float time = player.Events?.DayTime ?? (player.Likeability?.Hour ?? 0) / 24f;
+        foreach (var quest in player.Quests ?? [])
+            if (data?.World.Quests.GetValueOrDefault(quest.QuestId)?.Lock is { Speed: > 0 } held && time * Day - held.Hour is var past && past >= -0.5f && past <= 2 * held.Speed + 1)
+            {
+                time = Math.Max(0, held.Hour - held.Speed) / Day;
+                break;
+            }
+        return new(187, w =>
+        {
+            w.Raw.WriteBit(time != 0);
+            if (time != 0) w.Raw.WriteUInt32(BitConverter.SingleToUInt32Bits(time));
+        });
+    }
+
     static StateRpc Track(string? id) => new(ClientSetTrackFn, w => w.Name(id ?? "None").Bool(false));
 
     /// <summary>Starts a quest that another system gives (a tycoon level), if the account can have it.</summary>

@@ -107,7 +107,7 @@ internal static class ItemUseCheck
         return new RpcReader(new BitReader(w.ToRawBytes()), w.Position);
     }
     static Outcome? Edit(GameDataManager data, PlayerProfile p, int type, params Wrapper[] values) => ProfileSystem.Handle(data, p, 4, ProfileSystem.EditFn, Reader(w => w.Int32(type).Wrappers(values)));
-    static Outcome? Phone(GameDataManager data, PlayerProfile p, int type, params Wrapper[] values) => CosmeticSystem.Handle(data, p, 4, CosmeticSystem.ThemeRequestFn, Reader(w => w.Enum(type, 2).Wrappers(values)));
+    static Outcome? Phone(GameDataManager data, PlayerProfile p, int type, params Wrapper[] values) => CosmeticSystem.Handle(data, p, 4, CosmeticSystem.ThemeRequestFn, Reader(w => w.Enum(type, 3).Wrappers(values)));
     static Outcome? QuickBar(GameDataManager data, PlayerProfile p, string id) => QuickBarSystem.Handle(data, p, 4, QuickBarSystem.UseFn,
         Reader(w => w.ItemId(InventorySystem.StackSolt, p.Items!.First(i => i.ItemId.Equals(id, StringComparison.OrdinalIgnoreCase)).Serial).Int64(1).Wrappers()), 0, new Dictionary<string, double>());
 }

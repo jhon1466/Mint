@@ -117,7 +117,7 @@ internal static class PukalandSystem
             var after = With(player, Of(player) with { Opened = true });
             return (new Outcome(after, "park page opened", [EventSystem.Property(OpenedProperty(after))]), playing);
         }
-        if (function == ClaimFn) return (Claim(data, player, args.Enum(2), args.Name(), args.Bool(), random), playing);
+        if (function == ClaimFn) return (Claim(data, player, args.Enum(3), args.Name(), args.Bool(), random), playing);
         if (function != RequestFn) return null;
         var (type, values) = args.HottaMessage();
         switch (type)

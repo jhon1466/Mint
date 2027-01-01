@@ -106,7 +106,7 @@ internal static class OrderSystem
                 }
                 w.WriteBit(true);
                 w.WriteInt32(0);
-                w.WriteUInt64((ulong)DateTimeOffset.FromUnixTimeSeconds(state.Day).UtcTicks);
+                w.WriteUInt64((ulong)ServerTime.LocalOfUnix(state.Day));
                 w.WriteInt32(state.Finished);
             }),
             ("ExecutingPointID", w => RpcWriter.RawName(w, job.Phase is Phase.Driving or Phase.Settling ? job.Point : "None")),

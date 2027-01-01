@@ -221,7 +221,7 @@ internal static class ModuleCheck
         expect(who.Modules!.TakeLast(10).All(m => t.Modules[m.ItemId] is { Core: false } i && new[] { "Hen2", "Shu2", "Hen3", "Shu3", "Hen4", "Shu4" }.Any(s => i.Shape.EndsWith(s))), "shapes of the custom lottery");
 
         // Recast.
-        Action<RpcWriter> Message(int type, params Wrapper[] values) => w => { w.Raw.WriteBit(type != 0); if (type != 0) w.Raw.WriteBit(true); w.Wrappers(values); };
+        Action<RpcWriter> Message(int type, params Wrapper[] values) => w => { w.Enum(type, 2).Wrappers(values); };
         expect(!Ask(ModuleSystem.MessageFn, Message(0, Wrapper.ItemId(S, pair), Wrapper.Ints([]))) && !Ask(ModuleSystem.MessageFn, Message(0, Wrapper.ItemId(S, line), Wrapper.Ints([0]))), "recast without level or cards");
         who = RewardSystem.Apply(data, who, [new("flashcard", 5)]);
         var first = Of(line).Random;

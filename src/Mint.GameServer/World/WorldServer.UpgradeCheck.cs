@@ -146,7 +146,7 @@ public sealed partial class WorldServer
             gold = Has("Gold");
             Action<RpcWriter> Buy(string shop, string good, long amount) => w => w.Name(shop).Name(good).Int64(amount).Bool(true).Default();
             Expect(await Call(ShopSystem.BuyFn, Buy("FonsLimitTimeShop8", "FonsLimitTimeShop1_186", 1), copies: 2) >= 4 && Has("Fons") == 700 && Has("Gold") == gold + 1000, $"purchase Fons={Has("Fons")} gold={Has("Gold") - gold}");
-            Expect(await Call(ShopSystem.BuyFn, Buy("FonsLimitTimeShop8", "FonsLimitTimeShop1_186", 3)) == 0 && Has("Fons") == 700, "purchase without balance");
+            Expect(await Call(ShopSystem.BuyFn, Buy("FonsLimitTimeShop8", "FonsLimitTimeShop1_186", 3)) == 1 && Has("Fons") == 700, "purchase without balance");
             Expect(await Call(ShopSystem.BuyFn, Buy("ItemShop", "FonsLimitTimeShop1_186", 1)) == 0, "good of another shop");
             Expect(await Call(ShopSystem.BuyFn, Buy("FonsLimitTimeShop8", "FonsLimitTimeShop1_186", -1)) == 0 && Has("Fons") == 700, "negative amount");
             options.Database.Update("check", p => RewardSystem.Apply(data, p, [new("Dice_ticket_02", 1000)]));

@@ -106,6 +106,58 @@ public sealed partial class WorldServer
                 packets += await Call(3, CombatSystem.HitFn, Hit(enemy, 1, 1, true));
                 return packets;
             }
+            // E-117: what an enemy leaves on the ground, from its death to the bag.
+            async Task LootAsync()
+            {
+                int with = 0;
+                var unknown = new SortedSet<string>(StringComparer.Ordinal);
+                foreach (var (point, waves) in data.Spawners.Points)
+                    foreach (string name in waves.SelectMany(w => w))
+                    {
+                        if (data.LootOf(new FallenEnemy(point, data.Balance.HealthsOf(name).FirstOrDefault())) is not { } group) continue;
+                        with++;
+                        for (int world = 0; world <= 7; world++)
+                            if (RewardSystem.Resolve(data, group, 60, world, new Random(1)) is not { Count: > 0 }) unknown.Add(group);
+                    }
+                log($"  enemy loot: {with} enemies of {data.Spawners.Count} points leave something; without content: {string.Join(", ", unknown)}");
+                Expect(with > 200 && unknown.All(g => g.StartsWith("drop_prisonfight_", StringComparison.Ordinal) || g.StartsWith("drop_DefendAthena_", StringComparison.Ordinal)), $"loot groups without content: {string.Join(", ", unknown)}");
+
+                const string Camp = "5B41C437D248B54E8959424B7501EAE4"; // the one of the report
+                List<string[]> Ground() => [.. session.TakenStones.Where(s => s.StartsWith("loot/", StringComparison.Ordinal)).Select(s => s.Split('/'))];
+                byte[] enemy = Convert.FromHexString(Camp);
+                // Enemies of the steps before this one left theirs too.
+                foreach (var old in Ground()) session.TakenStones.Remove(string.Join('/', old));
+                for (int i = 0; i < 2; i++)
+                {
+                    await Call(3, CombatSystem.HitFn, Hit(enemy, 600, 500, false, i));
+                    Expect(Ground().Select(g => g[1]).Distinct().Count() == i, "loot before it falls");
+                    await Call(3, CombatSystem.HitFn, Hit(enemy, 1, 1, true, i));
+                }
+                var left = Ground();
+                Expect(left.Select(g => g[1]).Distinct().Count() == 2 && left.All(g => g[2] == "drop_Mon_OrdinaryMonMaterial_01") && left.Any(g => g[3].StartsWith("OrdinaryMonMaterial_01", StringComparison.Ordinal)), $"two enemies leave {left.Count} things");
+                if (left.Count == 0) return;
+                string first = left[0][1];
+                foreach (var thing in left.Where(g => g[1] == first))
+                {
+                    long before = Has(thing[3]);
+                    Expect(await Call(4, ExplorationSystem.AddDropItemFn, w => w.Name(thing[2]).Name(thing[3])) >= 1 && Has(thing[3]) > before, $"pick up {thing[3]} x{thing[4]}: {Has(thing[3]) - before}");
+                }
+                foreach (var thing in Ground()) await Call(4, ExplorationSystem.LeaveDropItemFn, w => w.Text(thing[1]).Name(thing[3]));
+                Expect(Ground().Count == 0, "what is left behind is still on the ground");
+                long had = Has(left[0][3]);
+                await Call(4, ExplorationSystem.AddDropItemFn, w => w.Name(left[0][2]).Name(left[0][3]));
+                Expect(Has(left[0][3]) == had, "the same loot twice");
+
+                if (!File.Exists("temp/loot_official.json")) return;
+                using var sample = System.Text.Json.JsonDocument.Parse(File.ReadAllText("temp/loot_official.json"));
+                var o = sample.RootElement;
+                var items = o.GetProperty("Items").EnumerateArray().Zip(o.GetProperty("Amounts").EnumerateArray(), (n, a) => (n.GetString()!, a.GetInt64())).ToList();
+                var bits = new BitWriter();
+                ExplorationSystem.WriteLoot(new RpcWriter(bits), items, new CombatSystem.NetCharacter(Convert.FromHexString(o.GetProperty("Target").GetString()!), o.GetProperty("TargetBits").GetInt32(), null, null), o.GetProperty("Id").GetString()!);
+                Expect(bits.Position == o.GetProperty("Bits").GetInt32() && Convert.ToHexString(bits.ToRawBytes()).Equals(o.GetProperty("Message").GetString(), StringComparison.OrdinalIgnoreCase), $"loot message: {bits.Position} bits, not as the official one");
+                log("  loot message compared with the official one, bit by bit");
+            }
+
             // E-53: a guarded chest opens only after all its guards fall; until then nothing said so to the client.
             async Task GuardedChestsAsync()
             {
@@ -278,6 +330,7 @@ public sealed partial class WorldServer
             Expect(afterDoor.Events!.Visions!.Rows.Count == 48 && afterDoor.Events.Visions.Rows.Count(r => r.State == 4) == 1, "the 48 rows and one completed");
             long again = Has("Gold");
             Expect(await Call(3, ExplorationSystem.InteractFn, At(Door)) >= 1 && Has("Gold") == again && Player().Events!.Visions!.Rows.Count(r => r.State == 4) == 1, "the red door is paid once");
+            await LootAsync();
 
             // The archive comment (607) after completing the anomaly.
             Expect(await Call(4, VisionSystem.CommentFn, w => w.Name("Vision_TheDoor").Int32(0)) >= 0 && Player().Events!.Visions!.Categories.Any(c => c.Id == "Vision_TheDoor" && c.State == 2 && c.Comment == 0), "comment of the completed category");

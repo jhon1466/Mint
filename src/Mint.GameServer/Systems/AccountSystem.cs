@@ -44,7 +44,10 @@ internal static class AccountSystem
         };
     }
 
-    public static Outcome AfterChange(GameDataManager data, PlayerProfile before, Outcome outcome, Random random)
+    public static Outcome AfterChange(GameDataManager data, PlayerProfile before, Outcome outcome, Random random) =>
+        ProgressionSystem.Complete(before, Follow(data, before, outcome, random));
+
+    static Outcome Follow(GameDataManager data, PlayerProfile before, Outcome outcome, Random random)
     {
         outcome = ItemUseSystem.Absorb(data, before, outcome, DateTimeOffset.UtcNow, random);
         outcome = FollowLevels(data, before, QuestSystem.FollowItems(data, before, QuestSystem.FollowChats(data, outcome, random), random), random);
@@ -67,7 +70,7 @@ internal static class AccountSystem
     {
         if (outcome.Player is not { } after) return outcome;
         bool levelUp = after.RoleLevel > before.RoleLevel;
-        if (!levelUp && after.CompletedQuests?.Count == before.CompletedQuests?.Count && TycoonSystem.Level(after) == TycoonSystem.Level(before)
+        if (!levelUp && after.CompletedQuests?.Count == before.CompletedQuests?.Count && TycoonSystem.Level(after) == TycoonSystem.Level(before) && TycoonSystem.Level(after, TycoonSystem.Pukaland) == TycoonSystem.Level(before, TycoonSystem.Pukaland)
             && StoreSystem.Of(after).Brands.Count == StoreSystem.Of(before).Brands.Count) return outcome;
         var messages = outcome.Messages.ToList();
         after = EventSystem.KeepPaidLevels(before, after); // the reward of a level is claimed in its own page (F-231)

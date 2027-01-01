@@ -70,7 +70,7 @@ internal static class AppearanceSystem
         var messages = outcome.Messages.Where(m => m is not ItemNotice { Item: PlayerItem item } || !IsAppearanceItem(data, item.ItemId)).ToList();
         messages.AddRange(gained.Select(Unlock));
         if (gained.Count > 0) messages.Add(ProfileSystem.List(data, after)); // each outfit brings its portrait
-        if (vehicles) messages.Add(VehicleSystem.List(data, after));
+        if (vehicles) messages.AddRange([VehicleSystem.List(data, after), .. VehicleSystem.BoughtNotices(data, before, after)]);
         if (decorations) messages.Add(DecorationList(data, after));
         if (dice) messages.AddRange(GachaSystem.Login(data, after));
         return outcome with { Messages = messages };

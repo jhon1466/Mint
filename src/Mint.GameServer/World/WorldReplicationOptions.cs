@@ -145,7 +145,7 @@ public sealed record WorldReplicationOptions
         var saved = Progression(characterId);
         return GameData?.GetCharacterStats(characterId, saved?.Level ?? 60, saved?.BreakthroughLevel ?? 6) is { } own
             ? Meals.Fit(AttributeSystem.Total(GameData, characterId, own, GetFork(characterId),
-                GetTrial()?.Of(characterId) is { } lent ? Gear(lent).Modules : ModuleSystem.Fitted(GetPlayerProfile(), characterId), HomeSystem.Attributes(GameData, GetPlayerProfile())), Environment.TickCount64)
+                GetTrial()?.Of(characterId) is { } lent ? Gear(lent).Modules : ModuleSystem.Fitted(GetPlayerProfile(), characterId), [.. HomeSystem.Attributes(GameData, GetPlayerProfile()), .. TycoonSystem.Attributes(GameData, GetPlayerProfile())]), Environment.TickCount64)
             : new CharacterStats(5900f, 251f, 354f, 100f); // character without rows in the game data
     }
 

@@ -33,8 +33,8 @@ public sealed class VisionTables
     public Dictionary<string, CloneInfo> Dungeons { get; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>Enemies of each advanced pool (DT_AdvVisionMonsterPool).</summary>
     public Dictionary<string, int> PoolEnemies { get; } = new(StringComparer.OrdinalIgnoreCase);
-    /// <summary>Spawner of each advanced scene, when the scene has one (DT_AdvVisionSceneData).</summary>
-    public Dictionary<string, string> SceneSpawners { get; } = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Map layer of each advanced scene (DT_AdvVisionSceneData): its arena and the points where its enemies come out.</summary>
+    public Dictionary<string, string> SceneLayers { get; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>Gameplay entrances: (av advanced relation, entry teleport).</summary>
     public Dictionary<string, (string AdvVision, string Entry)> Entrances { get; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>Vision IDs named by an entrance condition (DT_GameplayEntrance).</summary>
@@ -76,7 +76,7 @@ public sealed class VisionTables
         });
         Rows(directory, "Vision/DT_AdvVisionMonsterPool", (id, v) => t.PoolEnemies[id] =
             Items(v, "MonsterPoolArray").Sum(m => (int)Number(m, "MonsterCount")));
-        Rows(directory, "Vision/DT_AdvVisionSceneData", (id, v) => t.SceneSpawners[id] = Text(v, "WorldBossSpawnMgrGuid"));
+        Rows(directory, "Vision/DT_AdvVisionSceneData", (id, v) => t.SceneLayers[id] = Items(v, "TransformedLoadLayerAssets").Select(a => Text(a, "AssetPathName").Split('.')[^1]).FirstOrDefault() ?? "");
         Rows(directory, "DT_GameplayEntrance", (id, v) =>
         {
             t.Entrances[id] = (Named(Text(v, "RelateAdvVisionID")), Named(Text(v, "EntryTeleportID")));
@@ -98,13 +98,11 @@ public sealed class VisionTables
                 if (PoolEnemies.TryGetValue(pool, out int count)) clones.Enemies[pool] = count;
                 nodes.Add(new CloneNode(level, 0, adv.ClearDrops.ElementAtOrDefault(level - 1) ?? "", adv.Seconds, pool, ""));
             }
-            string scene = adv.Scenes.ElementAtOrDefault(0) ?? "";
-            uint[] guid = CloneGuid(SceneSpawners.GetValueOrDefault(scene, ""));
-            Dungeons[adv.Id] = new CloneInfo(adv.Id, "AdvVision", "", "", nodes, adv.Start, guid, false, true, false, "", "", adv.Id, 1, "");
+            // WorldBossSpawnMgrGuid is the anomaly of the street, which stays away meanwhile; the enemies of a challenge in the city
+            // come out of the spawner that they all share (DEDUCIDO: DT_AISpawnerRefreshConfigCollect has no other for them).
+            Dungeons[adv.Id] = new CloneInfo(adv.Id, CloneTables.AdvancedKind, "", "", nodes, adv.Start, clones.CitySpawner, false, true, false, "", "", adv.Id, 1, "");
         }
     }
-
-    static uint[] CloneGuid(string hex) => hex.Length != 32 ? [] : [.. Enumerable.Range(0, 4).Select(i => Convert.ToUInt32(hex.Substring(i * 8, 8), 16))];
 
     static IReadOnlyList<string> Keyed(JsonElement v, string name) =>
         [.. Items(v, name).OrderBy(x => (int)Number(x, "Key")).Select(x => Named(Text(x, "Value")))];

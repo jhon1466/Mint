@@ -548,13 +548,13 @@ internal static class AbyssSystem
         bool all = data.Abyss.Tasks.All(t => EventSystem.IsSubmitted(noted, t.Task.Id));
         if (all) noted = With(noted, Of(noted) with { AwardTime = now.UtcTicks });
         return EventSystem.Pay(data, player, noted, [.. ready.Select(t => t.DropId)], $"abyss tasks {string.Join(", ", ready.Select(t => t.Id))}", random,
-            _ => all ? [new StateRpc(SubmittedFn, w => w.Int64(now.UtcTicks))] : []);
+            _ => all ? [new StateRpc(SubmittedFn, w => w.Int64(ServerTime.Local(now.UtcTicks)))] : []);
     }
 
     // --- entering the world
 
     public static IReadOnlyList<Outgoing> Login(GameDataManager data, PlayerProfile player, DateTimeOffset now) => data.Abyss.Seasons.Count == 0 ? []
-        : [All(data, player, now), .. Of(player).AwardTime == 0 ? Array.Empty<Outgoing>() : [EventSystem.Property(("AbyssCommonAwardTime", w => w.WriteUInt64((ulong)Of(player).AwardTime)))]];
+        : [All(data, player, now), .. Of(player).AwardTime == 0 ? Array.Empty<Outgoing>() : [EventSystem.Property(("AbyssCommonAwardTime", w => w.WriteUInt64((ulong)ServerTime.Local(Of(player).AwardTime))))]];
 
     /// <summary>An account that was closed in the arena comes back to the station: the arena is not in the world without its layers.</summary>
     public static PlayerProfile Out(GameDataManager data, PlayerProfile player)

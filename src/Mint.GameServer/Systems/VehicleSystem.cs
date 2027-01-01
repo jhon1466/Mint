@@ -20,7 +20,9 @@ internal static class VehicleSystem
     internal sealed record Vehicle(string Id, string Source, string Number, IReadOnlyList<string> Modules,
         IReadOnlyList<(string Part, float Endurance)> Parts, string Peer, float Health, IReadOnlyList<string>? Bought = null,
         IReadOnlyList<string>? Passengers = null, bool OpenRoof = false,
-        IReadOnlyList<VehicleTire>? Tires = null, string Plate = "", int Glass = 0);
+        IReadOnlyList<VehicleTire>? Tires = null, string Plate = "", int Glass = 0, HungFish? Fish = null);
+    /// <summary>Fish of the bag hung on a vehicle, with the size that the client gives it by its weight (RVA 0x8A481B0).</summary>
+    internal sealed record HungFish(uint Serial, string Id, float Weight, float Scale);
 
     /// <summary>Vehicle ids of the keys that the account has.</summary>
     public static IReadOnlyList<string> Owned(GameDataManager data, PlayerProfile player) =>
@@ -33,8 +35,16 @@ internal static class VehicleSystem
         var vehicles = Owned(data, player).Select(id => Tuned(data, player, id)).ToList();
         var garage = player.Events?.Garage ?? new PlayerGarage();
         string Mine(string id) => vehicles.FirstOrDefault(v => v.Id.Equals(id, StringComparison.OrdinalIgnoreCase))?.Id ?? "None";
-        string shown = Mine(garage.Shown) is not "None" and var chosen ? chosen : vehicles.Count > 0 ? vehicles[0].Id : "None";
-        return new StateRpc(ListFn, w => Write(w, vehicles, shown, Mine(garage.Car), Mine(garage.Bicycle)));
+        return new StateRpc(ListFn, w => Write(w, vehicles, Shown(data, player), Mine(garage.Car), Mine(garage.Bicycle)));
+    }
+
+    /// <summary>Saved when the player takes the vehicle off show; "None" is an account that never chose, which shows its first one.</summary>
+    const string Hidden = "-";
+    internal static string Shown(GameDataManager data, PlayerProfile player)
+    {
+        string chosen = player.Events?.Garage?.Shown ?? "None";
+        var owned = Owned(data, player);
+        return chosen == Hidden ? "None" : owned.FirstOrDefault(v => v.Equals(chosen, StringComparison.OrdinalIgnoreCase)) ?? owned.FirstOrDefault() ?? "None";
     }
 
     /// <summary>
@@ -69,16 +79,37 @@ internal static class VehicleSystem
         {
             Modules = tuning.Fitted ?? vehicle.Modules, Bought = tuning.Bought, OpenRoof = tuning.OpenRoof,
             Parts = [.. vehicle.Parts.Select(p => (p.Part, Left(tuning, p)))], Health = tuning.Wear?.Health ?? vehicle.Health,
-            Tires = tuning.Wear?.Tires, Glass = tuning.Wear?.Glass ?? 0, Plate = tuning.Plate ?? "",
+            Tires = tuning.Wear?.Tires, Glass = tuning.Wear?.Glass ?? 0, Plate = tuning.Plate ?? "", Number = tuning.Number ?? vehicle.Number,
+            Fish = Hung(data, player, tuning.Fish),
             Peer = tuning.Peers is [var first, ..] ? first : "None", Passengers = tuning.Peers is { Count: > 1 } peers ? [.. peers.Skip(1)] : null,
         };
     }
 
-    // EVehicleModifySendMsgCToS and SToC, EVehicleModiftResult
-    const int ChooseRequest = 0, WorkshopRequest = 2, OrderRequest = 5, WorkshopReply = 0, ResultReply = 3, Success = 2, Fail = 1;
+    const int BoughtReply = 19, BoughtBoatReply = 26;
 
-    const int ShowRequest = 7, PeerRequest = 17, KeyRequest = 18, KeyStateRequest = 19, FastRepairRequest = 20, RoofRequest = 27,
-        ShowReply = 8, PeerReply = 17, KeyReply = 22, RoofReply = 25;
+    /// <summary>
+    /// Owner number of a vehicle that was paid for: 8 digits (RVA 0x7D30820). The official one counts the buyers of the server;
+    /// every Mint account has a world of its own, so it is always the first. Gifts keep "-1".
+    /// </summary>
+    internal static PlayerProfile Bought(PlayerProfile player, string id) => Save(player, Tuning(player, id) with { Number = "00000001" });
+
+    /// <summary>
+    /// [vehicle, origin, owner number], after the garage list, for what was just bought: the dealer's scene and "Vehicle_success"
+    /// open with it (RVA 0x7C49288 and 0x7C49C7C; sent by 0x7C5C5F0). Away from a dealer the client only notes the number (F-342).
+    /// </summary>
+    internal static IEnumerable<Outgoing> BoughtNotices(GameDataManager data, PlayerProfile before, PlayerProfile after) =>
+        Owned(data, after).Except(Owned(data, before), StringComparer.OrdinalIgnoreCase).Select(id => Tuned(data, after, id)).Where(v => v.Number != "-1")
+            .Select(v => Reply(data.Progression.Vehicles.Values.First(i => i.VehicleId.Equals(v.Id, StringComparison.OrdinalIgnoreCase)).KeyType.EndsWith("EKUT_Boat", StringComparison.Ordinal)
+                ? BoughtBoatReply : BoughtReply, Wrapper.Name(v.Id), Wrapper.String(v.Source), Wrapper.String(v.Number)));
+
+    // EVehicleModifySendMsgCToS and SToC, EVehicleModiftResult
+    /// <summary>Driving, adding, renting, skin, times left, fish... and 16, which takes a vehicle out of an online game.</summary>
+    static readonly int[] Empty = [3, 4, 8, 9, 12, 15, 16, 24];
+    public const int TestDriveRequest = 25;
+    const int ChooseRequest = 0, ChooseBoatRequest = 1, WorkshopRequest = 2, BoatOrderRequest = 6, OrderRequest = 5, WorkshopReply = 0, ResultReply = 3, Success = 2, Fail = 1;
+
+    const int ShowRequest = 7, PeerRequest = 17, KeyRequest = 18, KeyStateRequest = 19, FastRepairRequest = 20, FishRequest = 26, RoofRequest = 27,
+        ShowReply = 8, PeerReply = 17, KeyReply = 22, FishReply = 24, RoofReply = 25;
 
     static PlayerProfile Save(PlayerProfile p, VehicleTuning now) => p with
     {
@@ -91,8 +122,10 @@ internal static class VehicleSystem
     /// </summary>
     public static Outcome? Garage(GameDataManager data, PlayerProfile player, int type, IReadOnlyList<Wrapper> values)
     {
-        // The smart key is not in the item table, and the quick repair does nothing in that function.
-        if (type is KeyStateRequest or FastRepairRequest) return new Outcome(player, $"vehicle state {type}", []);
+        // The smart key is not in the item table.
+        // Nor do the ones in Empty: their cases in it are empty too (F-340).
+        if (type is KeyStateRequest || Empty.Contains(type)) return new Outcome(player, $"vehicle state {type}", []);
+        if (type == FishRequest) return Hang(data, player, values);
         if (type is not (ShowRequest or PeerRequest or KeyRequest or RoofRequest)) return null;
         string? Mine(int index) => Owned(data, player).FirstOrDefault(v => v.Equals(GachaSystem.Name(values, index), StringComparison.OrdinalIgnoreCase));
         var garage = player.Events?.Garage ?? new PlayerGarage();
@@ -102,6 +135,9 @@ internal static class VehicleSystem
             var now = garage with { Car = Mine(0) ?? "None", Bicycle = Mine(1) ?? "None" };
             return new Outcome(Keep(now), $"smart key: {now.Car}, {now.Bicycle}", [Reply(KeyReply, Wrapper.Name(now.Car), Wrapper.Name(now.Bicycle))]);
         }
+        // "Disable" in the garage is the same request without a vehicle (0x7C65620 takes it as it comes).
+        if (type == ShowRequest && GachaSystem.Name(values, 0).Equals("None", StringComparison.OrdinalIgnoreCase))
+            return new Outcome(Keep(garage with { Shown = Hidden }), "no vehicle on show", [Reply(ShowReply, Wrapper.Name("None"))]);
         if (Mine(0) is not { } id) return Outcome.Refuse($"vehicle {GachaSystem.Name(values, 0)} is not owned");
         if (type == ShowRequest) return new Outcome(Keep(garage with { Shown = id }), $"{id} on show", [Reply(ShowReply, Wrapper.Name(id))]);
         var tuning = Tuning(player, id);
@@ -133,8 +169,32 @@ internal static class VehicleSystem
             [Reply(PeerReply, Wrapper.Name(id), Wrapper.Name(peers[seat]), Wrapper.Int32(seat), Wrapper.Bool(!leaves))]);
     }
 
+    /// <summary>
+    /// Fish hung on a vehicle [vehicle, item], or taken off with an empty item (client RVA 0x9E43050 and 0x9E55EE0). The answer is
+    /// [vehicle that had it, vehicle, item, done] (0x7C49701): a fish hangs on one vehicle only.
+    /// </summary>
+    static Outcome Hang(GameDataManager data, PlayerProfile player, IReadOnlyList<Wrapper> values)
+    {
+        if (values.Count < 2 || values[1] is not { Type: 38, Data.Length: 8 } item) return Outcome.Refuse("fish for a vehicle without its item");
+        if (Owned(data, player).FirstOrDefault(v => v.Equals(GachaSystem.Name(values, 0), StringComparison.OrdinalIgnoreCase)) is not { } id)
+            return Outcome.Refuse($"vehicle {GachaSystem.Name(values, 0)} is not owned");
+        uint solt = BitConverter.ToUInt32(item.Data), serial = BitConverter.ToUInt32(item.Data, 4);
+        Outgoing Told(string from, bool done) => Reply(FishReply, Wrapper.Name(from), Wrapper.Name(id), Wrapper.ItemId(solt, serial), Wrapper.Bool(done));
+        if (serial == 0) return new Outcome(Save(player, Tuning(player, id) with { Fish = 0 }), $"{id}: fish taken off", [Told("None", true)]);
+        if (solt != InventorySystem.StackSolt || Hung(data, player, serial) is not { } fish || !data.Progression.FishVehicles.Contains(id))
+            return new Outcome(player, $"{id}: item {solt}-{serial} cannot be hung", [Told("None", false)]);
+        string old = Owned(data, player).FirstOrDefault(v => v != id && Tuning(player, v).Fish == serial) ?? "None";
+        if (old != "None") player = Save(player, Tuning(player, old) with { Fish = 0 });
+        return new Outcome(Save(player, Tuning(player, id) with { Fish = serial }), $"{id}: {fish.Id} hung", [Told(old, true)]);
+    }
+
+    /// <summary>The fish while it is in the bag: one sold or put in an aquarium is not hung any more.</summary>
+    static HungFish? Hung(GameDataManager data, PlayerProfile player, uint serial) =>
+        serial != 0 && player.Items?.FirstOrDefault(i => i.Serial == serial && i.Amount > 0) is { } item && data.Progression.HookedFish.Contains(item.ItemId) && !AquariumSystem.Swims(item)
+            ? new HungFish(serial, item.ItemId, item.Weight, (float)(data.Fishing.Fish.GetValueOrDefault(item.ItemId)?.Keeping?.Weight?.At(item.Weight) ?? 1)) : null;
+
     const int RepairRequest = 10, PartsRequest = 11, PlateRequest = 13, TiresRequest = 14, GlassRequest = 21, HealthRequest = 22, NumberRequest = 23,
-        RepairReply = 12, PartsReply = 13, NotEnough = 3, Repaired = 4;
+        RepairReply = 12, FastRepairReply = 18, PartsReply = 13, NotEnough = 3, Repaired = 4;
     const string PlateRight = "vehicle_number";
     /// <summary>The client has its own limit, in an asset that cannot be read: this only stops what no plate can hold.</summary>
     const int PlateLimit = 32;
@@ -177,7 +237,10 @@ internal static class VehicleSystem
         if (OilNeeded(data, player, id, now, out _) is > 0 and var oil) return HomeSystem.UseOil(data, player, oil, now);
         (string currency, price) = RepairPrice(data, player, id);
         if (price <= 0) return (player, []);
-        return RewardSystem.Spend(player, [new RewardSystem.Reward(currency, price)]) is { } paid ? (Spent(paid, price), []) : null;
+        if (RewardSystem.Spend(player, [new RewardSystem.Reward(currency, price)]) is not { } paid) return null;
+        var messages = new List<Outgoing>();
+        ProgressionSystem.AddStacks(messages, player, paid, 0);
+        return (Spent(paid, price), messages);
     }
     static PlayerProfile Spent(PlayerProfile player, long fons) => TycoonSystem.Add(TycoonSystem.Add(player, "VehicleMaintainCost", fons), HomeSystem.VehicleMoney, fons);
 
@@ -188,7 +251,7 @@ internal static class VehicleSystem
     public static Outcome? Upkeep(GameDataManager data, PlayerProfile player, int type, IReadOnlyList<Wrapper> values, DateTimeOffset now)
     {
         if (type == NumberRequest) return new Outcome(player, "vehicle number asked", []); // reads the name and does nothing else
-        if (type is not (RepairRequest or PartsRequest or PlateRequest or TiresRequest or GlassRequest or HealthRequest)) return null;
+        if (type is not (RepairRequest or FastRepairRequest or PartsRequest or PlateRequest or TiresRequest or GlassRequest or HealthRequest)) return null;
         string asked = type == PlateRequest ? GachaSystem.Name(values, 1) : GachaSystem.Name(values, 0);
         if (Owned(data, player).FirstOrDefault(v => v.Equals(asked, StringComparison.OrdinalIgnoreCase)) is not { } id) return Outcome.Refuse($"vehicle {asked} is not owned");
         var tuning = Tuning(player, id);
@@ -222,6 +285,15 @@ internal static class VehicleSystem
                 if (plate.Length is 0 or > PlateLimit || plate.Any(char.IsControl)) return Outcome.Refuse($"{id}: plate of {plate.Length} characters");
                 var updated = Save(player, tuning with { Plate = plate });
                 return new Outcome(updated, $"{id}: plate changed", [List(data, updated)]);
+            }
+            case FastRepairRequest:
+            {
+                // That case is empty in the client's copy of the server function. The button offers the robot first and then the same price
+                // (0x7C56AD0), and waits for the vehicle and how it went (0x7C48F9F): only "repaired" takes its damage away.
+                int used = OilNeeded(data, player, id, now, out _);
+                if (Pay(data, player, id, now, out long cost) is not { } settled) return new Outcome(player, $"{id}: {cost} for the quick repair are missing", [Reply(FastRepairReply, Wrapper.Name(id), Wrapper.Enum(NotEnough))]);
+                return new Outcome(Save(settled.Player, tuning with { Wear = null }), $"{id} quickly repaired for {(used > 0 ? $"{used} oil" : $"{cost} Fons")}",
+                    [Reply(FastRepairReply, Wrapper.Name(id), Wrapper.Enum(Repaired)), .. settled.Messages]);
             }
             default:
             {
@@ -278,6 +350,8 @@ internal static class VehicleSystem
     /// </summary>
     public static Outcome? Workshop(GameDataManager data, PlayerProfile player, int type, IReadOnlyList<Wrapper> values, DateTimeOffset now)
     {
+        // A boat asks with numbers of its own and gets the same answers (0x7C471C0, 0x7C43580).
+        type = type switch { ChooseBoatRequest => ChooseRequest, BoatOrderRequest => OrderRequest, _ => type };
         if (type is not (ChooseRequest or WorkshopRequest or OrderRequest)) return null;
         string id = Owned(data, player).FirstOrDefault(v => v.Equals(GachaSystem.Name(values, 0), StringComparison.OrdinalIgnoreCase)) ?? "";
         if (id == "") return Outcome.Refuse($"vehicle {GachaSystem.Name(values, 0)} is not owned");
@@ -295,7 +369,7 @@ internal static class VehicleSystem
 
         var fitted = Tuned(data, player, id).Modules;
         var wanted = (tuning.Chosen ?? []).Select(c => parts[c]).Where(p => !fitted.Contains(p.Id, StringComparer.OrdinalIgnoreCase)).ToList();
-        if (wanted.FirstOrDefault(p => p.Needs is null || p.Needs.Any(n => player.Items?.Any(i => i.Amount > 0 && i.ItemId.Equals(n, StringComparison.OrdinalIgnoreCase)) != true)) is { } locked)
+        if (wanted.FirstOrDefault(p => p.Needs is null || p.Furniture is { } furniture && HomeSystem.Piece(player, furniture.Id).Level < furniture.Level || p.Needs.Any(n => player.Items?.Any(i => i.Amount > 0 && i.ItemId.Equals(n, StringComparison.OrdinalIgnoreCase)) != true)) is { } locked)
             return new Outcome(player, $"{locked.Id} is locked", [Reply(ResultReply, Wrapper.Enum(Fail))]);
         var buy = wanted.Where(p => p.Price > 0 && tuning.Bought?.Contains(p.Id, StringComparer.OrdinalIgnoreCase) != true).ToList();
         var cost = wanted.Select(p => new RewardSystem.Reward(p.FitCurrency, p.FitPrice)).Concat(buy.Select(p => new RewardSystem.Reward(p.Currency, p.Price)))
@@ -343,7 +417,7 @@ internal static class VehicleSystem
             list.String(v.Plate).Text("None").Text(v.Peer).Int(v.Passengers?.Count ?? 0); // plate, skin, companion, passengers
             foreach (string passenger in v.Passengers ?? []) list.Text(passenger);
             list.Int(v.Glass).Float(v.Health).Byte(0).Int(1).Byte((byte)(v.OpenRoof ? 1 : 0));   // special glass, health, single use, uses left, open roof
-            list.Append(EmptyItemId()).Append(EmptyFish());
+            list.Append(ItemId(v.Fish)).Append(FishData(v.Fish));
         }
         var all = new Bytes().Int(5);
         void Parameter(byte type, string? typeName, byte[] value)
@@ -358,14 +432,15 @@ internal static class VehicleSystem
         return all.ToArray();
     }
 
-    static Bytes EmptyItemId() => new Bytes().Tag("solt", new Bytes().Int(0), "UInt32Property", 0).Tag("serial", new Bytes().Int(0), "UInt32Property", 0).Text("None");
+    static Bytes ItemId(HungFish? fish) => new Bytes().Tag("solt", new Bytes().Int(fish is null ? 0 : (int)InventorySystem.StackSolt), "UInt32Property", 0)
+        .Tag("serial", new Bytes().Int((int)(fish?.Serial ?? 0)), "UInt32Property", 0).Text("None");
 
-    static Bytes EmptyFish()
+    static Bytes FishData(HungFish? fish)
     {
-        var display = new Bytes().Tag("FishItemId", new Bytes().Text("None"), "NameProperty", 0);
-        foreach (string name in new[] { "FishWeight", "FishScaleFactor", "FishLength" }) display.Tag(name, new Bytes().Float(0), "FloatProperty", 0);
+        var display = new Bytes().Tag("FishItemId", new Bytes().Text(fish?.Id ?? "None"), "NameProperty", 0);
+        foreach (var (name, value) in new[] { ("FishWeight", fish?.Weight ?? 0), ("FishScaleFactor", fish?.Scale ?? 0), ("FishLength", 0f) }) display.Tag(name, new Bytes().Float(value), "FloatProperty", 0);
         return new Bytes()
-            .Tag("DefaultFishUniqueID", EmptyItemId(), "StructProperty", 1, "HTItemNetID", 1, "/Script/HTGame", 0)
+            .Tag("DefaultFishUniqueID", ItemId(fish), "StructProperty", 1, "HTItemNetID", 1, "/Script/HTGame", 0)
             .Tag("FishDisplayData", display.Text("None"), "StructProperty", 1, "FishDisplayData", 1, "/Script/HTGame", 0)
             .Text("None");
     }

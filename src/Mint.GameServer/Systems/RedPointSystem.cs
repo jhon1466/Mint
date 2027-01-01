@@ -39,6 +39,8 @@ internal static class RedPointSystem
             if (open.Contains("AdventureTeach") && TeachSystem.Ready(data, player).Count > 0) yield return ("Redpoint.AdventureManual.Teaching.Award", "None");
         }
         if (TycoonSystem.CanLevelUp(data, player)) yield return ("Redpoint.Menu.Tycoon.LevelUp", "None");
+        if (TycoonSystem.CanLevelUp(data, player, TycoonSystem.Pukaland)) yield return ("Redpoint.Menu.Tycoon.Pukaland", "None");
+        if (TycoonSystem.HasAward(player)) yield return ("Redpoint.Menu.Tycoon.Rank", "None");
         if (PassSystem.HasTasks(data, player, now)) yield return ("Redpoint.CombatAward.Quest", "CombatAwardQuestDaily");
         if (PassSystem.HasLevels(data, player, now))
         {

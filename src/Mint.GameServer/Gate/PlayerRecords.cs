@@ -81,7 +81,7 @@ public static class PlayerRecords
         "PointTreasureBoxRecord" => WorldFlagSystem.OpenSafes(player, Now).Select(p => new[] { RecordValue.Wide(p) }).ToList(),
         "RandomItemPickUpRecord" => WorldFlagSystem.PickedUp(player, Now).Select(p => new[] { RecordValue.Wide(p) }).ToList(),
         "MapExploreRec" when data is not null => ExplorationProgress.Areas(player, data)
-            .Select(a => new[] { RecordValue.Wide(a.Area), 0, 0, a.Value }).ToList(),
+            .Select(a => new[] { RecordValue.Wide(a.Area), ExplorationSystem.RewardsTaken(player, a.Area), 0, a.Value }).ToList(),
         "MapExploreNumRec" when data is not null => ExplorationProgress.Counts(player, data)
             .Select(c => new[] { RecordValue.Wide(c.Key), c.Count }).ToList(),
         // Guide tasks: [id, progress, amount, state 1 open / 2 done, type 1 = guide, refresh 0 = never].
@@ -92,7 +92,7 @@ public static class PlayerRecords
                 .Select(t => new RecordValue[] { RecordValue.Wide(t.Id), (int)t.Done, (int)t.Amount, t.State, t.Type, t.Refresh })).ToList(),
         MapMarkSystem.MarksTable or MapMarkSystem.FiltersTable or MapMarkSystem.SearchTable => MapMarkSystem.Rows(table, player),
         "RedPointServerRec1" when data is not null => RedPointSystem.Rows(data, player, DateTimeOffset.UtcNow),
-        "ClawMachineHistoryRecord" => (EventSystem.Of(player).Claw ?? []).Select(d => new RecordValue[] { RecordValue.Wide(d.ItemId), new RecordValue(RecordType.Int64, d.Ticks) }).ToList(),
+        "ClawMachineHistoryRecord" => (EventSystem.Of(player).Claw ?? []).Select(d => new RecordValue[] { RecordValue.Wide(d.ItemId), new RecordValue(RecordType.Int64, ServerTime.Local(d.Ticks)) }).ToList(),
         "AchievementRecord" => AchievementSystem.Rows(player),
         "MailRecord" when data is not null => MailSystem.Rows(player, data),
         // Collected stones and opened chests, one table per area: the bit is the Index of the game table. Chests have a

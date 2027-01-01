@@ -409,7 +409,7 @@ internal static class ModuleSystem
             }
             case MessageFn:
             {
-                int type = args.Enum(1);
+                int type = args.Enum(2);
                 return Recast(t, player, type, GachaSystem.Values(args), random);
             }
             default: return null;
@@ -598,7 +598,7 @@ internal static class ModuleSystem
                 AddCard(data, cost, card.ItemId, amount);
             }
         }
-        if (RewardSystem.Spend(player, ProgressionSystem.Merge(cost)) is not { } paid) return Outcome.Refuse("not enough gold or materials");
+        if (RewardSystem.Spend(player, ProgressionSystem.Merge(cost)) is not { } paid) return Outcome.Short(player, ProgressionSystem.Merge(cost), "not enough gold or materials");
         paid = paid with { Modules = [.. paid.Modules!.Where(m => !used.Contains(m.Serial))] };
 
         int level = module.Level;
@@ -668,7 +668,7 @@ internal static class ModuleSystem
             left -= amount * each;
         }
         if (left > 0) return Outcome.Refuse($"{left} experience missing");
-        if (cost.Count > 0 && RewardSystem.Spend(player, ProgressionSystem.Merge(cost)) is null) return Outcome.Refuse("not enough gold");
+        if (cost.Count > 0 && RewardSystem.Spend(player, ProgressionSystem.Merge(cost)) is null) return Outcome.Poor("not enough gold");
         var paid = cost.Count > 0 ? RewardSystem.Spend(player, ProgressionSystem.Merge(cost))! : player;
         var back = Refund(data, -left);
         var messages = new List<Outgoing>
@@ -710,7 +710,7 @@ internal static class ModuleSystem
             if (group.Count == 0 || group.Any(s => ShapeName(s) is null)) return Outcome.Refuse("the shapes are not chosen");
             price = group.GroupBy(s => s).Sum(g => ((g.Count() - 1) * EquipmentTables.CustomRepeated + EquipmentTables.CustomCost) * g.Count());
         }
-        if (RewardSystem.Spend(player, [new(ticket.Ticket, price * count)]) is not { } paid) return Outcome.Refuse($"not enough {ticket.Ticket}");
+        if (RewardSystem.Spend(player, [new(ticket.Ticket, price * count)]) is not { } paid) return Outcome.Poor($"not enough {ticket.Ticket}");
 
         paid = TycoonSystem.Add(paid, Rolled, count);
         var drawn = new List<PlayerModule>();

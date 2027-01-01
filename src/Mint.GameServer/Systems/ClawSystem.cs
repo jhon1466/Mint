@@ -32,7 +32,7 @@ internal static class ClawSystem
                 if (names.Count != 1 || !data.Claw.Machines.TryGetValue(names[0], out var machine)) return (Outcome.Refuse($"unknown claw machine {string.Join(",", names)}"), playing);
                 if (playing is not null && now < playing.Ends) return (Outcome.Refuse($"claw machine {playing.Machine}: the last try has not ended"), playing);
                 PlayerProfile? Pay((string Item, long Amount) price) => price.Item.Length > 0 && price.Amount > 0 ? RewardSystem.Spend(player, [new(price.Item, price.Amount)]) : null;
-                if ((Pay(machine.Price) ?? Pay(machine.Other)) is not { } paid) return (Outcome.Refuse($"claw machine {machine.Id}: not enough to pay"), playing);
+                if ((Pay(machine.Price) ?? Pay(machine.Other)) is not { } paid) return (Outcome.Poor($"claw machine {machine.Id}: not enough to pay"), playing);
                 bool holds = random.Next(100) < machine.Chance;
                 var messages = new List<Outgoing>();
                 ProgressionSystem.AddStacks(messages, player, paid, Reason);

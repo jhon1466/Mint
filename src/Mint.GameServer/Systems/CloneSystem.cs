@@ -50,6 +50,11 @@ internal static class CloneSystem
         public bool Paid { get; set; }
         public string Group => Second ? node.Second : node.Spawn;
         public bool House => clone.Kind == CloneTables.HouseKind;
+        /// <summary>Vehicle of the test drive: the client makes it by itself on the track (0x86240C0).</summary>
+        public string Vehicle { get; init; } = "";
+        public bool Drive => clone.Kind == CloneTables.DriveKind;
+        /// <summary>Places without an entrance in the tables: the player goes back to where they were.</summary>
+        public bool Visit => House || Drive;
         /// <summary>Side tasks drawn for this visit to the haunted house.</summary>
         public IReadOnlyList<string> Tasks { get; set; } = [];
     }
@@ -72,7 +77,22 @@ internal static class CloneSystem
         .Text("None").Int(run is null ? 0 : 1).ToArray(), "FCloneSaveData"));
 
     /// <summary>The same as a property, for a level of its own: there the player state is new (official login format).</summary>
-    internal static StateRpc StateProperty(Run run) => EventSystem.Property(("CurCloneSaveData", w => WriteState(w, run)));
+    internal static StateRpc StateProperty(Run run) => run.Drive
+        ? EventSystem.Property(("CurCloneSaveData", w => WriteState(w, run)), ("VehicleTrialCloneUseVehicleID", w => RpcWriter.RawName(w, run.Vehicle)))
+        : EventSystem.Property(("CurCloneSaveData", w => WriteState(w, run)));
+
+    /// <summary>
+    /// "Test drive" of a dealer or of the garage (F-340): the server's own function checks CanTryDrive and sends the player to CanTryDriveCloneID
+    /// with the vehicle as one more value (0x7C64F0B, 0x85AF670). It asks for no ownership.
+    /// </summary>
+    public static (Run? Run, Outcome Outcome) TestDrive(GameDataManager data, PlayerProfile player, string vehicle, Run? run)
+    {
+        if (run is not null || Of(player).Inside.Length > 0) return (run, Outcome.Refuse($"test drive of {vehicle}: the player is in {run?.Clone.Id ?? Of(player).Inside}"));
+        if (!data.Progression.TestDrives.TryGetValue(vehicle, out var drive) || !data.Clones.TryGet(drive.Clone, out var clone) || clone.Kind != CloneTables.DriveKind)
+            return (run, Outcome.Refuse($"{vehicle} has no test drive"));
+        var next = new Run(clone, new CloneNode(0, 0, "", 0, "", "")) { Vehicle = drive.Vehicle };
+        return (next, new Outcome(With(player, Of(player) with { Inside = clone.Id }), $"test drive of {drive.Vehicle} in {clone.Id}", [State(next), .. Arena(data, clone, QuestSystem.LayerActive), ToStart(next)]));
+    }
     internal static void WriteState(BitWriter w, Run? run)
     {
         void None() { w.WriteBit(true); w.WriteByte(0); } // NAME_None
@@ -141,16 +161,24 @@ internal static class CloneSystem
         raw.WriteBit(false);
     });
 
+    /// <summary>The groups of an advanced anomaly are in a table of pools, like those of the abyss, and go in the message for them.</summary>
     static Outgoing[] Enemies(Run run) =>
     [
-        new ControllerRpc(SpawnGroupFn, w =>
+        new ControllerRpc(run.Clone.Kind == CloneTables.AdvancedKind ? AbyssSystem.PoolFn : SpawnGroupFn, w =>
         {
             w.Raw.WriteBit(true);
             foreach (uint part in run.Clone.Guid) w.Raw.WriteUInt32(part);
-            w.Name(run.Group).EmptyArray().Int32(0);
+            w.Name(run.Group).EmptyArray();
+            if (run.Clone.Kind != CloneTables.AdvancedKind) w.Int32(0);
         }),
         CombatSystem.Order(run.Clone.Guid),
     ];
+
+    /// <summary>The arena of an advanced anomaly, which the city only has while it is fought.</summary>
+    static IEnumerable<Outgoing> Arena(GameDataManager data, CloneInfo clone, int action) =>
+        clone.Kind == CloneTables.AdvancedKind && data.Vision.Advanced.TryGetValue(clone.Id, out var adv)
+            && data.World.LayerNames.TryGetValue(data.Vision.SceneLayers.GetValueOrDefault(adv.Scenes.ElementAtOrDefault(0) ?? "", ""), out string? layer)
+            ? [QuestSystem.Layer(layer, action)] : [];
 
     static StateRpc Tip(string text) => new(AppearanceSystem.MessageFn, w => w.Text(text).Default().Name("Common"));
 
@@ -184,13 +212,14 @@ internal static class CloneSystem
                 CloneInfo? clone;
                 if (!data.Clones.TryGet(Word(0), out clone) && !data.Vision.Dungeons.TryGetValue(Word(0), out clone))
                     return No($"{Word(0)} is not a dungeon for one player");
+                if (clone.Kind == CloneTables.DriveKind) return TestDrive(data, player, Word(3), run);
                 var node = clone.Kind == CloneTables.HouseKind ? new CloneNode(Value(1), 0, "", 0, "", "") : clone.Nodes.FirstOrDefault(n => n.Level == Value(1));
                 if (node is null) return No($"{clone.Id} has no difficulty {Value(1)}");
                 string? closed = clone.Kind == "AdvVision" ? VisionSystem.AdvClosed(data, player, clone.Id, node.Level, now) : Closed(data, player, clone);
                 if (closed is { } why) return No(why);
                 var next = new Run(clone, node);
                 var inside = With(player, Of(player) with { Inside = clone.Id });
-                return (next, new Outcome(inside, $"into {clone.Id}, difficulty {node.Level}", [State(next), ToStart(next)]));
+                return (next, new Outcome(inside, $"into {clone.Id}, difficulty {node.Level}", [State(next), .. Arena(data, clone, QuestSystem.LayerActive), ToStart(next)]));
             }
             case SceneShown when run is not null:
                 return (run, run is { Step: Step.Entering, Arrived: true } ? Begin(player, data, run, role, clock)! : new Outcome(player, $"{run.Clone.Id}: scene ready", []));
@@ -222,12 +251,18 @@ internal static class CloneSystem
         var outside = With(player, Of(player) with { Inside = "" });
         if (run is { Clone.Kind: "AdvVision", Step: not Step.Won }) outside = VisionSystem.Abandon(data, outside, run.Clone.Id, run.Node.Level, DateTimeOffset.UtcNow);
         var messages = new List<Outgoing> { State(null), Message(Left, Wrapper.Name(clone.Id), Wrapper.Enum(KindOf(clone))) };
+        messages.AddRange(Arena(data, clone, QuestSystem.LayerUnloaded));
         if (clone.Kind == CloneTables.HouseKind)
         {
             if (Of(player).Back is { } back) messages.Add(new TransferOrder(TransferId, LoadingType, new TransferPoint(QuestSystem.BigWorld, back)));
             var tidy = PukalandSystem.Leave(data, With(outside, Of(outside) with { Back = null }));
             outside = tidy.Player!;
             messages.InsertRange(0, tidy.Messages);
+        }
+        if (clone.Kind == CloneTables.DriveKind && Of(player).Back is { } street)
+        {
+            messages.Add(new TransferOrder(TransferId, LoadingType, new TransferPoint(QuestSystem.BigWorld, street)));
+            outside = With(outside, Of(outside) with { Back = null });
         }
         if (!messages.Any(m => m is TransferOrder) && TutorialSystem.Transfer(data, clone.Exit, LoadingType) is { } way) messages.Add(way);
         return new Outcome(outside, $"out of {clone.Id}", messages);
@@ -239,6 +274,7 @@ internal static class CloneSystem
         if (Of(player).Inside is not { Length: > 0 } id) return player;
         var outside = With(player, Of(player) with { Inside = "", Back = null });
         if (InHouse(player) && Of(player).Back is { } back) return PukalandSystem.Leave(data, outside with { Map = null, Transform = back }).Player!;
+        if (data.Clones.TryGet(id, out var track) && track.Kind == CloneTables.DriveKind && Of(player).Back is { } street) return outside with { Map = null, Transform = street };
         return (data.Clones.TryGet(id, out var clone) || data.Vision.Dungeons.TryGetValue(id, out clone)) && data.World.Transfers.TryGetValue(clone.Exit, out var door)
             ? outside with { Map = door.Level.Equals(QuestSystem.BigWorld, StringComparison.OrdinalIgnoreCase) ? null : door.Level, Transform = door.Transform } : outside;
     }
@@ -266,6 +302,7 @@ internal static class CloneSystem
             return new Outcome(player, $"{run.Clone.Id}: {string.Join(", ", run.Tasks)}",
                 [HouseData(run, role), .. HouseLayers.Where(data.World.LayerNames.ContainsKey).Select(l => QuestSystem.Layer(data.World.LayerNames[l], QuestSystem.LayerActive))]);
         }
+        if (run.Drive) return new Outcome(player, $"{run.Clone.Id}: {run.Vehicle} on the track", []);
         int enemies = data.Clones.Enemies.GetValueOrDefault(run.Group);
         return new Outcome(player, $"{run.Clone.Id}: {enemies} enemies ({run.Group})", [Data(Sync, run, role, enemies), .. Enemies(run)]);
     }
@@ -279,7 +316,7 @@ internal static class CloneSystem
         return new Outcome(player, $"{run.Clone.Id}: second form ({run.Group})", [Data(Sync, run, role, data.Clones.Enemies.GetValueOrDefault(run.Group)), .. Enemies(run)]);
     }
 
-    const string Wins = "Clone:";
+    internal const string Wins = "Clone:";
     /// <summary>Times that a kind of dungeon, or some of them, were won.</summary>
     public static long Won(PlayerProfile player, string kind, IReadOnlyList<string> ids) =>
         ids.Count == 0 ? TycoonSystem.Count(player, Wins + kind) : ids.Sum(id => TycoonSystem.Count(player, Wins + id));
@@ -287,7 +324,7 @@ internal static class CloneSystem
     /// <summary>Enemies that fell. Null: the group is not finished.</summary>
     public static Outcome? Defeated(GameDataManager data, PlayerProfile player, Run run, int count, long role, double clock, Random random)
     {
-        if (run.House) return null; // its ghosts only run away
+        if (run.Visit) return null; // the ghosts of the house only run away, and a track has no enemies
         if (run.Step != Step.Fighting) return null;
         run.Fallen += count;
         int enemies = data.Clones.Enemies.GetValueOrDefault(run.Group);

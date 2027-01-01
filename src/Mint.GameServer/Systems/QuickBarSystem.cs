@@ -134,11 +134,14 @@ internal static class QuickBarSystem
         : new(PlayerComponent.Vehicle, ModifyToClientFn, w => w.Int32(SummonReply).Wrappers(Wrapper.Name(key.VehicleId), Wrapper.Bool(false)));
 
     /// <summary>ServerVehicleModifyRPC. The wear of the parts comes back as it went (37 of 37); tyres and health have no answer.</summary>
-    static Outcome? FromVehicle(GameDataManager data, PlayerProfile player, int function, RpcReader args)
+    static Outcome? FromVehicle(GameDataManager data, PlayerProfile player, int function, RpcReader args) =>
+        VehicleRequest(VehicleChannel, function, args) is var (type, values) ? OfVehicle(data, player, type, values) : null;
+
+    internal static (int Type, IReadOnlyList<Wrapper> Values)? VehicleRequest(int channel, int function, RpcReader args) =>
+        channel == VehicleChannel && function == ModifyToServerFn ? (args.Int32(), GachaSystem.Values(args)) : null;
+
+    internal static Outcome OfVehicle(GameDataManager data, PlayerProfile player, int type, IReadOnlyList<Wrapper> values)
     {
-        if (function != ModifyToServerFn) return null;
-        int type = args.Int32();
-        var values = GachaSystem.Values(args);
         var now = DateTimeOffset.UtcNow;
         return VehicleSystem.Workshop(data, player, type, values, now) ?? VehicleSystem.Garage(data, player, type, values) ?? VehicleSystem.Upkeep(data, player, type, values, now)
             ?? Outcome.Refuse($"vehicle request {type} ({string.Join(", ", values.Select(v => v.Type))}) is not known");
