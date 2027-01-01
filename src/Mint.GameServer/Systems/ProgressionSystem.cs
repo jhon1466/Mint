@@ -28,6 +28,8 @@ internal sealed record CharacterLevelNotice(string CharacterId, int From, int To
 /// <summary>Result of a request. <paramref name="Player"/> is null when it was refused and nothing changes.</summary>
 internal sealed record Outcome(PlayerProfile? Player, string Description, IReadOnlyList<Outgoing> Messages, string? ChangedCharacter = null)
 {
+    /// <summary>One more step of a count that arrives dozens of times a second: it is saved with the next ones.</summary>
+    public bool Step { get; init; }
     public static Outcome Refuse(string why) => new(null, why, []);
 }
 

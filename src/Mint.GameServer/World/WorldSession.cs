@@ -28,6 +28,31 @@ internal sealed class WorldSession
     readonly Dictionary<int, int> _channelReliableSeq = new();
     readonly ConcurrentDictionary<(int Channel, bool IsActor, int Key), int> _seenC2SBunches = new();
 
+    readonly Queue<byte[]> _input = new();
+    bool _reading;
+
+    /// <summary>Attends the packets of the client one at a time and in order, without holding up the network.</summary>
+    public void Receive(byte[] packet, Func<byte[], Task> attend, Action<string> log)
+    {
+        lock (_input)
+        {
+            _input.Enqueue(packet);
+            if (_reading) return;
+            _reading = true;
+        }
+        _ = Task.Run(async () =>
+        {
+            while (true)
+            {
+                byte[]? next;
+                lock (_input)
+                    if (!_input.TryDequeue(out next)) { _reading = false; return; }
+                try { await attend(next); }
+                catch (Exception ex) { log($"[{Endpoint}] bad packet: {ex.GetType().Name}: {ex.Message}"); }
+            }
+        });
+    }
+
     public IPEndPoint Endpoint { get; }
     public ControlSessionState Control { get; }
     public ulong RoleId { get; }
@@ -39,6 +64,8 @@ internal sealed class WorldSession
     public IReadOnlyList<ulong> EquippedPawnGuids { get; set; } = [];
     public IReadOnlyList<FormationPawnEntry> FormationPawns { get; set; } = [];
     public volatile bool InitialSyncComplete;
+    /// <summary>Done when the client has loaded the character that it controls.</summary>
+    public TaskCompletionSource CharacterLoaded { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     static int _created;
     /// <summary>Order of creation: a client that reconnects leaves its old session behind (F-187).</summary>
     public int Order { get; } = Interlocked.Increment(ref _created);

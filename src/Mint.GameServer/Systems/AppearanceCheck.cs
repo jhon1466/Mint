@@ -218,6 +218,7 @@ internal static class AppearanceCheck
         }
         Bought(data, player, expect);
         Photo(data, expect);
+        Upkeep(data, player, expect);
         // The wear of its parts comes back equal.
         var wear = Row("wear");
         var worn = Ask(player, 8, Hex(wear.Raw), wear.Bits, QuickBarSystem.VehicleChannel);
@@ -286,7 +287,7 @@ internal static class AppearanceCheck
         var part = t.VehicleParts["V008_Decal_08"];
         expect(part.Needs is ["Fashion_vehicle_1010_V008"], "what unlocks the paint");
         var owner = With(With(before, key.ItemId, 1), part.FitCurrency, 1_000_000);
-        Outcome? Shop(PlayerProfile p, int type, params Wrapper[] v) => VehicleSystem.Workshop(data, p, type, v);
+        Outcome? Shop(PlayerProfile p, int type, params Wrapper[] v) => VehicleSystem.Workshop(data, p, type, v, DateTimeOffset.UtcNow);
         var name = Wrapper.Name(key.VehicleId);
         var chosen = Shop(owner, 0, name, Wrapper.Name(part.Id), Wrapper.Bool(true))!.Player!;
         expect(VehicleSystem.Tuned(data, Shop(chosen, 5, name)!.Player!, key.VehicleId).Modules.Contains(part.Id) == false, "a locked paint was fitted");
@@ -296,7 +297,142 @@ internal static class AppearanceCheck
         expect(fitted.Player!.Items!.First(i => i.ItemId == part.FitCurrency).Amount == 1_000_000 - part.FitPrice, "price of fitting the paint");
         expect(fitted.Messages is [StateRpc { Function: VehicleSystem.ListFn }, PlayerComponentRpc { Function: 6 }], "answer of the workshop");
         expect(Shop(before, 0, name, Wrapper.Name(part.Id), Wrapper.Bool(true))!.Player is null, "a vehicle of nobody was modified");
+
+        // Garage (F-331): companions, by the permission of each bond; all that is chosen stays and travels in the list.
+        Outcome Ask(PlayerProfile p, int type, params Wrapper[] v) => VehicleSystem.Garage(data, p, type, v)!;
+        owner = owner with { Characters = [.. (owner.Characters ?? []).Where(c => c.CharacterId is not ("1019" or "1075")), .. new[] { "1019", "1075" }.Select(id => new PlayerCharacter(id))] };
+        PlayerProfile Bond(PlayerProfile p, params string[] ids) => p with { Likeability = (p.Likeability ?? new PlayerLikeability()) with { Keepsakes = ids } };
+        var rider = t.Companions.First(c => c.Vehicles.Contains(key.VehicleId) && owner.Characters!.Any(o => o.CharacterId == c.Character));
+        Wrapper[] Seat(string who, int seat) => [name, Wrapper.Name(who), Wrapper.Int32(seat)];
+        expect(t.Companions.Count > 30 && t.CompanionSeats["Vehicle054"] == 5 && t.CompanionSeats[key.VehicleId] == 1, "companion tables");
+        expect(Ask(Bond(owner), 17, Seat(rider.Character, 0)).Player is null, "a companion without the bond");
+        var friends = Bond(fitted.Player! with { Characters = owner.Characters }, rider.Keepsake);
+        var seated = Ask(friends, 17, Seat(rider.Character, 0));
+        expect(seated is { Player: not null, Messages: [PlayerComponentRpc { Function: 6 }] }, $"companion refused: {seated.Description}");
+        expect(Ask(seated.Player!, 17, Seat(rider.Character, 0)).Player is null && Ask(friends, 17, Seat(rider.Character, 1)).Player is null, "same companion twice, or a seat that is not there");
+        expect(Ask(friends, 17, Seat("9999", 0)).Player is null, "a companion that is not owned");
+        var full = Ask(Ask(seated.Player!, 27, name, Wrapper.Bool(true)).Player!, 7, name).Player!;
+        full = System.Text.Json.JsonSerializer.Deserialize<PlayerEvents>(System.Text.Json.JsonSerializer.Serialize(full.Events)) is { } kept ? full with { Events = kept } : full;
+        var (ridden, _) = ReadGarage(VehicleSystem.Serialize([VehicleSystem.Tuned(data, full, key.VehicleId)], key.VehicleId));
+        expect(ridden[0].Peer == rider.Character && ridden[0].OpenRoof && ridden[0].Modules.Contains(part.Id) && full.Events!.Garage!.Shown == key.VehicleId, "the garage is not kept");
+        var repainted = Shop(With(Shop(full, 0, name, Wrapper.Name(part.Id), Wrapper.Bool(true))!.Player!, part.FitCurrency, 1_000_000), 5, name)!.Player!;
+        expect(VehicleSystem.Tuned(data, repainted, key.VehicleId).Peer == rider.Character, "the workshop took the companion out");
+        expect(VehicleSystem.Tuned(data, Ask(full, 17, Seat("None", 0)).Player!, key.VehicleId).Peer == "None", "the companion does not leave");
+        var busKey = t.Vehicles.Values.First(v => v.VehicleId.Equals("Vehicle054", StringComparison.OrdinalIgnoreCase));
+        var pair = t.Companions.Where(c => c.Vehicles.Contains("Vehicle054") && owner.Characters!.Any(o => o.CharacterId == c.Character)).Take(2).ToList();
+        var bus = Bond(With(owner, busKey.ItemId, 1), [.. pair.Select(c => c.Keepsake)]);
+        for (int i = 0; i < pair.Count; i++) bus = Ask(bus, 17, Wrapper.Name(busKey.VehicleId), Wrapper.Name(pair[i].Character), Wrapper.Int32(i * 2)).Player!;
+        expect(pair.Count == 2 && ReadGarage(VehicleSystem.Serialize([VehicleSystem.Tuned(data, bus, busKey.VehicleId)], "None")).Item1[0] is { } van
+            && van.Peer == pair[0].Character && van.Passengers!.SequenceEqual(["None", pair[1].Character]), "two companions in the van");
+        expect(Ask(full, 18, name, Wrapper.Name("None")).Player!.Events!.Garage!.Car == key.VehicleId, "car of the smart key");
+
+        // Dealers: every car on sale is charged, arrives in the garage and can be called.
+        foreach (var good in t.Goods.Values.Where(g => g.ShopId.StartsWith("Shop_035_", StringComparison.Ordinal)))
+        {
+            var rich = With(before with { Items = [.. (before.Items ?? []).Where(i => i.ItemId != good.ItemId && i.ItemId != good.CurrencyId)] }, good.CurrencyId, 20_000_000);
+            var bits = new BitWriter(); new RpcWriter(bits).Name(good.ShopId).Name(good.Id).Int64(1).Bool(true); bits.WriteBits(0, 64);
+            var bought = ShopSystem.Handle(data, rich, ShopSystem.BuyFn, new RpcReader(new BitReader(bits.ToRawBytes()), bits.Position), DateTimeOffset.UtcNow, new Random(1));
+            expect(bought?.Player is { } buyer && VehicleSystem.Owned(data, buyer).Contains(t.Vehicles[good.ItemId].VehicleId, StringComparer.OrdinalIgnoreCase)
+                && buyer.Items!.First(i => i.ItemId == good.CurrencyId).Amount < 20_000_000, $"{good.Id} ({good.ItemId}) cannot be bought: {bought?.Description}");
+        }
         expect(System.Text.Json.JsonSerializer.Deserialize<PlayerEvents>(System.Text.Json.JsonSerializer.Serialize(fitted.Player.Events))!.Vehicles![0].Fitted!.Contains(part.Id), "the workshop is not kept");
+    }
+
+    /// <summary>Damage, repair and plate of the vehicles (F-332): what is broken stays broken until it is paid for.</summary>
+    static void Upkeep(GameDataManager data, PlayerProfile before, Action<bool, string> expect)
+    {
+        var t = data.Progression;
+        var now = DateTimeOffset.UtcNow;
+        const string Car = "Vehicle021";
+        var key = t.Vehicles.Values.First(v => v.VehicleId.Equals(Car, StringComparison.OrdinalIgnoreCase));
+        var name = Wrapper.Name(key.VehicleId);
+        PlayerProfile With(PlayerProfile p, string item, long amount) => p with { Items = [.. (p.Items ?? []).Where(i => i.ItemId != item), new(item, amount, (uint)(400 + (p.Items?.Count ?? 0)))] };
+        Outcome Ask(PlayerProfile p, int type, params Wrapper[] v)
+        {
+            var bits = new BitWriter(); new RpcWriter(bits).Int32(type).Wrappers(v); int length = bits.Position; bits.WriteBits(0, 64);
+            return QuickBarSystem.Handle(data, p, QuickBarSystem.VehicleChannel, 8, new RpcReader(new BitReader(bits.ToRawBytes()), length), 0, new Dictionary<string, double>())!;
+        }
+        PlayerProfile Reopened(PlayerProfile p) => p with { Events = System.Text.Json.JsonSerializer.Deserialize<PlayerEvents>(System.Text.Json.JsonSerializer.Serialize(p.Events)) };
+        VehicleSystem.Vehicle Sent(PlayerProfile p) => ReadGarage(VehicleSystem.Serialize([VehicleSystem.Tuned(data, p, Car)], Car)).Item1[0];
+        Wrapper Parts(params (string Part, float Left)[] parts)
+        {
+            var list = new VehicleSystem.Bytes().Int(parts.Length);
+            foreach (var (part, left) in parts) list.Text($"EImpactPart::{part}").Float(left);
+            return new Wrapper(36, list.ToArray(), "FVehicleBrokenData");
+        }
+        Wrapper Tires(params bool[] whole)
+        {
+            var list = new VehicleSystem.Bytes().Int(whole.Length);
+            for (int i = 0; i < whole.Length; i++) list.Int(i).Byte(whole[i] ? (byte)1 : (byte)0);
+            return new Wrapper(36, list.ToArray(), "FVehicleTireData");
+        }
+
+        // Every vehicle with a key has its prices: a curve for each part that can break.
+        foreach (var v in t.Vehicles.Values.Where(v => v.VehicleId.Length > 0 && t.VehicleCondition.ContainsKey(v.VehicleId)))
+            expect(t.VehicleRepairs.TryGetValue(v.VehicleId, out var p) && p.Currency == "Fons" && p.Parts.Count > 0, $"{v.VehicleId}: no repair prices");
+        var prices = t.VehicleRepairs[Car];
+        expect(prices.Part("EP_Front", 0.5f) == 10 && prices.Part("EP_Front", 100) == 20 && prices.Part("EP_Front", 150) == 50 && prices.Part("EP_Front", 9999) == 10280 && prices.Part("x", 5) == 0, "curve of the front");
+
+        var clean = With(With(before, key.ItemId, 1), "fons", 1_000_000) with { Characters = [new PlayerCharacter("1019")], Events = null };
+        var fresh = VehicleSystem.New(data, Car);
+        float front = fresh.Parts.First(p => p.Part == "EP_Front").Endurance;
+        expect(VehicleSystem.RepairPrice(data, clean, Car).Price == 0, "a whole car costs something");
+        var hit = Ask(clean, 11, name, Parts(("EP_Front", front - 150)));
+        expect(hit is { Player: not null, Messages: [PlayerComponentRpc { Function: 6 }] }, $"damage refused: {hit.Description}");
+        var hurt = Ask(Ask(Ask(hit.Player!, 14, name, Tires(true, false, false, true)).Player!, 21, name, Wrapper.Int32(5)).Player!, 22, name, Wrapper.Float(123)).Player!;
+        hurt = Reopened(hurt);
+        var sent = Sent(hurt);
+        expect(sent.Parts.First(p => p.Part == "EP_Front").Endurance == front - 150 && sent.Parts.Sum(p => p.Endurance) == fresh.Parts.Sum(p => p.Endurance) - 150 && sent.Health == 123 && sent.Glass == 5
+            && sent.Tires!.Select(w => (w.Wheel, w.Whole)).SequenceEqual([(0, true), (1, false), (2, false), (3, true)]), "the damage is not kept");
+        expect(VehicleSystem.Tuned(data, Ask(hurt, 11, name, Parts(("EP_Front", front))).Player!, Car).Parts.First(p => p.Part == "EP_Front").Endurance == front - 150, "a part got better without paying");
+        expect(Ask(clean with { Items = [] }, 11, name, Parts(("EP_Front", 1))).Player is null, "damage of a car that is not owned");
+
+        // Front 50, two tires of 1200 and two panes of 1850.
+        long price = 50 + 2 * 1200 + 2 * 1850;
+        expect(VehicleSystem.RepairPrice(data, hurt, Car) == ("Fons", price), $"price of the repair: {VehicleSystem.RepairPrice(data, hurt, Car)}");
+        long Money(PlayerProfile p) => p.Items!.First(i => i.ItemId == "fons").Amount;
+        var mended = Ask(hurt, 10, name, Wrapper.Bool(false));
+        expect(mended.Player is { } whole && Money(whole) == 1_000_000 - price && VehicleSystem.RepairPrice(data, whole, Car).Price == 0 && Sent(whole).Health == fresh.Health && Sent(whole).Tires!.Count == 0
+            && Sent(whole).Glass == 0 && Sent(whole).Parts.SequenceEqual(fresh.Parts) && TycoonSystem.Count(whole, "VehicleMaintainCost") == price && mended.Messages is [PlayerComponentRpc { Function: 6 }], $"repair: {mended.Description}");
+        var poor = Ask(With(hurt, "fons", price - 1), 10, name, Wrapper.Bool(false));
+        expect(Money(poor.Player!) == price - 1 && Sent(poor.Player!).Health == 123 && poor.Messages.Count == 1, $"repaired without money: {poor.Description}");
+
+        // Blown up: the extra is charged, and after the repair it can be called again.
+        var wreck = Ask(Ask(clean, 11, name, Parts([.. fresh.Parts.Select(p => (p.Part, 0f))])).Player!, 22, name, Wrapper.Float(0)).Player!;
+        long parts = (long)fresh.Parts.Where(p => p.Endurance > 0).Sum(p => prices.Part(p.Part, p.Endurance));
+        expect(Math.Abs(VehicleSystem.RepairPrice(data, wreck, Car).Price - parts - 19800) <= 14, "price of a wreck");
+        var back = Ask(wreck, 10, name, Wrapper.Bool(false)).Player!;
+        expect(Sent(wreck).Health == 0 && Sent(back).Health == fresh.Health && Sent(back).Parts.Sum(p => p.Endurance) > 0, "a wreck cannot be recovered");
+
+        // Discount: each level takes its tenth of what is left; the other levels do not touch the price.
+        PlayerProfile Skilled(int level) => hurt with { Characters = [new PlayerCharacter("1019") with { Abilities = new() { ["City_Ability_Jiuyuan_01"] = level } }] };
+        long once = price - price / 10;
+        expect(VehicleSystem.RepairPrice(data, Skilled(1), Car).Price == price && VehicleSystem.RepairPrice(data, Skilled(3), Car).Price == once
+            && VehicleSystem.RepairPrice(data, Skilled(5), Car).Price == once - once / 10, $"discount of the city ability: {string.Join(", ", new[] { 1, 3, 5 }.Select(l => VehicleSystem.RepairPrice(data, Skilled(l), Car).Price))} of {price}");
+
+        // Robot of the house: with enough oil nothing is charged; asked only for the robot, money is never used.
+        var robot = data.Homes.Of("RepairRobot")!;
+        PlayerProfile Helped(int oil) => hurt with { Events = hurt.Events! with { Home = PlayerHome.Empty with { Special = [new SpecialPiece(robot.Id) with { Level = 1, Stock = oil, Since = now.ToUnixTimeSeconds() }] } } };
+        var oiled = Ask(Helped(200), 10, name, Wrapper.Bool(false));
+        expect(Money(oiled.Player!) == 1_000_000 && Sent(oiled.Player!).Health == fresh.Health && HomeSystem.Oil(data, oiled.Player!, now) == 50 && oiled.Messages.Count == 2, $"repair of the robot: {oiled.Description}");
+        expect(Money(Ask(Helped(149), 10, name, Wrapper.Bool(false)).Player!) == 1_000_000 - price, "little oil and no charge");
+        expect(Ask(Helped(149), 10, name, Wrapper.Bool(true)) is { Messages.Count: 0 } dry && Money(dry.Player!) == 1_000_000 && Sent(dry.Player!).Health == 123, "the robot repaired without oil");
+
+        // An order of the workshop also repairs, and charges it.
+        var order = Ask(hurt, 5, name);
+        expect(Money(order.Player!) == 1_000_000 - price && Sent(order.Player!).Health == fresh.Health, $"order with a damaged car: {order.Description}");
+
+        // Plate: with its right only, kept, and not lost with a repair.
+        Wrapper Typed(string text) => new(16, new VehicleSystem.Bytes().String(text).ToArray());
+        int needed = data.Tycoon.Levels.Values.First(l => l.Rights.Contains("vehicle_number", StringComparer.OrdinalIgnoreCase)).Level;
+        PlayerProfile Tycoon(PlayerProfile p, int level) => p with { Events = p.Events! with { Tycoon = (p.Events.Tycoon ?? new PlayerTycoon()) with { Level = level } } };
+        expect(needed == 20 && Ask(Tycoon(hurt, 19), 13, Typed("MINT 01"), name).Player is null, "a plate without its right");
+        foreach (string text in new[] { "MINT 01", "ÑANDÚ 薄荷" })
+        {
+            var plated = Ask(Tycoon(hurt, 20), 13, Typed(text), name);
+            expect(plated is { Player: { } p, Messages: [StateRpc { Function: VehicleSystem.ListFn }] } && Sent(Reopened(p)).Plate == text && Sent(Ask(p, 10, name, Wrapper.Bool(false)).Player!).Plate == text, $"plate {text}: {plated.Description}");
+        }
+        expect(Ask(Tycoon(hurt, 20), 13, Typed(""), name).Player is null && Ask(Tycoon(hurt, 20), 13, Typed(new string('A', 33)), name).Player is null, "an empty or endless plate");
     }
 
     /// <summary>Selfie state properties and photo quests (F-292): the client receives the five handles and SELFIE_CAPTURED advances.</summary>
@@ -393,6 +529,8 @@ internal static class AppearanceCheck
         float Float() { at += 4; return BitConverter.ToSingle(raw, at - 4); }
         string Text() { int n = Int(); at += n; return n == 0 ? "" : Encoding.UTF8.GetString(raw, at - n, n - 1); }
         List<string> Texts() { var list = new List<string>(); for (int n = Int(); n > 0; n--) list.Add(Text()); return list; }
+        string String() { int n = Int(); if (n >= 0) { at += n; return n == 0 ? "" : Encoding.UTF8.GetString(raw, at - n, n - 1); } at -= n * 2; return Encoding.Unicode.GetString(raw, at + n * 2, (-n - 1) * 2); }
+        var wheel = new VehicleTire(0, false);
         void Type() { Text(); for (int n = Int(); n > 0; n--) Type(); }
         // Tagged properties up to "None"; returns the first enum and the first float.
         (string Part, float Endurance) Tags()
@@ -401,7 +539,9 @@ internal static class AppearanceCheck
             for (string name = Text(); name != "None"; name = Text())
             {
                 Type();
-                int size = Int(), start = ++at;
+                int size = Int(); byte flags = raw[at]; int start = ++at;
+                if (name == "WheelIndex") wheel = wheel with { Wheel = Int() };
+                if (name == "bStutus") wheel = wheel with { Whole = flags == 0x10 };
                 if (name == "VehiclePartType") part = Text()["EImpactPart::".Length..];
                 if (name == "CurentEndurance") endurance = Float();
                 at = start + size;
@@ -416,13 +556,18 @@ internal static class AppearanceCheck
             var modules = Texts();
             var parts = new List<(string, float)>();
             for (int k = Int(); k > 0; k--) parts.Add(Tags());
-            Int(); Int(); Text(); Text();
+            var tires = new List<VehicleTire>();
+            for (int k = Int(); k > 0; k--) { Tags(); tires.Add(wheel); }
+            Texts();
+            string plate = String(); Text();
             string peer = Text();
-            Int(); Int();
+            var passengers = Texts();
+            int glass = Int();
             float health = Float();
-            at += 6;
+            at += 5;
+            bool roof = raw[at++] != 0;
             Tags(); Tags();
-            vehicles.Add(new(id, source, number, modules, parts, peer, health));
+            vehicles.Add(new(id, source, number, modules, parts, peer, health, null, passengers, roof, tires, plate, glass));
         }
         at += 9 + 5;
         return (vehicles, Text());

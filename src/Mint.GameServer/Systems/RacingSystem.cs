@@ -96,10 +96,12 @@ internal static class RacingSystem
         return new Outcome(player, what, [Process(step, values)]);
     }
 
-    static double[] Numbers(Wrapper place)
+    /// <summary>FTransform: turn, place and size, all in double precision.</summary>
+    internal const byte PlaceType = 23;
+    internal static double[] Numbers(Wrapper place)
     {
         double[] v = [.. Enumerable.Range(0, place.Data.Length / 8).Select(i => BitConverter.ToDouble(place.Data, i * 8))];
-        return v.Length == 10 && v.All(x => double.IsFinite(x) && Math.Abs(x) < 1e8) ? v : throw new InvalidDataException("The start of the race is not a place.");
+        return v.Length == 10 && v.All(x => double.IsFinite(x) && Math.Abs(x) < 1e8) ? v : throw new InvalidDataException("That is not a place.");
     }
 
     /// <summary>Null: not a message of the races.</summary>

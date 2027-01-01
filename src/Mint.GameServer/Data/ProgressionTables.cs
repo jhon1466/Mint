@@ -64,6 +64,10 @@ public sealed class ProgressionTables
     public Dictionary<string, string> Names { get; } = new(Ids);
     /// <summary>Vehicle keys (DT_VehicleItemData) connected to their row in DT_VehicleData.</summary>
     public Dictionary<string, VehicleInfo> Vehicles { get; } = new(Ids);
+    /// <summary>Who can ride in which vehicle, and the memento that allows it (F-331).</summary>
+    public List<(string Character, string Keepsake, HashSet<string> Vehicles)> Companions { get; } = [];
+    /// <summary>Seats for companions of each vehicle, 1 to 5.</summary>
+    public Dictionary<string, int> CompanionSeats { get; } = new(Ids);
     /// <summary>Decorations and the part of the body where each one goes.</summary>
     public Dictionary<string, string> Decorations { get; } = new(Ids);
     /// <summary>Dice of the gacha; the item that gives one has the same id.</summary>
@@ -81,6 +85,10 @@ public sealed class ProgressionTables
     public Dictionary<string, List<string>> VehicleModules { get; } = new(Ids);
     /// <summary>Health and endurance of each part of a new vehicle, in the order of the table (F-229). Boats have none.</summary>
     public Dictionary<string, (float Health, IReadOnlyList<(string Part, float Endurance)> Parts)> VehicleCondition { get; } = new(Ids);
+    /// <summary>What repairing each vehicle costs: curve of each part by the endurance lost, each tire, each special glass and the extra when it blew up.</summary>
+    public Dictionary<string, VehicleRepair> VehicleRepairs { get; } = new(Ids);
+    /// <summary>Discounts on repairs by city ability and level: each one lowers what the previous ones left.</summary>
+    public Dictionary<string, List<(int Level, float Discount)>> RepairDiscounts { get; } = new(Ids);
     public Dictionary<string, CharacterUpgradeInfo> Characters { get; } = new(Ids);
     public Dictionary<string, ForkUpgradeInfo> Forks { get; } = new(Ids);
     /// <summary>"&lt;pack&gt;_&lt;level&gt;" -> experience to reach that level from the previous one.</summary>
@@ -110,7 +118,10 @@ public sealed class ProgressionTables
             string label = Text(name, "SourceString") is { Length: > 0 } source ? source : Text(name, "LocalizedString");
             vehicleData[id] = (label, Text(v, "VehicleType").Split("::")[^1], Text(v, "GetVehicleSourceType").Split("::")[^1],
                 Text(v, "VehicleKeyType").Split("::")[^1], Bool(v, "IsSpawnNear"));
+            t.CompanionSeats[id] = Math.Clamp((int)Number(v, "MaxVehiclePeerCount"), 1, 5);
         });
+        Rows(directory, "Vehicle/DT_VehiclePeerConditionData", (_, v) => t.Companions.Add((Text(v, "Character"), Text(v, "CharacterUnlockItemID"),
+            v.TryGetProperty("VehicleIDs", out var rides) && rides.ValueKind == JsonValueKind.Array ? rides.EnumerateArray().Select(r => r.GetString()!).ToHashSet(Ids) : [])));
         // The same field "ItemID" names a card or a medal: the table that has the row tells which.
         var unlocks = new Dictionary<(CosmeticKind, string), CosmeticUnlock>();
         foreach (var (kind, file) in new[] { (CosmeticKind.Portrait, "Avarta/AvatarDataTable"), (CosmeticKind.Frame, "Avarta/AvatarFrameDataTable"), (CosmeticKind.Card, "PlayerInfo/DT_BusinessCardConfig"),
@@ -172,6 +183,30 @@ public sealed class ProgressionTables
         Rows(directory, "Vehicle/VehicleDeformDataTable", (id, v) => t.VehicleCondition[id] = ((float)Number(v, "MaxHP"),
             v.TryGetProperty("PartEnduranceMap", out var parts) && parts.ValueKind == JsonValueKind.Array
                 ? [.. parts.EnumerateArray().Select(p => (Text(p, "Key").Split("::")[^1], p.GetProperty("Value").GetSingle()))] : []));
+        var curves = new Dictionary<string, IReadOnlyDictionary<string, (float, float)[]>>(Ids);
+        Rows(directory, "Vehicle/DT_VehicleData", (id, v) =>
+        {
+            string path = Text(Object(v, "EnduranceProps"), "ObjectPath").Split('.')[0];
+            const string Root = "/Game/DataTable/";
+            if (path.StartsWith(Root, StringComparison.Ordinal) && !curves.ContainsKey(path))
+            {
+                var parts = new Dictionary<string, (float, float)[]>(Ids);
+                Rows(directory, path[Root.Length..], (part, c) => parts[part] = [.. c.GetProperty("Keys").EnumerateArray().Select(k => (Real(k, "Time"), Real(k, "Value")))]);
+                curves[path] = parts;
+            }
+            t.VehicleRepairs[id] = new(Text(v, "RepairCurrentId"), curves.GetValueOrDefault(path) ?? new Dictionary<string, (float, float)[]>(),
+                Real(v, "RepairTireCost"), Real(v, "RepairSpecialGlassCost"), Real(v, "ExplosionExtraCost"));
+        });
+        Rows(directory, "Character/DT_CharacterAbilityCityGroupConfig", (id, v) =>
+        {
+            foreach (var level in v.GetProperty("AbilityCityAttributeArray").EnumerateArray())
+                foreach (var a in level.GetProperty("AbilityCityAttribute").EnumerateArray())
+                    if (Real(a, "VehicleMaintainDiscount") is > 0 and var discount)
+                    {
+                        if (!t.RepairDiscounts.TryGetValue(id, out var list)) t.RepairDiscounts[id] = list = [];
+                        list.Add(((int)Number(level, "AttributeLevel"), discount));
+                    }
+        });
         Rows(directory, "Vehicle/DT_VehicleItemData", (id, v) =>
         {
             var name = Object(v, "ItemName");
@@ -311,6 +346,22 @@ public sealed class ProgressionTables
     internal static string Text(JsonElement v, string name) =>
         Object(v, name) is { ValueKind: JsonValueKind.String } s ? s.GetString()! : "";
     static bool Bool(JsonElement v, string name) => Object(v, name).ValueKind == JsonValueKind.True;
+    /// <summary>A number with its decimals, which <see cref="Number"/> drops.</summary>
+    static float Real(JsonElement v, string name) => Object(v, name) is { ValueKind: JsonValueKind.Number } n ? n.GetSingle() : 0;
     internal static long Number(JsonElement v, string name) =>
         Object(v, name) is { ValueKind: JsonValueKind.Number } n ? (long)n.GetDouble() : 0;
+}
+
+/// <summary>Prices of repairing one vehicle (client RVA 0x7C51A30).</summary>
+public sealed record VehicleRepair(string Currency, IReadOnlyDictionary<string, (float Lost, float Price)[]> Parts, float Tire, float Glass, float Explosion)
+{
+    /// <summary>Linear between the points and flat outside them, as the curves say.</summary>
+    public float Part(string part, float lost)
+    {
+        if (!Parts.TryGetValue(part, out var keys) || keys.Length == 0) return 0;
+        int next = Array.FindIndex(keys, k => lost < k.Lost);
+        if (next <= 0) return keys[next < 0 ? ^1 : 0].Price;
+        var (a, b) = (keys[next - 1], keys[next]);
+        return a.Price + (b.Price - a.Price) * (lost - a.Lost) / (b.Lost - a.Lost);
+    }
 }

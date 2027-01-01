@@ -247,6 +247,41 @@ internal static class GmCheck
                 full.GetProperty("modules").GetArrayLength() == db.FindPlayer("a")!.Modules!.Count, "detail: teams, affinity and modules");
             Expect(catalog.GetProperty("guides").EnumerateArray().All(g => g.GetProperty("board").EnumerateArray().SelectMany(r => r.EnumerateArray()).Select(c => c.GetInt64()).Where(c => c > 0).Distinct().Count() == g.GetProperty("pieces").GetArrayLength()), "catalog: boards of the guides");
 
+            // E-95: what the GM tool gives leaves the account as the same prize of the game.
+            var unchanged = db.FindPlayer("a")!;
+            PlayerProfile Won(string id, long n) => AccountSystem.AfterChange(data, unchanged, new Outcome(RewardSystem.Apply(data, unchanged, [new(id, n)]), id, []), new Random(1)).Player!;
+            static string Kept(PlayerProfile p) => JsonSerializer.Serialize(new
+            {
+                items = p.Items!.OrderBy(i => i.ItemId, StringComparer.Ordinal).Select(i => (i.ItemId + ":" + i.Amount)), obtained = p.Obtained!.OrderBy(o => o.Key, StringComparer.Ordinal),
+                modules = p.Modules!.Select(m => m.ItemId), forks = p.Forks!.Select(f => f.ForkId), p.NextItemSerial,
+                achievements = p.Achievements?.Select(a => (a.Id + ":" + a.Progress)), p.RoleLevel, p.RoleExp,
+            });
+            var kinds = catalog.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("id").GetString()!)
+                .Where(id => data.Progression.Items[id] is { AutoUseDropId: null } info && info.Uses?.Any(u => u.Kind == ItemUseKind.Pack) != true && !unchanged.Items!.Any(i => i.ItemId.Equals(id, StringComparison.OrdinalIgnoreCase)))
+                .GroupBy(id => (data.Progression.Items[id].Type, data.Progression.Items[id].AutoUse)).Select(g => ("items", g.First()))
+                .Append(("forks", data.Progression.Forks.Keys.First())).Append(("modules", drive)).ToList();
+            foreach (var (operation, id) in kinds)
+            {
+                db.Update("a", _ => unchanged);
+                await Does("a", operation, new { id, amount = 1 }, p => Kept(p) == Kept(Won(id, 1)));
+            }
+            Expect(kinds.Count > 10, $"only {kinds.Count} kinds of item compared");
+            // Missions that ask to buy something take what is given as bought.
+            var garage = catalog.GetProperty("vehicles").EnumerateArray().Select(v => (Id: v.GetProperty("id").GetString()!, Vehicle: v.GetProperty("vehicleId").GetString()!)).ToList();
+            int asked = 0;
+            foreach (var (mission, buy) in data.World.Quests.Values.SelectMany(q => q.Objectives.Where(o => o.Type is "VEHICLE_BUY" or "SHOP_BUY").Select(o => (q, o))))
+            {
+                string? gift = buy.Type == "VEHICLE_BUY"
+                    ? garage.FirstOrDefault(v => buy.Accepts([v.Vehicle, data.Tycoon.VehicleKinds.GetValueOrDefault(v.Vehicle) ?? ""])).Id
+                    : buy.Targets.FirstOrDefault(offeredNow.Contains);
+                if (gift is null) { Console.WriteLine($"gm: {mission.Id} {buy.Type} [{string.Join(",", buy.Targets)}]: nothing that the tool gives"); continue; }
+                asked++;
+                db.Update("a", _ => unchanged with { Quests = [new PlayerQuest(mission.Id, new Dictionary<string, int>())], Items = [.. unchanged.Items!.Where(i => !i.ItemId.Equals(gift, StringComparison.OrdinalIgnoreCase))] });
+                await Does("a", buy.Type == "VEHICLE_BUY" ? "vehicles" : "items", new { id = gift, amount = buy.Amount }, p => QuestSystem.IsDone(p, mission.Id) || p.Quests!.Any(q => q.QuestId == mission.Id && q.Progress.GetValueOrDefault(buy.Id) > 0));
+            }
+            Expect(asked > 0, "no mission asks for a purchase");
+            db.Update("a", _ => unchanged);
+
             // Automatic items: packs are opened, the ones Mint cannot use are neither listed nor accepted.
             var offered = catalog.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("id").GetString()!).ToList();
             Expect(offered.All(id => data.Progression.Items[id] is { AutoUse: false } or { AutoUseDropId: not null } or { Unlock: not null } or { Uses.Count: > 0 } || id.Equals(RewardSystem.RoleExpItem, StringComparison.OrdinalIgnoreCase)), "catalog offers items that would be lost");

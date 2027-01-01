@@ -113,13 +113,21 @@ internal static class ShopSystem
         ProgressionSystem.AddStacks(messages, player, after, ShopReason);
         var kinds = data.Progression.Vehicles.TryGetValue(good.ItemId, out var vehicle) ? new[] { vehicle.VehicleId, data.Tycoon.VehicleKinds.GetValueOrDefault(vehicle.VehicleId) ?? "" } : null;
         if (kinds is not null && good.CurrencyId.Equals("fons", StringComparison.OrdinalIgnoreCase) && price > 0) after = TycoonSystem.Add(after, HomeSystem.VehicleMoney, price * amount);
-        foreach (var (type, what) in new[] { ("SHOP_BUY", new[] { good.ItemId, shop }), ("VEHICLE_BUY", kinds) })
-            if (what is not null && QuestSystem.Report(data, after, type, (int)Math.Min(amount, int.MaxValue), random, what: what) is { Player: { } reported } step)
+        after = Tell(data, after, good.ItemId, amount, messages, random, shop);
+        return new Outcome(after, $"bought {units} x {good.ItemId} for {price * amount} {good.CurrencyId}", messages);
+    }
+
+    /// <summary>Tells the missions that ask to buy something; what the GM tool gives counts as bought too (E-95).</summary>
+    public static PlayerProfile Tell(GameDataManager data, PlayerProfile player, string itemId, long amount, List<Outgoing> messages, Random random, string? shop = null)
+    {
+        string[]? kinds = data.Progression.Vehicles.TryGetValue(itemId, out var vehicle) ? [vehicle.VehicleId, data.Tycoon.VehicleKinds.GetValueOrDefault(vehicle.VehicleId) ?? ""] : null;
+        foreach (var (type, what) in new[] { ("SHOP_BUY", shop is null ? new[] { itemId } : [itemId, shop]), ("VEHICLE_BUY", kinds) })
+            if (what is not null && QuestSystem.Report(data, player, type, (int)Math.Min(amount, int.MaxValue), random, what: what) is { Player: { } reported } step)
             {
-                after = reported;
+                player = reported;
                 messages.AddRange(step.Messages);
             }
-        return new Outcome(after, $"bought {units} x {good.ItemId} for {price * amount} {good.CurrencyId}", messages);
+        return player;
     }
 
     /// <summary>ClientNortifyShopGoodsLimitBuyed: units already bought of each limited good (FGoodsNetData).</summary>

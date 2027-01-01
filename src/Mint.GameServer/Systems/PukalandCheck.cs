@@ -26,8 +26,15 @@ internal static class PukalandCheck
         House(data, fons, expect);
 
         static RpcReader Args(Action<RpcWriter> write) { var w = new BitWriter(); write(new RpcWriter(w)); return new RpcReader(new BitReader(w.ToRawBytes()), w.Position); }
-        (Outcome Outcome, Park.Game? Playing) Ask(PlayerProfile who, Park.Game? playing, DateTimeOffset at, (double, double, double)? place, int type, params Wrapper[] values) =>
+        (Outcome Outcome, Park.Game? Playing) Answer(PlayerProfile who, Park.Game? playing, DateTimeOffset at, (double, double, double)? place, int type, params Wrapper[] values) =>
             Park.Handle(data, who, 4, Park.RequestFn, Args(OpActivitySystem.HottaMessage(Park.RequestFn, type, values).Args), playing, place, at, random)!.Value;
+        // E-92: the client puts and takes away the scenery of each game; only the hedges of the maze are asked for.
+        (Outcome Outcome, Park.Game? Playing) Ask(PlayerProfile who, Park.Game? playing, DateTimeOffset at, (double, double, double)? place, int type, params Wrapper[] values)
+        {
+            var got = Answer(who, playing, at, place, type, values);
+            if (type is not (Park.Walls or Park.Handler)) expect(!got.Outcome.Messages.OfType<LayerRpc>().Any(), $"message {type} of the park touches the scenery");
+            return got;
+        }
         (int Type, List<Wrapper> Values)? Reply(Outcome outcome, int type) => outcome.Messages.OfType<StateRpc>().Where(m => m.Function == Park.ReplyFn).Select(m => Args(m.Args).HottaMessage())
             .Where(m => m.Type == type).Select(m => ((int, List<Wrapper>)?)m).FirstOrDefault();
         Park.Result Made(PukalandGame g, byte[] token, string grade, int score, bool completed = true, bool challenge = false, bool depleted = false) =>
@@ -57,8 +64,15 @@ internal static class PukalandCheck
             if (door != default) expect(Reply(Ask(rich, null, now, (0, 0, 0), Park.Start, Wrapper.Name(g.Id)).Outcome, Park.Started)?.Values[2].Number == Park.OutsideRange, $"{g.Id}: from far away");
             var broke = Ask(poor, null, now, door, Park.Start, Wrapper.Name(g.Id));
             expect(broke.Playing is null == !g.Trial, $"{g.Id}: without money");
-            var armed = Ask(rich, game, now, door, Park.Handler, Wrapper.Enum(Park.TakeWeapon)).Playing;
+            var armed = Ask(rich, game, now, door, Park.Handler, Wrapper.Enum(g.Type == "DropTower" ? 4 : 7)).Playing;
             expect(armed?.Armed == (g.Type is "AirGun" or "DropTower"), $"{g.Id}: lent weapon");
+            if (g.Type == "DropTower") expect(Ask(rich, armed, now, door, Park.Handler, Wrapper.Enum(5)).Playing is { Armed: false, Over: false }, $"{g.Id}: weapon given back");
+            // The screen stays black until the player arrives (E-91): half a turn to the left, in the same map.
+            double[] seat = [0, 0, Math.Sqrt(0.5), Math.Sqrt(0.5), door.X + 100, door.Y - 200, door.Z + 50, 1, 1, 1];
+            var spot = new Wrapper(23, [.. seat.SelectMany(BitConverter.GetBytes)]);
+            expect(Ask(rich, game, now, door, 4, spot, Wrapper.Enum(4)).Outcome.Messages is [TransferOrder { LoadingType: 4, Point: { Camera: { } look } there }] && there.Level == QuestSystem.MapOf(rich) && Math.Abs(look.Yaw - 90) < 0.001
+                && there.Transform.StartsWith(FormattableString.Invariant($"{door.X + 100:F6},{door.Y - 200:F6},{door.Z + 50:F6}|"), StringComparison.Ordinal), $"{g.Id}: to the place of the game");
+            expect(Ask(rich, game, now, (door.X + 200_000, door.Y, door.Z), 4, spot, Wrapper.Enum(4)).Outcome.Messages.Count == 0, $"{g.Id}: a place too far away");
 
             var end = now.AddSeconds(60);
             (Outcome Outcome, Park.Game? Playing) Send(PlayerProfile who, Park.Game? play, Park.Result r, DateTimeOffset at, byte[]? token = null) => Ask(who, play, at, door, Park.Submit, Wrapper.Guid(token ?? r.Token), Park.Write(r));
@@ -156,9 +170,22 @@ internal static class PukalandCheck
         var layers = Ask(rich, null, now, null, Park.Walls, Wrapper.Name(maze.Id), Wrapper.Names(hedges), Wrapper.Names([])).Outcome.Messages.OfType<LayerRpc>().ToList();
         expect(layers.Count == 5 && layers.All(l => l.Action == QuestSystem.LayerActive), "hedges of the maze");
         expect(Ask(rich, null, now, null, Park.Walls, Wrapper.Name(maze.Id), Wrapper.Names(["Wonder_City"]), Wrapper.Names([])).Outcome.Messages.Count == 0, "only the hedges can be moved");
+        // While it is played they come inside an operation: first those that go, then those that come.
+        var moved = Ask(rich, walk, now, null, Park.Handler, Wrapper.Enum(3), Wrapper.Name(maze.Id), Wrapper.Names(["W_Pukaland_Maze_A_01"]), Wrapper.Names(["W_Pukaland_Maze_A_02", "W_Pukaland_Maze_B_01"])).Outcome.Messages.OfType<LayerRpc>().ToList();
+        expect(moved.Count == 3 && moved.Single(l => l.Layer == data.World.LayerNames["W_Pukaland_Maze_A_01"]).Action == QuestSystem.LayerInactive && moved.Count(l => l.Action == QuestSystem.LayerActive) == 2, "hedges chosen by the game");
+        // Hidden cookies: four for each account, told at the start and each time that one is found.
+        int? Cookies(Outcome o) => Reply(o, 5) is { } m && m.Values[0].Word == maze.Id && m.Values[1].Number == 4 && m.Values[2] is { Type: 36, TypeName: "FHTPukalandMazeRecord" } r ? BitConverter.ToInt32(r.Data.AsSpan(^4)) : null;
+        expect(Cookies(Ask(rich, null, now, maze.Entrance, Park.Start, Wrapper.Name(maze.Id)).Outcome) == 4, "cookies of a new account");
+        var bitten = Ask(rich, walk, now, null, Park.Handler, Wrapper.Enum(2), Wrapper.Name(maze.Id), Wrapper.Name("Cookie"), Wrapper.Int32(1)).Outcome;
+        expect(Cookies(bitten) == 3 && Cookies(Ask(bitten.Player!, null, now, maze.Entrance, Park.Start, Wrapper.Name(maze.Id)).Outcome) == 3, "a cookie that was found does not come back");
+        expect(Cookies(Ask(bitten.Player!, walk, now, null, Park.Handler, Wrapper.Enum(2), Wrapper.Name(maze.Id), Wrapper.Name("Cookie"), Wrapper.Int32(9)).Outcome) == 0
+            && Ask(rich, walk, now, null, Park.Handler, Wrapper.Enum(2), Wrapper.Name(maze.Id), Wrapper.Name("Cookie"), Wrapper.Int32(-5)).Outcome.Player is null, "cookies out of count");
         var mine = t.Games["MineRollerCoaster_01"];
         var cart = Ask(rich, null, now, mine.Entrance, Park.Start, Wrapper.Name(mine.Id));
-        expect(cart.Outcome.Messages.OfType<LayerRpc>().Single().Action == QuestSystem.LayerActive && Ask(rich, cart.Playing, now, null, Park.Abort, Wrapper.Guid(cart.Playing!.Token)).Outcome.Messages.OfType<LayerRpc>().Single().Action == QuestSystem.LayerInactive, "the mine opens and closes");
+        var home = new Wrapper(23, [.. new double[] { 0, 0, 0, 1, mine.Entrance.X, mine.Entrance.Y, mine.Entrance.Z, 1, 1, 1 }.SelectMany(BitConverter.GetBytes)]);
+        var ridden = Ask(rich, cart.Playing, now.AddSeconds(60), null, Park.Submit, Wrapper.Guid(cart.Playing!.Token), Park.Write(Made(mine, cart.Playing.Token, "S", 9040)));
+        expect(ridden.Playing is { Over: true } && Ask(ridden.Outcome.Player!, ridden.Playing, now.AddSeconds(63), mine.Entrance, Park.Move, home, Wrapper.Enum(4)).Outcome.Messages is [TransferOrder], "back to the door after the mine");
+        expect(Ask(rich, cart.Playing, now, null, Park.Abort, Wrapper.Guid(cart.Playing.Token)).Playing is { Over: true }, "leaving the mine");
 
         // Missions that ask to play.
         var asking = data.World.Quests.Values.SelectMany(q => q.Objectives.Where(o => o.Type == "PUKALAND_MINIGAME").Select(o => (Quest: q, Goal: o))).ToList();

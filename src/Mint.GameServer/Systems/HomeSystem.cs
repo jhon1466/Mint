@@ -640,6 +640,17 @@ internal static class HomeSystem
         if (info.Type is not (Flower or Robot) || LevelOf(info, piece.Level) is not { } level) return [];
         return [Reply(info.Type == Flower ? CottonReply : OilReply, Wrapper.Int32(piece.Stock), Wrapper.Int32(level.MaxValue), Wrapper.Int64(piece.Since))];
     }
+    /// <summary>Oil of the repair robot (F-332): what it has by now, and the account after using some, with what tells the client.</summary>
+    internal static int Oil(GameDataManager data, PlayerProfile player, DateTimeOffset now) =>
+        data.Homes.Of(Robot) is { } info && Active(data, player, Robot) is { } level ? Fill(Piece(player, info.Id), level, now).Stock : 0;
+    internal static (PlayerProfile Player, IEnumerable<Outgoing> Messages) UseOil(GameDataManager data, PlayerProfile player, int amount, DateTimeOffset now)
+    {
+        if (data.Homes.Of(Robot) is not { } info || Active(data, player, Robot) is not { } level) return (player, []);
+        var piece = Fill(Piece(player, info.Id), level, now);
+        piece = piece with { Stock = Math.Max(0, piece.Stock - amount) };
+        return (With(player, piece), Stocks(data, player, info, piece));
+    }
+
     /// <summary>A piece with attributes changes those of the whole team.</summary>
     static string? Changes(GameDataManager data, SpecialFurniture info, int level) => LevelOf(info, level)?.Attribute is { Length: > 0 } id ? id : null;
 

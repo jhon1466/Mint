@@ -37,8 +37,14 @@ internal static class EventSystem
         .Where(t => t.Task.Chapter == chapter && t.Done >= t.Task.Amount && !IsSubmitted(player, t.Task.Id)).Select(t => t.Task)];
     static bool ChapterReady(GameDataManager data, PlayerProfile player, int chapter) => Of(player).Chapters?.Contains(chapter) != true &&
         data.World.GuideTasks.Where(t => t.Chapter == chapter).ToList() is { Count: > 0 } tasks && tasks.All(t => IsSubmitted(player, t.Id));
+    /// <summary>The page on which the guide opens: the one after the last whose prize was taken (0x946D1F0).</summary>
+    static int CurrentChapter(PlayerProfile player) => (Of(player).Chapters ?? []).DefaultIfEmpty(0).Max() + 1;
+    /// <summary>
+    /// Only the current page lights the mark. The official account of 27/12 was on page 2 with fifteen tasks ready on pages 3 to 9 and had no mark,
+    /// nor did it get one when AD9002 was finished (F-325, E-93).
+    /// </summary>
     public static bool GuideHasRewards(GameDataManager data, PlayerProfile player) =>
-        data.World.GuideTasks.Select(t => t.Chapter).Distinct().Any(c => ReadyGuide(data, player, c).Count > 0 || ChapterReady(data, player, c));
+        CurrentChapter(player) is var current && (ReadyGuide(data, player, current).Count > 0 || ChapterReady(data, player, current));
     static int ChapterMask(PlayerProfile player) => (Of(player).Chapters ?? []).Aggregate(0, (mask, c) => mask | 1 << c);
 
     // --- hunter's path, sign-in, Forks

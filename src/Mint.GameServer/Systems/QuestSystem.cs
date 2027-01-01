@@ -11,7 +11,7 @@ namespace Mint.GameServer.Systems;
 internal static class QuestSystem
 {
     public const int AcceptFn = 553, UpdateProgressFn = 740, SetTrackFn = 843, CancelTrackFn = 580, SubmitFn = 869, SaveTimeFn = 531, TakeItemFn = 623;
-    const int ClientAcceptFn = 204, ClientCompletedFn = 261, ObjectCompletedFn = 381, ObjectLostFn = 382, ObjectUpdateFn = 383, ClientSetTrackFn = 432, ClientSubmitFn = 455;
+    const int ClientAcceptFn = 204, ClientCompletedFn = 261, ObjectCompletedFn = 381, ObjectLostFn = 382, ObjectUpdateFn = 383, ObjectBeginFn = 479, ClientSetTrackFn = 432, ClientSubmitFn = 455;
     const int OtherReason = 86;
     /// <summary>Quests that a chain can start in one go; a guard against loops in the tables.</summary>
     const int MaxChain = 32;
@@ -102,7 +102,7 @@ internal static class QuestSystem
             {
                 if (active.Progress.GetValueOrDefault(objective.Id) >= objective.Amount) continue;
                 if (objective.Type == type) yield return (quest, objective);
-                if (!quest.AnyObjective && !objective.Optional) break;
+                if (quest.Ordered && !objective.Optional) break;
             }
         }
     }
@@ -112,9 +112,12 @@ internal static class QuestSystem
     {
         var pending = Pending(data, player, type).Where(p => questId is null || p.Quest.Id.Equals(questId, StringComparison.OrdinalIgnoreCase))
             .Where(p => what is null || p.Objective.Accepts(what)).ToList();
+        // Two groups of enemies at once (s120002): nothing here says which group each one was of, so they fill one step and then the other.
+        if (add && what is null) pending = pending.DistinctBy(p => p.Quest.Id).ToList();
         if (pending.Count == 0) return null;
         var messages = new List<Outgoing>();
         var notes = new List<string>();
+        bool steps = true;
         foreach (var (quest, objective) in pending)
         {
             var step = Progress(data, player, quest.Id, objective.Id, amount, add, random);
@@ -122,8 +125,9 @@ internal static class QuestSystem
             player = after;
             messages.AddRange(step.Messages);
             notes.Add(step.Description);
+            steps &= step.Step;
         }
-        return notes.Count == 0 ? null : new Outcome(player, string.Join("; ", notes), messages);
+        return notes.Count == 0 ? null : new Outcome(player, string.Join("; ", notes), messages) { Step = steps };
     }
 
     /// <summary>
@@ -283,7 +287,7 @@ internal static class QuestSystem
         }
     }
 
-    static Outcome Progress(GameDataManager data, PlayerProfile player, string id, string objectiveId, int amount, bool add, Random random)
+    internal static Outcome Progress(GameDataManager data, PlayerProfile player, string id, string objectiveId, int amount, bool add, Random random)
     {
         if (Active(player, id) is not { } active || !data.World.Quests.TryGetValue(id, out var quest)) return Outcome.Refuse($"quest {id} is not in progress");
         if (quest.Objectives.FirstOrDefault(o => o.Id.Equals(objectiveId, StringComparison.OrdinalIgnoreCase)) is not { } objective)
@@ -299,10 +303,41 @@ internal static class QuestSystem
         var messages = new List<Outgoing> { new StateRpc(ObjectUpdateFn, w => w.Name(quest.Id).Name(objective.Id).Int32(now)) };
         if (now == objective.Amount) messages.Add(new StateRpc(ObjectCompletedFn, w => w.Name(quest.Id).Name(objective.Id)));
         else if (before == objective.Amount) messages.Add(new StateRpc(ObjectLostFn, w => w.Name(quest.Id).Name(objective.Id)));
-        if (!IsFinished(quest, updated)) return new Outcome(after, $"quest {quest.Id} objective {objective.Id}: {now}/{objective.Amount}", messages);
+        if (!IsFinished(quest, updated))
+        {
+            // ClientUpdateQuest: the next step begins. On its own the client only follows the first step pending when the quest starts
+            // (HTGame.exe 0xA1759E0), so without this notice it shows the next one and never counts it (F-328, 40 of 40 official samples).
+            if (now == objective.Amount && quest.Ordered && Current(quest, updated) is { } next && next != Current(quest, active))
+                messages.Add(new StateRpc(ObjectBeginFn, w => w.Name(quest.Id).Name(next.Id)));
+            if (now == objective.Amount && ArrivalOf(data, player, objective) is { } arrival) messages.Add(arrival);
+            return new Outcome(after, $"quest {quest.Id} objective {objective.Id}: {now}/{objective.Amount}", messages) { Step = now < objective.Amount };
+        }
 
         messages.Add(new StateRpc(ClientCompletedFn, w => w.Name(quest.Id)));
         return quest.NeedSubmit ? new Outcome(after, $"quest {quest.Id} ready to hand in", messages) : Finish(data, after, quest, messages, random);
+    }
+
+    /// <summary>
+    /// The place written in a step that ends (290 steps, E-104). Nothing if the quest says that it is in another map: the position would be
+    /// nowhere. The name of the order is "None", as in the transfers of the park, which the client accepts.
+    /// </summary>
+    static TransferOrder? ArrivalOf(GameDataManager data, PlayerProfile player, QuestObjective? step) =>
+        step?.Arrival is not { } at || (at.Point.Level.Equals(BigWorld, StringComparison.OrdinalIgnoreCase) || data.World.Levels.ContainsKey(at.Point.Level)) && !at.Point.Level.Equals(MapOf(player), StringComparison.OrdinalIgnoreCase) ? null
+            : new TransferOrder("None", at.LoadingType, at.Point with { Level = MapOf(player) });
+
+    /// <summary>
+    /// Who entered a closed map with a quest that had just begun, far from where the one before had to leave them: accounts that finished it
+    /// before Mint sent that transfer, and whoever lost the connection in the middle. In the city everybody can walk there.
+    /// </summary>
+    internal static TransferOrder? Astray(GameDataManager data, PlayerProfile player)
+    {
+        const double far = 5000;
+        if (MapOf(player) == BigWorld || player.Transform is not { Length: > 0 } transform) return null;
+        foreach (var active in (player.Quests ?? []).Where(q => q.Progress.Values.All(v => v == 0)))
+            foreach (string done in player.CompletedQuests ?? [])
+                if (data.World.Quests.TryGetValue(done, out var before) && before.Next.Contains(active.QuestId, StringComparer.OrdinalIgnoreCase) &&
+                    ArrivalOf(data, player, before.Objectives.LastOrDefault()) is { } order && FallingSystem.Distance(transform, order.Point.Transform) > far) return order;
+        return null;
     }
 
     /// <summary>GM: completes and hands in a quest in progress, with its reward and what follows it.</summary>
@@ -318,9 +353,14 @@ internal static class QuestSystem
             player = after;
             messages.AddRange(step.Messages);
         }
-        if (Active(player, id) is null) return new Outcome(player, $"misión {quest.Id} completada", messages);
-        return Finish(data, player, quest, messages, random) with { Description = $"misión {quest.Id} completada" };
+        var end = Active(player, id) is null ? new Outcome(player, "", messages) : Finish(data, player, quest, messages, random);
+        // Completed from anywhere: without the name of the map, its place could be in the middle of nothing.
+        return end with { Description = $"misión {quest.Id} completada", Messages = [.. end.Messages.Where(m => m is not TransferOrder { Id: "None" } || quest.Objectives.Any(o => o.Arrival?.Point.Level.Length > 0))] };
     }
+
+    /// <summary>The step of an ordered quest that the client follows: the first one that is not complete.</summary>
+    static QuestObjective? Current(QuestInfo quest, PlayerQuest active) =>
+        quest.Objectives.FirstOrDefault(o => active.Progress.GetValueOrDefault(o.Id) < o.Amount);
 
     static bool IsFinished(QuestInfo quest, PlayerQuest active)
     {
@@ -342,6 +382,7 @@ internal static class QuestSystem
         // The three official transfers of this kind came right after the hand-in, with loading type 0.
         foreach (var objective in quest.Objectives.Where(o => o.TeleportId.Length > 0))
             if (TutorialSystem.Transfer(data, objective.TeleportId, 0) is { } order) messages.Add(order);
+        if (ArrivalOf(data, player, quest.Objectives.LastOrDefault()) is { } arrival) messages.Add(arrival);
 
         string note = "";
         if (quest.AwardDropId.Length > 0)
@@ -356,7 +397,7 @@ internal static class QuestSystem
             }
             else note = $" (reward {quest.AwardDropId} is not in the game tables)";
         }
-        foreach (var layer in data.World.LayersByEnd[quest.Id].Where(l => Begun(player, l.Begin)).DistinctBy(l => l.Name))
+        foreach (var layer in data.World.LayersByEnd[quest.Id].Where(l => data.World.IsOn(l, MapOf(player)) && Begun(player, l.Begin)).DistinctBy(l => l.Name))
             if (!data.World.Layers.Any(l => l.Name == layer.Name && Exists(after, l))) messages.Add(Layer(layer.Name, LayerInactive));
         if (data.TeleportPoints.TryGetValue(quest.UnlockTeleportId, out var point) && (after.Teleports ?? []).All(t => t.PointId != point.Id))
             after = after with { Teleports = [.. after.Teleports ?? [], new PlayerTeleport(point.Id)] };
@@ -378,7 +419,7 @@ internal static class QuestSystem
     static PlayerProfile Start(PlayerProfile player, QuestInfo quest, List<Outgoing> messages, GameDataManager? data = null)
     {
         messages.Add(Accepted(quest.Id));
-        foreach (var layer in data?.World.LayersByBegin[quest.Id].Where(l => !IsDone(player, l.End)).DistinctBy(l => l.Name) ?? [])
+        foreach (var layer in data?.World.LayersByBegin[quest.Id].Where(l => data.World.IsOn(l, MapOf(player)) && !IsDone(player, l.End)).DistinctBy(l => l.Name) ?? [])
             if (!data!.World.Layers.Any(l => l.Name == layer.Name && l.OnlyLoad == layer.OnlyLoad && Exists(player, l)))
                 messages.Add(Layer(layer.Name, layer.OnlyLoad ? LayerLoaded : LayerActive));
         return player with { Quests = [.. player.Quests ?? [], new PlayerQuest(quest.Id, [], DateTimeOffset.UtcNow.ToUnixTimeSeconds())] };

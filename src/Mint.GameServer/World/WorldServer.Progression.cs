@@ -14,6 +14,11 @@ public sealed partial class WorldServer
 
     async Task<bool> HandleRequestAsync(WorldSession session, int channel, int function, RpcReader args)
     {
+        if (channel == 3 && function == CharacterLoadedFn)
+        {
+            session.CharacterLoaded.TrySetResult();
+            return true;
+        }
         if (_replicationOptions is not { GameData: { } data, Database: { } database, PlayerUid: { } uid })
             return false;
         if (channel > PlayerStateChannel)
@@ -570,7 +575,7 @@ public sealed partial class WorldServer
                 outcome = decide(player);
                 if (outcome is not null) outcome = AccountSystem.AfterChange(data, player, outcome, Random.Shared);
                 return outcome?.Player ?? player;
-            });
+            }, () => outcome is { Step: true });
         }
         catch (Exception ex) when (ex is InvalidDataException or EndOfStreamException or ArgumentException or OverflowException)
         {
@@ -645,7 +650,10 @@ public sealed partial class WorldServer
             return;
         }
         var guard = LessonGuard(session);
-        var results = attack.Hits.Select(h => session.Battle.Apply(h, session.Trial, Environment.TickCount64, guard)).OfType<CombatSystem.Result>().ToList();
+        var quests = QuestsInProgress();
+        bool dungeon = _clone is not null || session.Abyss is not null || InLessons(session);
+        float? Story(CombatSystem.Hit h) => _replicationOptions.GameData?.Balance is { } tables ? CombatSystem.StoryLoss(tables, h, session.Battle.MaxOf(h.Source), quests, dungeon) : null;
+        var results = attack.Hits.Select(h => session.Battle.Apply(h, Story(h), Environment.TickCount64, guard)).OfType<CombatSystem.Result>().ToList();
         await SendOutgoingAsync(session, [new ControllerRpc(CombatSystem.HitResultFn, w =>
             CombatSystem.WriteResult(w.Raw, attack.Hits[0].Index, attack.Hits[0].Source, attack.Time, results))], CancellationToken.None);
         // The client takes health only from what it controls itself; its own characters wait for the property (F-176).
@@ -836,7 +844,7 @@ public sealed partial class WorldServer
         catch (Exception ex) { log($"[{session.Endpoint}] lent team failed: {ex.GetType().Name}: {ex.Message}"); }
     }
 
-    /// <summary>CONVOY objectives end after the time in the quest table; the client never reports them.</summary>
+    /// <summary>CONVOY objectives end when the client says so (a box that the player enters, a talk that ends) or, at most, after the time in the quest table (F-334).</summary>
     void ScheduleTimers(WorldSession session, GameDataManager data, PlayerProfile player, TimeSpan extra)
     {
         foreach (var (quest, objective) in QuestSystem.Pending(data, player, "CONVOY").ToList())
@@ -1128,6 +1136,20 @@ public sealed partial class WorldServer
         if (_replicationOptions.AccountChanged is { } changed) await changed(uid, ct);
         ScheduleTimers(session, data, _replicationOptions.GetPlayerProfile()!, TimeSpan.FromSeconds(10)); // the map may still be loading
         log($"[{session.Endpoint}] {_replicationOptions.GetPlayerProfile()?.Quests?.Count ?? 0} quests in progress sent");
+        if (QuestSystem.Astray(data, _replicationOptions.GetPlayerProfile()!) is not null) _ = ReturnToQuestAsync(session, data);
+    }
+
+    /// <summary>To the place where the quest in progress begins, once the client is in the map.</summary>
+    async Task ReturnToQuestAsync(WorldSession session, GameDataManager data)
+    {
+        try
+        {
+            for (int i = 0; i < 75 && session.Arrivals == 0; i++) await Task.Delay(200);
+            await Task.Delay(3000);
+            if (IsConnected(session))
+                await ApplyAsync(session, "quest", player => QuestSystem.Astray(data, player) is { } order ? new Outcome(player, "to the place where the quest begins", [order]) : null);
+        }
+        catch (Exception ex) { log($"[{session.Endpoint}] place of the quest: {ex.GetType().Name}: {ex.Message}"); }
     }
 
     void WriteItem(BitWriter w, WorldSession session, object? item)

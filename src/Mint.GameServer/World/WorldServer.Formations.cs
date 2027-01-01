@@ -10,7 +10,9 @@ public sealed partial class WorldServer
     const int InventoryFunctionCount = 12;
     /// <summary>Time the client gets to load a new pawn's blueprint before it is referenced.</summary>
     TimeSpan _pawnLoadDelay = TimeSpan.FromSeconds(2);
-    /// <summary>What the client needs before it takes its characters. The offline checks have no client.</summary>
+    /// <summary>ServerRequestActorItems: the client sends it when the character that it controls begins to exist (F-336).</summary>
+    const int CharacterLoadedFn = 213;
+    /// <summary>The longest wait for <see cref="CharacterLoadedFn"/>: after it the entry goes on without the notice.</summary>
     internal TimeSpan EntryDelay { get; init; } = TimeSpan.FromMilliseconds(6500);
 
     int JitterClock() => (int)(_uptime.ElapsedMilliseconds & 0x3FF);

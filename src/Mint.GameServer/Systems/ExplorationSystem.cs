@@ -14,7 +14,8 @@ internal static class ExplorationSystem
     public const int ActivateTeleportFn = 161, SetCurrentTeleportFn = 172, UnlockChestFn = 183, InteractFn = 203, AddDropItemFn = 562, ChestOpenedFn = 105, ChestUnlockedFn = 106;
     public const int FinishViewPointFn = 668;
     internal const int ConfirmInteractFn = 128, InteractFinishedFn = 135, CommonToClientFn = 257, RemoveStoneIconFn = 400;
-    const int RoleExpFn = 352, ExploreTipFn = 376, UnlockFogFn = 476, StoneTakenType = 83;
+    const int RoleExpFn = 352, ExploreTipFn = 376, StoneTakenType = 83;
+    internal const int UnlockFogFn = 476;
     const int MonsterDropReason = 13, ChestReason = 16, OracleStoneReason = 54;
     /// <summary>drop_MapTransfer is not in the client tables: the official server gave 50 account experience and no items.</summary>
     const int MapTransferExp = 50;
@@ -81,6 +82,9 @@ internal static class ExplorationSystem
                 // without ClientInteractFinished the client only gets the confirmation and the photo point never opens.
                 if (args.Target is not null && actor.StartsWith("BP_WorldPhotoView_", StringComparison.OrdinalIgnoreCase))
                     return new Outcome(player, $"photo view {actor} (option {option})", [.. finished, confirm]);
+                // A weekly safe asks to be opened (common message 130) when its interaction finishes.
+                if (actor.StartsWith("BP_WorldSafeBox_", StringComparison.OrdinalIgnoreCase))
+                    return new Outcome(player, $"safe {actor} forced", [.. finished, confirm]);
                 if (QuestSystem.WaitsForInteraction(data, player, actor))
                     return new Outcome(player, $"story interaction {actor} (option {option})", [.. finished, confirm]);
                 return new Outcome(player, $"interaction without a system: {actor} (option {option})", [confirm]);
@@ -126,7 +130,7 @@ internal static class ExplorationSystem
     {
         if ((player.Collected ?? []).Contains(target.Id, StringComparer.OrdinalIgnoreCase)) return Outcome.Refuse($"{target.Id} already collected");
         if (target.NeedUnlock && !IsUnlocked(player, target)) return Outcome.Refuse($"{target.Id} is still locked");
-        if (RewardSystem.Resolve(data, target.DropId, player.RoleLevel, AppraisalSystem.Current(data, player), random) is not { } rewards)
+        if (ServerDrops.Resolve(data, target.DropId, player.RoleLevel, AppraisalSystem.Current(data, player), random) is not { } rewards)
             return Outcome.Refuse($"{target.Id}: reward {target.DropId} is not in the game tables");
 
         bool stone = target.Kind == "OracleStone";

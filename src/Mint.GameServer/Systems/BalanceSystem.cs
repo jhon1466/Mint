@@ -12,6 +12,45 @@ public sealed class BalanceTables
     List<Enemy> _all = [];
     readonly Dictionary<int, float> _attacks = [];
 
+    /// <param name="Base">What an attack of rate 1 takes from it.</param>
+    /// <param name="Percent">Part of a character's whole health that one of its attacks of rate 1 takes.</param>
+    internal sealed record StoryEnemy(string Name, float Health, float Base, float Percent);
+    List<StoryEnemy> _story = [];
+    readonly Dictionary<int, (float Rate, string Monster)> _rates = [];
+
+    internal float StoryRate(int effectIndex) => _rates.GetValueOrDefault(effectIndex).Rate;
+
+    /// <summary>
+    /// The story enemy with that health, or null if it is an ordinary one. Seven healths are shared with ordinary bosses: there the
+    /// quest in progress decides, and without one, whether the player is in a dungeon.
+    /// </summary>
+    internal StoryEnemy? Story(float health, IReadOnlyCollection<string> quests, bool dungeon)
+    {
+        var rows = _story.Where(s => s.Health == health).ToList();
+        if (rows.Count == 0) return null;
+        if (rows.FirstOrDefault(s => quests.Any(q => OfQuest(s.Name, q))) is { } own) return own;
+        return dungeon ? null : Usual(rows);
+    }
+
+    /// <summary>
+    /// Who gives a blow. Its message does not tell the health of the attacker: it is known if it was hit before (<paramref name="health"/>);
+    /// otherwise the quest in progress and the monster that owns the attack find it.
+    /// </summary>
+    internal StoryEnemy? StoryAttacker(float? health, int attack, IReadOnlyCollection<string> quests, bool dungeon)
+    {
+        string monster = _rates.GetValueOrDefault(attack).Monster ?? "";
+        bool Owns(StoryEnemy s) => monster.Length > 0 && s.Name.Contains(monster + "_", StringComparison.OrdinalIgnoreCase);
+        var rows = _story.Where(s => health is null || s.Health == health).ToList();
+        if (rows.Count == 0) return null;
+        var ofQuest = rows.Where(s => quests.Any(q => OfQuest(s.Name, q))).ToList();
+        if (ofQuest.Count > 0) return ofQuest.FirstOrDefault(Owns) ?? (health is null ? null : ofQuest[0]);
+        if (health is null || dungeon) return null;
+        var owners = rows.Where(Owns).ToList();
+        return Usual(owners.Count > 0 ? owners : rows);
+    }
+
+    static StoryEnemy Usual(List<StoryEnemy> rows) => rows.GroupBy(s => (s.Base, s.Percent)).MaxBy(g => g.Count())!.First();
+
     internal float AttackValue(int effectIndex) => _attacks.GetValueOrDefault(effectIndex);
 
     /// <summary>
@@ -29,7 +68,9 @@ public sealed class BalanceTables
     internal Enemy? Boss(IEnumerable<string> quests) =>
         _all.Where(e => e.Health >= 1_000_000 && e.Name.Contains("Boss", StringComparison.OrdinalIgnoreCase) && quests.Any(q => OfQuest(e, q))).MaxBy(e => e.Health);
 
-    static bool OfQuest(Enemy enemy, string quest) => enemy.Name.EndsWith("_" + quest, StringComparison.OrdinalIgnoreCase);
+    static bool OfQuest(Enemy enemy, string quest) => OfQuest(enemy.Name, quest);
+
+    static bool OfQuest(string name, string quest) => name.EndsWith("_" + quest, StringComparison.OrdinalIgnoreCase);
 
     public static BalanceTables Load(string configDir)
     {
@@ -39,6 +80,12 @@ public sealed class BalanceTables
         using (var json = JsonDocument.Parse(File.ReadAllText(path)))
             tables._all = [.. json.RootElement.EnumerateArray().Select(r => new Enemy(r[0].GetString()!, r[1].GetSingle(), r[2].GetSingle(), r[3].GetSingle(), r[4].GetSingle()))];
         tables._byHealth = tables._all.ToLookup(e => e.Health);
+        using (var json = JsonDocument.Parse(File.ReadAllText(Path.Combine(configDir, "Mint", "StoryDamage.json"))))
+        {
+            tables._story = [.. json.RootElement.GetProperty("Enemies").EnumerateArray().Select(r => new StoryEnemy(r[0].GetString()!, r[1].GetSingle(), r[2].GetSingle(), r[3].GetSingle()))];
+            foreach (var attack in json.RootElement.GetProperty("Attacks").EnumerateObject())
+                tables._rates[int.Parse(attack.Name, System.Globalization.CultureInfo.InvariantCulture)] = (attack.Value[0].GetSingle(), attack.Value[1].GetString()!);
+        }
         var values = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
         void Rows(string file, Action<string, JsonElement> read)
         {

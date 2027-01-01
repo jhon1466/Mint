@@ -155,6 +155,18 @@ internal static class LikeabilityCheck
         Expect(Gift(gifts, "SpecialGift_Fries", later.AddDays(1)).Player is not null, "new gifts the next day");
         Expect(Gift(gifts, "Annulith", later).Player is null && Gift(gifts, "SpecialGift_Fries", later, "1008").Player is null, "not a gift, character not owned");
         Expect(Ask(gifts, 11, later, Wrapper.Name("1033"), Wrapper.Int32(3)).Player is null && Ask(player, 11, later, Wrapper.Name("1019"), Wrapper.Int32(1)).Player is null, "reward of a level not reached or taken");
+        // E-94: several gifts at once leave the account as the same gifts one by one.
+        Outcome Many(PlayerProfile p, string[] items, int[] amounts, string role = "1033") => Ask(p, 28, later, Wrapper.Name(role), Wrapper.Names(items), Wrapper.Ints(amounts));
+        var fresh = new PlayerProfile(1, 1, "", "", Characters: [new("1019"), new("1033")], Items: [new("SpecialGift_Fries", 50, 5), new("SpecialGift_ticket", 50, 6)], NextItemSerial: 100, Quests: [], CompletedQuests: []);
+        var single = fresh;
+        foreach (string item in new[] { "SpecialGift_Fries", "SpecialGift_Fries", "SpecialGift_ticket", "SpecialGift_ticket", "SpecialGift_ticket" }) single = Gift(single, item, later).Player!;
+        var batch = Many(fresh, ["SpecialGift_Fries", "SpecialGift_ticket"], [2, 3]);
+        string Saved(PlayerProfile p) => System.Text.Json.JsonSerializer.Serialize(p);
+        Expect(batch.Player is { } together && Saved(together) == Saved(single), "several gifts at once differ from one by one");
+        Expect(batch.Messages.OfType<StateRpc>().Count(m => m.Function == LikeabilitySystem.ReplyFn) == 4, "answer to several gifts");
+        Expect(Many(fresh, ["SpecialGift_Fries"], [9]).Player is { } capped && capped.Items!.First(i => i.ItemId == "SpecialGift_Fries").Amount == 47, "gifts over the limit of the day stay in the bag");
+        Expect(Many(fresh, ["SpecialGift_ticket"], [51]).Player is null && Many(fresh, ["SpecialGift_ticket", "SpecialGift_ticket"], [30, 30]).Player is null &&
+            Many(fresh, ["SpecialGift_ticket"], [-1]).Player is null && Many(fresh, [], []).Player is null && Many(fresh, ["Annulith"], [1]).Player is null, "gifts not owned or wrong");
         while (Gift(gifts, "SpecialGift_ticket", later).Player is { } more) gifts = more;
         Expect(LikeabilitySystem.Roles(data, gifts).Single(r => r.RoleId == "1033").Level <= 10, "last level");
         Expect(Ask(player, 9, story, Wrapper.Name("1019_2_1")).Player is null && Ask(player, 8, story, Wrapper.Name("1033_2_1"), Wrapper.Int32(0)).Player is null, "sentences out of order");

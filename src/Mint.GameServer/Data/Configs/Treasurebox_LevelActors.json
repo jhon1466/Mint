@@ -2,6 +2,86 @@
  {
   "Name": "MintWorldActors",
   "Rows": {
+   "BP_WorldSafeBox_lV1_C_UAID_C87F54A8871058A902_1633786902": {
+    "Kind": "WeeklySafe",
+    "Id": "HTTargetPoint_Safe_Box_Lv1_003_002",
+    "AreaId": "",
+    "Index": 0,
+    "DropID": "drop_a01_humanholdtreasure_lv1",
+    "NeedUnlock": false
+   },
+   "BP_WorldSafeBox_lV1_C_UAID_C87F54A8871059A902_1420111083": {
+    "Kind": "WeeklySafe",
+    "Id": "HTTargetPoint_Safe_Box_Lv1_004_001",
+    "AreaId": "",
+    "Index": 0,
+    "DropID": "drop_a01_humanholdtreasure_lv1",
+    "NeedUnlock": false
+   },
+   "BP_WorldSafeBox_lV2_C_UAID_C87F54A88710C0AD02_1706045567": {
+    "Kind": "WeeklySafe",
+    "Id": "HTTargetPoint_Safe_Box_Lv3_004_002",
+    "AreaId": "",
+    "Index": 0,
+    "DropID": "drop_a01_humanholdtreasure_lv2",
+    "NeedUnlock": false
+   },
+   "BP_WorldSafeBox_lV1_C_UAID_C87F54A887105AA902_1711359269": {
+    "Kind": "WeeklySafe",
+    "Id": "HTTargetPoint_Safe_Box_Lv1_004_006",
+    "AreaId": "",
+    "Index": 0,
+    "DropID": "drop_a01_humanholdtreasure_lv1",
+    "NeedUnlock": false
+   },
+   "BP_WorldSafeBox_lV1_C_UAID_C87F54A887105AA902_1501393268": {
+    "Kind": "WeeklySafe",
+    "Id": "HTTargetPoint_Safe_Box_Lv1_004_005",
+    "AreaId": "",
+    "Index": 0,
+    "DropID": "drop_a01_humanholdtreasure_lv1",
+    "NeedUnlock": false
+   },
+   "BP_WorldSafeBox_lV1_C_UAID_C87F54A8871059A902_1074067082": {
+    "Kind": "WeeklySafe",
+    "Id": "HTTargetPoint_Safe_Box_Lv1_003_001",
+    "AreaId": "",
+    "Index": 0,
+    "DropID": "drop_a01_humanholdtreasure_lv1",
+    "NeedUnlock": false
+   },
+   "BP_WorldSafeBox_lV1_C_UAID_C87F54A887105BA902_1275892448": {
+    "Kind": "WeeklySafe",
+    "Id": "HTTargetPoint_Safe_Box_Lv1_004_004",
+    "AreaId": "",
+    "Index": 0,
+    "DropID": "drop_a01_humanholdtreasure_lv1",
+    "NeedUnlock": false
+   },
+   "BP_WorldSafeBox_lV2_C_UAID_C87F54A88710C0AD02_1428752311": {
+    "Kind": "WeeklySafe",
+    "Id": "HTTargetPoint_Safe_Box_Lv3_004_001",
+    "AreaId": "",
+    "Index": 0,
+    "DropID": "drop_a01_humanholdtreasure_lv2",
+    "NeedUnlock": false
+   },
+   "BP_WorldSafeBox_lV1_C_UAID_C87F54A887105BA902_1090420446": {
+    "Kind": "WeeklySafe",
+    "Id": "HTTargetPoint_Safe_Box_Lv1_004_003",
+    "AreaId": "",
+    "Index": 0,
+    "DropID": "drop_a01_humanholdtreasure_lv1",
+    "NeedUnlock": false
+   },
+   "BP_WorldSafeBox_lV1_C_UAID_C87F54A8871059A902_1829908089": {
+    "Kind": "WeeklySafe",
+    "Id": "HTTargetPoint_Safe_Box_Lv1_004_002",
+    "AreaId": "",
+    "Index": 0,
+    "DropID": "drop_a01_humanholdtreasure_lv1",
+    "NeedUnlock": false
+   },
    "BP_OracleStone_001_C_UAID_C87F540C3A23872E02_1956814022": {
     "Kind": "OracleStone",
     "Id": "OracleStone_001_031",

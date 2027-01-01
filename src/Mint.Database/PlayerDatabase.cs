@@ -64,7 +64,8 @@ public sealed record PlayerEvents(IReadOnlyList<int>? Levels = null, int Path = 
     PlayerModuleLottery? Modules = null, PlayerHome? Home = null, PlayerMapView? MapView = null, PlayerNetFishing? NetFishing = null, PlayerStore? Store = null, PlayerRacing? Racing = null, PlayerClones? Clones = null, PlayerAbyss? Abyss = null,
     IReadOnlyList<int>? Seen = null, PlayerTeach? Teach = null, IReadOnlyList<string>? Guides = null, IReadOnlyList<string>? Songs = null, IReadOnlyList<string>? LikedSongs = null,
     PlayerVisions? Visions = null, bool FirstLevel = false, IReadOnlyList<PlayerDoll>? Claw = null, PlayerAppraisal? Appraisal = null, PlayerPukaland? Pukaland = null,
-    PlayerPhone? Phone = null, PlayerCard? Card = null, IReadOnlyDictionary<string, int>? Dyes = null)
+    PlayerPhone? Phone = null, PlayerCard? Card = null, IReadOnlyDictionary<string, int>? Dyes = null,
+    PlayerGarage? Garage = null)
 {
     public static readonly PlayerEvents Empty = new();
 }
@@ -79,7 +80,8 @@ public sealed record PlayerAppraisal(int TrialsFrom = 0, bool Reduced = false, l
 /// <param name="Records">Best result of each game, and the tickets it has given on the day <see cref="PukalandRecord.Day"/>.</param>
 /// <param name="Punches">Progress of each stamp of the album.</param>
 /// <param name="Opened">The page of its event was opened.</param>
-public sealed record PlayerPukaland(IReadOnlyList<PukalandRecord> Records, IReadOnlyDictionary<string, int> Punches, bool Opened = false)
+public sealed record PlayerPukaland(IReadOnlyList<PukalandRecord> Records, IReadOnlyDictionary<string, int> Punches, bool Opened = false,
+    IReadOnlyDictionary<string, int>? MazeProps = null)
 {
     public static readonly PlayerPukaland Empty = new([], new Dictionary<string, int>());
 }
@@ -277,7 +279,13 @@ public sealed record PlayerStamina(string Name, int Value, int Max = 0, int Cons
 /// <param name="Counts">What the tasks count that nothing else keeps, by name.</param>
 public sealed record PlayerTycoon(int Level = 1, long Total = 0, long Rank = 0, IReadOnlyDictionary<string, long>? Counts = null);
 /// <summary>Workshop of one vehicle: parts fitted (null = factory), parts bought and parts chosen for an order not sent yet.</summary>
-public sealed record VehicleTuning(string VehicleId, IReadOnlyList<string>? Fitted = null, IReadOnlyList<string>? Bought = null, IReadOnlyList<string>? Chosen = null);
+public sealed record VehicleTuning(string VehicleId, IReadOnlyList<string>? Fitted = null, IReadOnlyList<string>? Bought = null, IReadOnlyList<string>? Chosen = null,
+    IReadOnlyList<string>? Peers = null, bool OpenRoof = false, VehicleWear? Wear = null, string? Plate = null);
+/// <summary>Damage of a vehicle (F-332): endurance left in the parts that lost some, health left (null = whole), tires reported and broken special glass, one bit each.</summary>
+public sealed record VehicleWear(IReadOnlyDictionary<string, float>? Parts = null, float? Health = null, IReadOnlyList<VehicleTire>? Tires = null, int Glass = 0);
+public sealed record VehicleTire(int Wheel, bool Whole);
+/// <summary>Vehicle on show and the two of the smart key (F-331).</summary>
+public sealed record PlayerGarage(string Shown = "None", string Car = "None", string Bicycle = "None");
 /// <summary>Decoration a character wears with one outfit.</summary>
 public sealed record WornDecoration(string CharacterId, string Outfit, string Decoration, string? Emoji = null);
 /// <summary>Combat pass of one season. <paramref name="Taken"/> are the levels whose free reward was taken.</summary>
@@ -657,14 +665,40 @@ public sealed class PlayerDatabase
     }
 
     /// <summary>Applies one change to a player and stores it, or keeps the previous state if it fails.</summary>
-    public PlayerProfile Update(string uid, Func<PlayerProfile, PlayerProfile> change)
+    /// <param name="canWait">Asked after the change. If true it is written within a second, together with the ones that follow.</param>
+    public PlayerProfile Update(string uid, Func<PlayerProfile, PlayerProfile> change, Func<bool>? canWait = null)
     {
         ArgumentNullException.ThrowIfNull(change);
         lock (_sync)
         {
             var player = GetOrCreatePlayer(uid);
             var updated = change(player);
-            return ReferenceEquals(updated, player) ? player : Commit(uid, player, updated);
+            if (ReferenceEquals(updated, player)) return player;
+            if (canWait?.Invoke() != true) return Commit(uid, player, updated);
+            _state.Players[uid] = updated = NormalizeFormation(updated);
+            if (_unsaved.Add(uid) && _unsaved.Count == 1) _ = Task.Delay(SaveDelay).ContinueWith(_ => SaveUnsaved(), TaskScheduler.Default);
+            return updated;
+        }
+    }
+
+    private static readonly TimeSpan SaveDelay = TimeSpan.FromSeconds(1);
+    private readonly HashSet<string> _unsaved = new(StringComparer.Ordinal);
+
+    /// <summary>Writes the changes that were waiting.</summary>
+    public void SaveUnsaved()
+    {
+        lock (_sync)
+        {
+            foreach (string uid in _unsaved.ToList())
+            {
+                try { if (_state.Players.TryGetValue(uid, out var player)) _store.SavePlayer(uid, player); }
+                catch (Exception) // busy disk: another try in a second, or with the next change
+                {
+                    _ = Task.Delay(SaveDelay).ContinueWith(_ => SaveUnsaved(), TaskScheduler.Default);
+                    return;
+                }
+                _unsaved.Remove(uid);
+            }
         }
     }
 
@@ -687,7 +721,7 @@ public sealed class PlayerDatabase
     {
         updated = NormalizeFormation(updated);
         _state.Players[uid] = updated;
-        try { _store.SavePlayer(uid, updated); return updated; }
+        try { _store.SavePlayer(uid, updated); _unsaved.Remove(uid); return updated; }
         catch { _state.Players[uid] = previous; throw; }
     }
 

@@ -36,6 +36,22 @@ internal static class ProgressCheck
             var options = new WorldReplicationOptions { GameData = data, Database = Open(RewardSystem.DefaultStarter) };
             options.SetPlayerUid("new");
             var player = options.GetPlayerProfile()!;
+            // A chase counts to 1000, dozens of steps a second: they are saved together, and the last one at once (E-102).
+            int? Saved() => Open(RewardSystem.DefaultStarter).FindPlayer("new")?.Quests?.FirstOrDefault(q => q.QuestId == "q110328")?.Progress.GetValueOrDefault("1");
+            options.Database!.Update("new", p => p with { Quests = [new PlayerQuest("q110328", new Dictionary<string, int>())] });
+            bool step = false;
+            for (int i = 0; i < 20; i++)
+                options.Database.Update("new", p =>
+                {
+                    var o = QuestSystem.Report(data, p, data.World.Quests["q110328"].Objectives[0].Type, 1, Random.Shared, "q110328")!;
+                    step = o.Step;
+                    return o.Player!;
+                }, () => step);
+            Expect(step && Saved() == 0, $"steps of a chase are not saved together ({Saved()})");
+            options.Database.SaveUnsaved();
+            Expect(Saved() == 20, $"steps of a chase lost: {Saved()} of 20");
+            options.Database.Update("new", p => p with { Quests = player.Quests });
+
             string leader = RewardSystem.DefaultStarter.CharacterId;
             Expect(player is { Sandbox: false, RoleLevel: 1, RoleExp: 0, Items: null or { Count: 0 }, Teleports.Count: 1 }, "new account state");
             Expect(options.GetOwnedCharacters() is [{ } only] && only.CharacterId == leader, "new account roster");

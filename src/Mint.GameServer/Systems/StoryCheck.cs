@@ -59,6 +59,26 @@ internal static class StoryCheck
         Expect(again?.Player?.Quests?[0].Progress["1"] == 1 && again.Messages.Count == 1, "chase that starts again");
         Expect(Ring(chasing, 891)?.Player is null, "chase without a change");
         Expect(Ring(chasing, 1000)?.Player is { } reached && reached.CompletedQuests?.Contains("q110328") == true, "chase completed");
+        // A step with its own place (E-104): the lift of the hotel does not go down after q110390, the order has to do it.
+        PlayerProfile At(string map, string quest) => new(1, 1, "", "", Map: map, Quests: [new PlayerQuest(quest, [], 0)]);
+        TransferOrder[] Orders(Outcome? o) => [.. o?.Messages.OfType<TransferOrder>() ?? []];
+        Outcome? End(PlayerProfile p, string quest) => Call(data, p, QuestSystem.UpdateProgressFn, w => w.Name(quest).Name("1").Int32(1).Bool(false), new Random(1));
+        var sent = End(At("DLC_Hotel", "q110390"), "q110390");
+        Expect(Orders(sent) is [{ Id: "None", LoadingType: 1, Point: { Level: "DLC_Hotel", Camera: { Yaw: 56 } } hall }] && hall.Transform.StartsWith("1322.808", StringComparison.Ordinal), "q110390 leads to the auction hall");
+        int places = 0;
+        foreach (var quest in data.World.Quests.Values.Where(q => !q.NeedSubmit && !q.AnyObjective && q.Objectives is [{ Arrival: not null }]))
+        {
+            var step = quest.Objectives[0];
+            string map = step.Arrival!.Value.Point.Level is { Length: > 0 } named && (named == QuestSystem.BigWorld || data.World.Levels.ContainsKey(named)) ? named : "DLC_Hotel";
+            var done = QuestSystem.Progress(data, At(map, quest.Id), quest.Id, step.Id, step.Amount, false, new Random(1));
+            Expect(Orders(done).Count(o => o.Id == "None" && o.Point.Level == map) == 1, $"{quest.Id} leaves the player in its place");
+            places++;
+        }
+        Expect(places > 200, $"only {places} quests with a place of their own");
+        Expect(Orders(QuestSystem.Progress(data, At("DLC_Hotel", "q112011"), "q112011", "1", 1, false, new Random(1))).Length == 0, "a place in another map is not used");
+        var lost1F = At("DLC_Hotel", "q110391") with { CompletedQuests = ["q110390"], Transform = "-91.280000,2250.930000,119.670000|0.000000,0.000000,0.000000|1.000000,1.000000,1.000000" };
+        Expect(QuestSystem.Astray(data, lost1F) is { Point.Level: "DLC_Hotel" } && QuestSystem.Astray(data, lost1F with { Transform = sent!.Messages.OfType<TransferOrder>().First().Point.Transform }) is null &&
+            QuestSystem.Astray(data, lost1F with { Map = null }) is null, "back to the hall on login, only from far away");
         string[] atEnd = ["q110025", "q110027", "q110050"];
         foreach (string id in atEnd) Expect(data.World.Quests[id].Objectives.Any(q => official.Any(o => o.Id == q.TeleportId && o.Type == 0)), $"{id} moves the player when it ends");
         log($"transfers {(ok ? "PASS" : "FAIL")}: {official.Count} official orders compared bit by bit, {data.World.Transfers.Count} places");
@@ -168,7 +188,7 @@ internal static class StoryCheck
                 $"health of the lent team: {string.Join(",", boss.Characters.Select(c => data.GetCharacterStats(c.CharacterId, c.Level, c.Breakthrough)?.Hp))}");
             Expect(QuestSystem.Trial(data, player with { Sex = 1, Quests = [new PlayerQuest("q110083", [], 0)] })?.Characters[0].CharacterId == data.Protagonists[1], "male protagonist in the lent team");
             var end = new BitWriter(); QuestSystem.TrialEnded().Args(new RpcWriter(end));
-            Expect(end.Position == 6 && end.ToRawBytes()[0] == 0x0C && CombatSystem.LentFactor(15) is > 1.3f and < 1.4f && CombatSystem.LentFactor(50) is > 8.5f and < 9.5f, "end of the loan and damage");
+            Expect(end.Position == 6 && end.ToRawBytes()[0] == 0x0C, "end of the loan");
             log($"story: {started.Count} quests started, stopped at {stop}; lent characters: {string.Join(" > ", trials)}");
             log($"  account level {player.RoleLevel}, {player.Items?.Count ?? 0} kinds of item, characters {string.Join(",", player.Characters!.Select(c => c.CharacterId))}");
             Expect(stop == "q110088", $"back in the city, at q110088 (stopped at {stop})");
@@ -181,6 +201,77 @@ internal static class StoryCheck
             db = new PlayerDatabase("0,0,0|0,0,0|1,1,1", "/Game/X.X_C", path, starter: RewardSystem.DefaultStarter);
             Expect(db.Update("story", p => p).CompletedQuests!.Count == player.CompletedQuests!.Count, "progress after reopening the file");
 
+            MapLayers();
+
+            void MapLayers()
+            {
+                static List<(string Name, int Action)> Sent(IEnumerable<Outgoing>? messages) => messages?.OfType<StateRpc>().Where(m => m.Function == 271).Select(Layer).ToList() ?? [];
+                // Adler of q110301 is in a layer of the map that only the server can turn on (F-333).
+                var visiting = player with { Map = null, RoleLevel = 8, Quests = [new PlayerQuest("q110192", [], 0)] };
+                var ends = Call(data, visiting, QuestSystem.UpdateProgressFn, w => w.Name("q110192").Name("1").Int32(1).Bool(false), random);
+                var next = QuestSystem.Report(data, ends?.Player ?? visiting, "ROLE_LEVEL", 8, random, add: false);
+                Expect(next?.Player?.Quests?.Any(q => q.QuestId == "q110301") == true &&
+                    Sent(next.Messages).Contains(("DataLayer_B11D8D7742207F6F968E2BB3CB75C616", QuestSystem.LayerActive)), "layer of q110301");
+                // The official server did this one in the capture of 2026-12-27.
+                var official = new List<Outgoing>();
+                QuestSystem.Accept(data, Ready("K111501"), "K111501", official);
+                Expect(Sent(official).SequenceEqual([(data.World.LayerNames["K111500"], QuestSystem.LayerActive)]), "layer of K111501");
+
+                int on = 0, off = 0, waiting = 0;
+                foreach (var layer in data.World.Layers.Where(l => data.World.Quests.ContainsKey(l.Begin)))
+                {
+                    var ready = Ready(layer.Begin) with { Map = layer.Map == QuestSystem.BigWorld ? null : layer.Map };
+                    var messages = new List<Outgoing>();
+                    var after = QuestSystem.Accept(data, ready, layer.Begin, messages);
+                    if (ReferenceEquals(after, ready)) { waiting++; continue; }
+                    bool already = data.World.Layers.Any(l => l.Name == layer.Name && l.OnlyLoad == layer.OnlyLoad && l.Map == layer.Map && l.Begin is "None" or "");
+                    if (Sent(messages).Any(m => m.Name == layer.Name)) on++; else if (!already) Expect(false, $"{layer.Begin}: layer {layer.Name} of {layer.Map}");
+                    Expect(Sent(messages).All(m => data.World.Layers.Any(l => l.Name == m.Name && l.Map == layer.Map)), $"{layer.Begin}: only layers of {layer.Map}");
+                }
+                off = data.World.Layers.Select(l => l.Name).Distinct().Count();
+                log($"  map layers of the quests: {off} known, {on} turned on by their quest, {waiting} of quests that cannot start");
+                Expect(off > 180 && on > 200, "layers of the quests");
+            }
+
+            PlayerProfile Ready(string id) => player with { Map = null, RoleLevel = 60, Quests = [], CompletedQuests = [.. data.World.Quests[id].PreQuests] };
+
+            void Steps()
+            {
+                // Every quest with several steps, one by one: each step that ends announces the next, and only in the ordered ones (F-328).
+                int ordered = 0, together = 0, notices = 0;
+                foreach (var quest in data.World.Quests.Values.Where(q => q.Enabled && !q.AnyObjective && q.Objectives.Count > 1 && q.Objectives.All(o => !o.Optional) &&
+                    q.Objectives.DistinctBy(o => o.Id).Count() == q.Objectives.Count)) // leftovers of the game repeat the step
+                {
+                    var p = player with { Quests = [new PlayerQuest(quest.Id, [], 0)], CompletedQuests = [] };
+                    if (quest.Ordered) ordered++; else together++;
+                    for (int i = 0; i < quest.Objectives.Count; i++)
+                    {
+                        var step = quest.Objectives[i];
+                        // What the server counts must see the steps open at that moment: one in the ordered quests, all in the others.
+                        foreach (var (o, at) in quest.Objectives.Select((o, at) => (o, at)))
+                            if (QuestSystem.Pending(data, p, o.Type).Any(x => x.Objective == o) != (quest.Ordered ? at == i : at >= i)) Expect(false, $"{quest.Id}: step {o.Id} open at step {step.Id}");
+                        var done = Call(data, p, QuestSystem.UpdateProgressFn, w => w.Name(quest.Id).Name(step.Id).Int32(step.Amount).Bool(false), random);
+                        var begun = done?.Messages.OfType<StateRpc>().TakeWhile(m => m.Function != 261).Where(m => m.Function == 479).Select(m => { var r = Read(m); return (r.Name(), r.Name()); }).ToList() ?? [];
+                        bool more = i + 1 < quest.Objectives.Count;
+                        if (done?.Player is null || !begun.SequenceEqual(more && quest.Ordered ? [(quest.Id, quest.Objectives[i + 1].Id)] : []))
+                        {
+                            Expect(false, $"{quest.Id}: after step {step.Id} announced [{string.Join(",", begun)}] ({done?.Description})");
+                            break;
+                        }
+                        if (begun.Count > 0 && done.Messages.OfType<StateRpc>().Select(m => m.Function).SequenceEqual([383, 381, 479]) is false) Expect(false, $"{quest.Id}: order of the notices");
+                        notices += begun.Count;
+                        p = done.Player;
+                    }
+                }
+                var groups = player with { Quests = [new PlayerQuest("s120002", [], 0)], CompletedQuests = [] };
+                var first = QuestSystem.Report(data, groups, "KILL", 5, random)?.Player;
+                Expect(first?.Quests!.Single().Progress.GetValueOrDefault("1") == 5 && first.Quests!.Single().Progress.GetValueOrDefault("2") == 0 &&
+                    QuestSystem.Report(data, first, "KILL", 5, random)?.Player?.CompletedQuests!.Contains("s120002") == true, "two groups of enemies at once count once each");
+                log($"steps: {ordered} ordered quests and {together} with all at once, {notices} next steps announced");
+                Expect(ordered > 150 && together > 20 && notices > 250, "quests with several steps");
+            }
+
+            Steps();
             if (officialPath is null) return ok;
             var official = JsonSerializer.Deserialize<Official>(File.ReadAllText(officialPath))!;
             var ids = StringComparer.OrdinalIgnoreCase;

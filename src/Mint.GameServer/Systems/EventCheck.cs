@@ -205,6 +205,19 @@ internal static class EventCheck
             long fons = Has("Fons");
             Expect(Accepted(EventSystem.WizardFn, w => w.Int32(1)) && Has("Fons") > fons && Me().Events!.Submitted!.Count == ready, "guide tasks handed in");
             Expect(!Accepted(EventSystem.WizardFn, w => w.Int32(1)), "guide tasks twice");
+            // E-93: what is ready on the following pages does not light the mark until the current one is over.
+            bool Lit() => Marks().Contains("Redpoint.AdventureManual.Wizard.None");
+            var kept = Me();
+            Set(p => p with { Characters = [.. p.Characters!.Select(c => c with { Level = 60 })], CompletedQuests = [.. (p.CompletedQuests ?? []).Except(first.SelectMany(t => t.Quests))] });
+            bool Left(int chapter) => GuideTasks.Progress(Me(), data).Any(t => t.Task.Chapter == chapter && t.Done >= t.Task.Amount && !EventSystem.IsSubmitted(Me(), t.Task.Id));
+            var pending = first.First(t => t.Quests.Count > 0);
+            Set(p => p with { Events = p.Events! with { Submitted = [.. first.Where(t => t.Id != pending.Id).Select(t => t.Id)] } });
+            Expect(!Left(1) && Left(2) && !Lit(), $"mark of a later page: {Left(1)} {Left(2)} {Lit()}");
+            Set(p => p with { Events = p.Events! with { Submitted = [.. first.Select(t => t.Id)] } });
+            Expect(Lit(), "mark of the prize of the page");
+            Set(p => p with { Events = p.Events! with { Chapters = [1] } });
+            Expect(Lit(), "mark of the next page once the first is over");
+            Set(_ => kept);
             Set(p => p with { Events = p.Events! with { Submitted = [.. first.Select(t => t.Id)] } });
             Expect(Accepted(EventSystem.ChapterFn, w => w.Int32(1)) && last!.Messages.OfType<StateRpc>().Any(m => m.Function == EventSystem.ChapterReply), "chapter reward");
             Expect(!Accepted(EventSystem.ChapterFn, w => w.Int32(1)), "chapter twice");

@@ -44,12 +44,12 @@ public static class PlayerRecords
 
     /// <summary>Tables that change while playing. The official server updates them at once (F-161).</summary>
     public static readonly IReadOnlyList<string> LiveTables = RecordSchemas.Main.Select(t => t.Name)
-        .Where(n => n is "BigWorld" or "quest" or "YahahaNeedResetRecord" or "RandomItemDynamicRecord" or "RandomItemPickUpRecord" or "TeleportRecord" or "MiniMapFogRecord" or "MapExploreRec" or "MapExploreNumRec" or "SimpleQuestRecord" or "AchievementRecord" or "MailRecord" or "RedPointServerRec1" or "ClawMachineHistoryRecord" || HomeSystem.Tables.Contains(n) || StoreSystem.Tables.Contains(n) || RacingSystem.Tables.Contains(n) || MapMarkSystem.Tables.Contains(n) ||
+        .Where(n => n is "BigWorld" or "quest" or "YahahaNeedResetRecord" or "RandomItemFixedRecord" or "PointTreasureBoxRecord" or "RandomItemDynamicRecord" or "RandomItemPickUpRecord" or "TeleportRecord" or "MiniMapFogRecord" or "MapExploreRec" or "MapExploreNumRec" or "SimpleQuestRecord" or "AchievementRecord" or "MailRecord" or "RedPointServerRec1" or "ClawMachineHistoryRecord" || HomeSystem.Tables.Contains(n) || StoreSystem.Tables.Contains(n) || RacingSystem.Tables.Contains(n) || MapMarkSystem.Tables.Contains(n) ||
             n is "VisionDataRec" or "VisionCategoryDataRec" or "VisionDifficultyAwardRec" or "AdvVisionDataRec" or "AdvVisionWaitUnlockRec" ||
             n.StartsWith("StaticOracleStoneDataRec_", StringComparison.Ordinal) || n.StartsWith("StaticTreasureBoxDataRec_", StringComparison.Ordinal)).ToList();
 
     /// <summary>Live tables that also lose rows.</summary>
-    public static readonly IReadOnlySet<string> ShrinkingTables = new HashSet<string> { "YahahaNeedResetRecord", "RandomItemDynamicRecord", "RandomItemPickUpRecord", "RedPointServerRec1", "MailRecord", "FurnitureLayoutDataRec", CampSystem.Table, StoreSystem.BrandsTable, StoreSystem.StockTable, StoreSystem.EventsTable, StoreSystem.FitmentsTable, MapMarkSystem.MarksTable, MapMarkSystem.FiltersTable, MapMarkSystem.SearchTable };
+    public static readonly IReadOnlySet<string> ShrinkingTables = new HashSet<string> { "YahahaNeedResetRecord", "RandomItemFixedRecord", "PointTreasureBoxRecord", "RandomItemDynamicRecord", "RandomItemPickUpRecord", "RedPointServerRec1", "MailRecord", "FurnitureLayoutDataRec", CampSystem.Table, StoreSystem.BrandsTable, StoreSystem.StockTable, StoreSystem.EventsTable, StoreSystem.FitmentsTable, MapMarkSystem.MarksTable, MapMarkSystem.FiltersTable, MapMarkSystem.SearchTable };
 
     static long Now => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
@@ -77,6 +77,8 @@ public static class PlayerRecords
         "BigWorld" => RecordBitset.ToRows(QuestProgress.WorldFlagBits(player, diag).Union(data is null ? [] : WorldFlagSystem.Bits(player, data, "BigWorld", Now))),
         "YahahaNeedResetRecord" when data is not null => WorldFlagSystem.Resets(player, data, Now).Select(r => new[] { RecordValue.Ansi(r.Id), RecordValue.Long(r.ServerTime) }).ToList(),
         "RandomItemDynamicRecord" => WorldFlagSystem.Spawned(player).Select(s => new[] { RecordValue.Wide(s.Point), RecordValue.Wide(s.Item), 0 }).ToList(),
+        "RandomItemFixedRecord" when data is not null => WorldFlagSystem.Fixed(data, player, DateTimeOffset.UtcNow).Select(s => new[] { RecordValue.Wide(s.Point), RecordValue.Wide(s.Item), 0 }).ToList(),
+        "PointTreasureBoxRecord" => WorldFlagSystem.OpenSafes(player, Now).Select(p => new[] { RecordValue.Wide(p) }).ToList(),
         "RandomItemPickUpRecord" => WorldFlagSystem.PickedUp(player, Now).Select(p => new[] { RecordValue.Wide(p) }).ToList(),
         "MapExploreRec" when data is not null => ExplorationProgress.Areas(player, data)
             .Select(a => new[] { RecordValue.Wide(a.Area), 0, 0, a.Value }).ToList(),

@@ -560,6 +560,8 @@ internal sealed record Wrapper(byte Type, byte[] Data, string? TypeName = null)
     public long Number => Data.Length switch { 1 => Data[0], 4 => BitConverter.ToInt32(Data), 8 => BitConverter.ToInt64(Data), _ => 0 };
     /// <summary>The text of a name or string.</summary>
     public string Word => Data.Length > 4 && BitConverter.ToInt32(Data) is > 0 and var n && n + 4 <= Data.Length ? Encoding.UTF8.GetString(Data, 4, n - 1) : "";
+    /// <summary>A string typed by the player: the engine writes it in UTF-16, with the length negative, when it is not plain text.</summary>
+    public string Typed => Data.Length > 4 && BitConverter.ToInt32(Data) is < 0 and > -1024 and var n && 4 - n * 2 <= Data.Length ? Encoding.Unicode.GetString(Data, 4, (-n - 1) * 2) : Word;
     public static Wrapper Names(IReadOnlyList<string> values) =>
         new(36, [.. BitConverter.GetBytes(values.Count), .. values.SelectMany(Text)], "FName");
     public static Wrapper Ints(IReadOnlyList<int> values) =>

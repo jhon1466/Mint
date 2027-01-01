@@ -23,7 +23,7 @@ internal static class QuickBarSystem
     const int SpawnNearFn = 4, SpawnBoatFn = 5, ModifyToClientFn = 6, ModifyToServerFn = 8;
     internal const int UsedFn = 9;
     // EVehicleModifySendMsgCToS and SToC
-    const int PartEnduranceRequest = 11, PartEnduranceReply = 13, SummonReply = 7;
+    const int SummonReply = 7;
     internal const int CooldownNotice = 15;
     internal const int UseReason = 2001;
     const int FirstSlot = 1, MaxSlots = 64;
@@ -139,13 +139,9 @@ internal static class QuickBarSystem
         if (function != ModifyToServerFn) return null;
         int type = args.Int32();
         var values = GachaSystem.Values(args);
-        if (VehicleSystem.Workshop(data, player, type, values) is { } workshop) return workshop;
-        return type switch
-        {
-            PartEnduranceRequest => new Outcome(player, "vehicle wear", [new PlayerComponentRpc(PlayerComponent.Vehicle, ModifyToClientFn, w => w.Int32(PartEnduranceReply).Wrappers([.. values]))]),
-            14 or 21 or 22 or 23 => new Outcome(player, $"vehicle state {type}", []),
-            _ => Outcome.Refuse($"vehicle request {type} ({string.Join(", ", values.Select(v => v.Type))}) is not known"),
-        };
+        var now = DateTimeOffset.UtcNow;
+        return VehicleSystem.Workshop(data, player, type, values, now) ?? VehicleSystem.Garage(data, player, type, values) ?? VehicleSystem.Upkeep(data, player, type, values, now)
+            ?? Outcome.Refuse($"vehicle request {type} ({string.Join(", ", values.Select(v => v.Type))}) is not known");
     }
 }
 

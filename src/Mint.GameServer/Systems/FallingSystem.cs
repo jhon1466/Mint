@@ -59,6 +59,12 @@ internal static class FallingSystem
         bool Inside() => !start.InVolume || (start.Tag is { } tag && map.Volumes.Any(v => v.Tags.Contains(tag, StringComparer.OrdinalIgnoreCase) && v.Contains(place)));
     }
 
+    internal static double Distance(string from, string to)
+    {
+        var (a, b) = (Place(from), Place(to));
+        return Math.Sqrt(Math.Pow(a.X - b.X, 2) + Math.Pow(a.Y - b.Y, 2) + Math.Pow(a.Z - b.Z, 2));
+    }
+
     static (double X, double Y, double Z) Place(string transform)
     {
         double[] p = [.. transform.Split('|')[0].Split(',').Select(v => double.Parse(v, System.Globalization.CultureInfo.InvariantCulture))];

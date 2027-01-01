@@ -16,19 +16,22 @@ internal static class CombatSystem
     public const int SummonFn = 224, ConfigureSummonFn = 197, DismissSummonFn = 199, SummonDoneFn = 156;
     const float SpawnFadeSeconds = 1.2f;
     /// <summary>
-    /// Prologue enemies have 80 000 HP or more and the official server takes far more than the client reports: 235 to 357
-    /// times in 22 measured hits. The exact formula is unknown, so this is their middle value, not an official constant.
+    /// Story enemies have a health of their own that does not follow the strength of the player: BalanceTables says what every attack takes
+    /// from them (F-337). This is only for the attacks without a rate in the tables: middle value of 22 official hits, an estimate.
     /// </summary>
-    const float StoryEnemyHealth = 80_000f, StoryEnemyFactor = 300f;
-    /// <summary>
-    /// The official server also takes something else from the player's characters: 0.42 to 0.57 of what the client reports,
-    /// and more with lent characters: 1.29 to 1.41 times at level 15 (10 hits of the MANISH fight) and 5.8 to 13.8 times at
-    /// level 50 (prologue). Neither follows their defence, so these are middle values, not official constants (F-176, F-219).
-    /// </summary>
-    const float OwnFactor = 0.5f;
+    const float NoRateHealth = 80_000f, NoRateFactor = 300f;
 
-    /// <summary>Through the two levels that were measured; what lies between or beyond them is an estimate.</summary>
-    internal static float LentFactor(int level) => 1.35f * MathF.Pow(Math.Max(1, level) / 15f, 1.576f);
+    /// <summary>What a hit takes in a story fight. Null: an ordinary fight, where the number of the client is right.</summary>
+    internal static float? StoryLoss(BalanceTables tables, Hit hit, float? attackerHealth, IReadOnlyCollection<string> quests, bool dungeon)
+    {
+        if (hit.Heal || hit.Damage <= 0) return null;
+        float rate = tables.StoryRate(hit.Attack);
+        if (hit.Target.CharacterId is not null)
+            return rate > 0 && hit.Source.CharacterId is null && tables.StoryAttacker(attackerHealth, hit.Attack, quests, dungeon) is { } attacker
+                ? MathF.Max(1, MathF.Floor((float)Math.Round(hit.Max * (double)attacker.Percent * rate, 3))) : null;
+        if (tables.Story(hit.Max, quests, dungeon) is not { } enemy) return null;
+        return rate > 0 ? enemy.Base * rate : hit.Max >= NoRateHealth ? hit.Damage * NoRateFactor : null;
+    }
 
     const int SettledMs = 1000;
 
@@ -45,6 +48,11 @@ internal static class CombatSystem
     internal sealed class Battle
     {
         readonly Dictionary<string, (string? Guid, float Health, long At, bool Helper)> _health = [];
+
+        readonly ConcurrentDictionary<string, float> _max = [];
+
+        /// <summary>Whole health of an enemy that was hit before.</summary>
+        public float? MaxOf(NetCharacter enemy) => _max.TryGetValue(enemy.Key, out float max) ? max : null;
 
         public void Respawned(string guid)
         {
@@ -66,11 +74,11 @@ internal static class CombatSystem
 
         public void SetHealth(string characterId, float health, float max) => _lost[characterId] = Math.Clamp(max - health, 0, Math.Max(0, max - 1));
 
-        Result ApplyToOwn(Hit hit, string id, TrialCharacter? lent)
+        Result ApplyToOwn(Hit hit, string id, float? story)
         {
             float health = _lost.ContainsKey(id) ? HealthOf(id, hit.Max) : Math.Max(1, hit.Current);
             float change = hit.Heal ? Math.Max(0, hit.Damage)
-                : -(hit.Damage <= 0 ? 0 : Math.Max(1, MathF.Round(hit.Damage * (lent is null ? OwnFactor : LentFactor(lent.Level)))));
+                : -(hit.Damage <= 0 ? 0 : Math.Max(1, MathF.Round(story ?? hit.Damage)));
             float left = Math.Clamp(health + change, 1, Math.Max(1, hit.Max)); // it stops at 1: how a character falls is not known
             _lost[id] = Math.Max(0, hit.Max - left);
             return new Result(hit.Target, left, 0, hit.Heal ? 0 : (int)Math.Min(-change, 1_000_000_000), !hit.Heal && hit.Lock, hit.Heal);
@@ -81,10 +89,12 @@ internal static class CombatSystem
         /// The client may bring an enemy back under the same identifier, or change its health by itself: a second after the last
         /// answer, what it reports is right (F-214, 23 official cases: enemies at 0 that come back with 90 000 or 100 000).
         /// </remarks>
+        /// <param name="story">What the hit takes in a story fight; the number shown is still that of the client, as the official one.</param>
         /// <param name="guard">Protection of the enemies in the lessons.</param>
-        public Result? Apply(Hit hit, TrialTeam? lent = null, long now = 0, Guard? guard = null)
+        public Result? Apply(Hit hit, float? story = null, long now = 0, Guard? guard = null)
         {
-            if (hit.Target.CharacterId is { } own) return ApplyToOwn(hit, own, lent?.Of(own));
+            if (hit.Target.CharacterId is { } own) return ApplyToOwn(hit, own, story);
+            _max[hit.Target.Key] = hit.Max;
             const bool enemy = true;
             float health = _health.TryGetValue(hit.Target.Key, out var known) && (now - known.At <= SettledMs || known.Health <= 0 && hit.Current <= 1) ? known.Health : hit.Current;
             if (hit.Heal && health > 0)
@@ -94,12 +104,12 @@ internal static class CombatSystem
                 return new Result(hit.Target, healed, 0, 0, false, Heal: true);
             }
             if (health <= 0) return enemy ? null : new Result(hit.Target, 1, 0, 0, hit.Lock);
-            float damage = Math.Max(0, hit.Damage) * (enemy && hit.Max >= StoryEnemyHealth ? StoryEnemyFactor : 1);
+            float damage = Math.Max(0, story ?? hit.Damage);
             // An enemy stops at 1 HP; the client then plays its death and sends a last hit marked as lethal.
             bool dies = enemy && hit.Lethal && (guard is null ? health <= 1 : guard.Executed && health <= Math.Max(1, guard.Floor * hit.Max));
             float left = dies ? 0 : guard is null ? Math.Max(1, health - damage) : Math.Max(Math.Min(health, Math.Max(1, guard.Floor * hit.Max)), health - damage);
             _health[hit.Target.Key] = (hit.Target.Guid, left, now, hit.Target.Summoned);
-            return new Result(hit.Target, left, dies ? 2 : enemy && left <= 1 ? 1 : 0, (int)Math.Min(damage, 1_000_000_000), hit.Lock);
+            return new Result(hit.Target, left, dies ? 2 : enemy && left <= 1 ? 1 : 0, (int)Math.Clamp(hit.Damage, 0, 1_000_000_000), hit.Lock);
         }
     }
 

@@ -35,6 +35,14 @@ public sealed partial class WorldServer
                 session.ParkLent = (lent, wore, false);
                 await ChangeParkEffectsAsync(session, lent, wore, give: true);
             }
+            if (!game.Armed && armed && PukalandSystem.ToolOf(game.Info) is { } used && session.FormationPawns.FirstOrDefault(p => p.ActorGuid == lent) is { } free)
+            {
+                // The drop tower takes the weapon back before the end.
+                session.ParkLent = (lent, [.. wore.Where(e => e != used.Effect)], false);
+                await ChangeParkEffectsAsync(session, lent, [used.Effect], give: false);
+                await CloseWeaponAsync(session, free, CancellationToken.None);
+                await OpenWeaponAsync(session, free, CancellationToken.None);
+            }
             if (game.Armed && !armed && PukalandSystem.ToolOf(game.Info) is { } tool && session.FormationPawns.FirstOrDefault(p => p.ActorGuid == lent) is { } hand)
             {
                 session.ParkLent = (lent, [.. wore, tool.Effect], true);

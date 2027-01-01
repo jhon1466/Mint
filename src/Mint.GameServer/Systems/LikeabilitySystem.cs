@@ -14,7 +14,7 @@ internal static class LikeabilitySystem
 {
     public const int RequestFn = 693, ReplyFn = 328;
     // ELikeabilityShipMsgCToS
-    const int GiftRequest = 4, OptionRequest = 8, NextRequest = 9, RewardRequest = 11, HourRequest = 12, ChatRequest = 13, ReadRequest = 14, OpenRequest = 15, OpenItemRequest = 16, GroupRequest = 25;
+    const int GiftRequest = 4, OptionRequest = 8, NextRequest = 9, RewardRequest = 11, HourRequest = 12, ChatRequest = 13, ReadRequest = 14, OpenRequest = 15, OpenItemRequest = 16, GroupRequest = 25, ManyGiftsRequest = 28;
     // ELikeabilityShipMsgSToC
     const int AddedReply = 1, ListReply = 2, UpdateReply = 3, NewReply = 5, GiftCountReply = 7, OpenReply = 10, RewardReply = 15, ChatUpdateReply = 16, NoticeReply = 17,
         ChatReply = 19, ReadReply = 20, GroupReply = 27, KeepsakeReply = 28;
@@ -64,30 +64,62 @@ internal static class LikeabilitySystem
     /// <summary>Counter of all the gifts given to someone; those of the day are in the role.</summary>
     public const string GiftsGiven = "Gift:";
 
-    internal static Outcome Give(GameDataManager data, PlayerProfile player, string roleId, string itemId, DateTimeOffset now)
+    internal static Outcome Give(GameDataManager data, PlayerProfile player, string roleId, string itemId, DateTimeOffset now) =>
+        Give(data, player, roleId, [(itemId, 1)], now);
+
+    const int MaxGifts = 100_000;
+    /// <summary>
+    /// Several gifts at once (ServerLikeabilityBatchSendGift, sent by 0x999E570): character, gifts and how many of each.
+    /// Each one follows the rules of a single gift; those that are left when the last level or the limit of the day is reached stay in the bag.
+    /// </summary>
+    internal static Outcome Give(GameDataManager data, PlayerProfile player, string roleId, IReadOnlyList<(string Item, int Amount)> gifts, DateTimeOffset now)
     {
+        if (gifts.Count == 0 || gifts.Any(g => g.Amount <= 0) || gifts.Sum(g => (long)g.Amount) > MaxGifts) return Outcome.Refuse("no valid amount of gifts");
         player = NewDay(player, now);
-        if (!data.Likeability.Gifts.TryGetValue(itemId, out var gift)) return Outcome.Refuse($"{itemId} is not a gift");
+        foreach (var group in gifts.GroupBy(g => g.Item, StringComparer.OrdinalIgnoreCase))
+        {
+            if (!data.Likeability.Gifts.ContainsKey(group.Key)) return Outcome.Refuse($"{group.Key} is not a gift");
+            if (RewardSystem.Spend(player, [new(group.Key, group.Sum(g => (long)g.Amount))]) is null) return Outcome.Refuse($"{group.Key} is not owned");
+        }
         if (Roles(data, player).FirstOrDefault(r => Same(r.RoleId, roleId)) is not { } role) return Outcome.Refuse($"no affinity with {roleId}");
         var info = data.Likeability.Roles[role.RoleId];
         if (role.Level >= info.Levels.Count) return Outcome.Refuse($"{role.RoleId} is at the last level");
-        int today = Roles(data, player).Sum(r => r.Gifts);
-        if (!gift.Unlimited && (role.Gifts >= data.Likeability.GiftsPerRole || today >= data.Likeability.GiftsPerDay)) return Outcome.Refuse("no gifts left today");
-        if (RewardSystem.Spend(player, [new(itemId, 1)]) is not { } paid) return Outcome.Refuse($"{itemId} is not owned");
 
-        bool special = gift.Special.TryGetValue(role.RoleId, out int points);
-        if (!special) points = gift.Points;
-        var after = Raise(player, info, role with { Gifts = role.Gifts + (gift.Unlimited ? 0 : 1) }, points);
-        var updated = TycoonSystem.Add(With(paid, after), GiftsGiven + role.RoleId);
+        int today = Roles(data, player).Sum(r => r.Gifts), total = 0, count = 0;
+        bool liked = false;
+        var after = role;
+        var given = new List<RewardSystem.Reward>();
+        foreach (var (itemId, amount) in gifts)
+        {
+            var gift = data.Likeability.Gifts[itemId];
+            bool special = gift.Special.TryGetValue(role.RoleId, out int points);
+            if (!special) points = gift.Points;
+            int done = 0;
+            for (; done < amount && after.Level < info.Levels.Count; done++)
+            {
+                if (!gift.Unlimited && (after.Gifts >= data.Likeability.GiftsPerRole || today >= data.Likeability.GiftsPerDay)) break;
+                if (!gift.Unlimited) today++;
+                after = Raise(player, info, after with { Gifts = after.Gifts + (gift.Unlimited ? 0 : 1) }, points);
+                total += points;
+            }
+            if (done == 0) continue;
+            liked |= special;
+            count += done;
+            given.Add(new(itemId, done));
+        }
+        if (count == 0) return Outcome.Refuse("no gifts left today");
+
+        var paid = given.Aggregate(player, (p, g) => RewardSystem.Spend(p, [g])!);
+        var updated = TycoonSystem.Add(With(paid, after), GiftsGiven + role.RoleId, count);
         var messages = new List<Outgoing>
         {
-            Reply(GiftCountReply, Wrapper.Int32(today + (gift.Unlimited ? 0 : 1))),
+            Reply(GiftCountReply, Wrapper.Int32(today)),
             Reply(UpdateReply, One(after)),
-            Added(role, after, points),
-            Reply(UpdateReply, One(after), Wrapper.Bool(true), Wrapper.Bool(special)),
+            Added(role, after, total),
+            Reply(UpdateReply, One(after), Wrapper.Bool(true), Wrapper.Bool(liked)),
         };
         ProgressionSystem.AddStacks(messages, player, paid, GiftReason);
-        return new Outcome(updated, $"{itemId} for {role.RoleId}: affinity {after.Level}, {after.Value} points", messages);
+        return new Outcome(updated, $"{string.Join(", ", given.Select(g => g.Amount == 1 ? g.ItemId : $"{g.Amount} x {g.ItemId}"))} for {role.RoleId}: affinity {after.Level}, {after.Value} points", messages);
     }
 
     public static bool Knows(GameDataManager data, PlayerProfile player, string roleId) => Roles(data, player).Any(r => Same(r.RoleId, roleId));
@@ -353,6 +385,7 @@ internal static class LikeabilitySystem
         switch (type)
         {
             case GiftRequest: return Give(data, player, Name(0), Name(1), now);
+            case ManyGiftsRequest: return Give(data, player, Name(0), Gifts(values), now);
             case RewardRequest: return Reward(data, player, Name(0), GachaSystem.Int(values, 1), random);
             case HourRequest: return Hour(data, player, GachaSystem.Int(values, 0), now);
             case OptionRequest: return Next(data, player, Name(0), GachaSystem.Int(values, 1), now);
@@ -379,6 +412,24 @@ internal static class LikeabilitySystem
                     : Outcome.Refuse($"sentence {Name(0)} is not in an open chat");
             default: return Outcome.Refuse($"affinity request {type} ({string.Join(", ", values.Select(v => v.Type))}) is not known");
         }
+    }
+
+    static List<(string Item, int Amount)> Gifts(IReadOnlyList<Wrapper> values)
+    {
+        if (values.Count != 3 || values[1] is not { Type: 36, TypeName: "FName" } names || values[2] is not { Type: 36, TypeName: "int32" } amounts)
+            throw new InvalidDataException($"gifts as {string.Join(", ", values.Select(v => $"{v.Type} {v.TypeName}"))}");
+        using var items = new BinaryReader(new MemoryStream(names.Data));
+        using var counts = new BinaryReader(new MemoryStream(amounts.Data));
+        int count = items.ReadInt32();
+        if (count is < 0 or > 300 || counts.ReadInt32() != count) throw new InvalidDataException($"{count} gifts");
+        var gifts = new List<(string, int)>();
+        for (int i = 0; i < count; i++)
+        {
+            int length = items.ReadInt32();
+            if (length is < 2 or > 256) throw new InvalidDataException($"gift name of {length}");
+            gifts.Add((System.Text.Encoding.UTF8.GetString(items.ReadBytes(length)).TrimEnd('\0'), counts.ReadInt32()));
+        }
+        return gifts;
     }
 
     // ---- messages ----

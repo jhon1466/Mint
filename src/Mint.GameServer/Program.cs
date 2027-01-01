@@ -138,6 +138,7 @@ if (mode == "serve")
     using var cts = new CancellationTokenSource();
     Console.CancelKeyPress += (_, e) => { e.Cancel = true; cts.Cancel(); };
     try { await Task.WhenAll(server.RunAsync(cts.Token), world.RunAsync(cts.Token)); } catch (OperationCanceledException) { }
+    finally { playerDb.SaveUnsaved(); }
     return 0;
 }
 

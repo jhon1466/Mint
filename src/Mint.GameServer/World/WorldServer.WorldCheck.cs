@@ -126,8 +126,22 @@ public sealed partial class WorldServer
             int ownLevel = Player().Characters!.First(c => c.CharacterId == "1051").Level;
             db.Update("check", p => p with { Quests = [new PlayerQuest("q110083", [], 0)] });
             await Team("lent team", ["1051", "1003", "1010", "1033"], 15);
-            var hurt = session.Battle.Apply(new(51, 2650, 2650, false, false, 9, new([1], 8, "1010", null), new([1], 8, "1051", null)), session.Trial, 0);
-            Expect(hurt is { Health: > 2570 and < 2590 }, $"hit on a lent character: {hurt?.Health}"); // official: 2583
+            // Official blows: what an enemy and a character lose in a story fight (F-337). The number shown is that of the client.
+            CombatSystem.Result? Fight(CombatSystem.Battle fight, float shown, float max, int with, bool own, string[] quests, bool dungeon = false)
+            {
+                var (mine, foe) = (new CombatSystem.NetCharacter([1], 8, "1051", null), new CombatSystem.NetCharacter([2], 8, null, "E2"));
+                var blow = new CombatSystem.Hit(shown, max, max, false, false, 9, own ? foe : mine, own ? mine : foe, false, with);
+                return fight.Apply(blow, CombatSystem.StoryLoss(data.Balance, blow, fight.MaxOf(blow.Source), quests, dungeon), 0);
+            }
+            foreach (var (shown, max, with, own, quest, loss) in new (float, float, int, bool, string, float)[]
+            {
+                (5, 2_400_000, 1759, false, "q110300", 1680), (25, 2_000_000, 269, false, "q110088", 9000), (8, 2_000_000, 2723, false, "", 2830), (4, 2_000_000, 275, false, "", 1700),
+                (54, 2798, 402, true, "q110083", 74), (54, 2883, 402, true, "q110083", 76), (63, 2883, 403, true, "q110083", 89), (77, 2798, 401, true, "q110083", 106), (63, 2650, 403, true, "q110083", 82),
+            })
+                Expect(Fight(new(), shown, max, with, own, [quest]) is { } struckBy && MathF.Abs(max - struckBy.Health - loss) < 0.6f && struckBy.Shown == (own ? (int)loss : (int)shown),
+                    $"story blow of attack {with} on {max}: {max - (Fight(new(), shown, max, with, own, [quest])?.Health ?? 0)} instead of {loss}");
+            Expect(Fight(new(), 500, 171_167, 1759, false, []) is { Health: 170_667 } && Fight(new(), 500, 100_000, 1759, false, [], true) is { Health: 99_500 }, "bosses of dungeons lose what the client says");
+            Expect(Fight(new(), 40, 1000, 402, true, []) is { Health: 960 }, "ordinary enemies hit as the client says");
             // The quest before MANISH ends with a transfer and with the lent team (E-61): the order is for who stays in control.
             async Task Moved(string what, string playing, string id, Func<PlayerProfile, PlayerProfile> change, string[] expected)
             {
@@ -152,7 +166,10 @@ public sealed partial class WorldServer
             await Moved("into MANISH", "1019", "HMLoading_q110081", p => p with { Quests = [new PlayerQuest("q110083", [], 0)] }, ["1051", "1003", "1010", "1033"]);
             await Moved("out of MANISH", "1003", "HM08_test", p => p with { Quests = doing }, ["1051", "1019"]);
             // A character that was lent and given back is told again when the player wins it, with the same serial.
-            Expect(session.Returned.Contains("1010"), "1010 was given back");
+            // The server writes it down in the background, after the new team is in place.
+            bool GivenBack() { lock (session.StoryLock) return session.Returned.Contains("1010"); }
+            for (int i = 0; i < 1500 && !GivenBack(); i++) await Task.Delay(20);
+            Expect(GivenBack(), "1010 was given back");
             uint place = session.SerialOf("1010");
             await server.WelcomeCharactersAsync(session, Player() with { Characters = [.. Player().Characters!, new PlayerCharacter("1010")] });
             Expect(Lines().Last(l => l.Contains("new characters")).EndsWith("1010") && !session.Returned.Contains("1010") && session.SerialOf("1010") == place, "1010 won after it was lent");
@@ -318,10 +335,10 @@ public sealed partial class WorldServer
             var ownHit = ClientRpcCheck.BuildRequest(3, sequences[3] += 1, CombatSystem.HitFn, CharacterSystem.PlayerControllerFunctionCount, Hit(40, 500, false, "1051"));
             int replies = await Packets(() => router.DispatchPacketAsync(session, ownHit));
             Expect(replies == 2, $"hit on an own character: answer and health, {replies} packets");
-            Expect(session.Battle.HealthOf("1051", 500) == 480, $"health after a hit {session.Battle.HealthOf("1051", 500)}");
+            Expect(session.Battle.HealthOf("1051", 500) == 460, $"health after a hit {session.Battle.HealthOf("1051", 500)}");
             await Call(3, CombatSystem.HitFn, Hit(40, 500, false, "1051"));
-            Expect(session.Battle.HealthOf("1051", 500) == 460, "two hits in a row add up");
-            await Call(3, CombatSystem.HitFn, Hit(5000, 460, false, "1051"));
+            Expect(session.Battle.HealthOf("1051", 500) == 420, "two hits in a row add up");
+            await Call(3, CombatSystem.HitFn, Hit(5000, 420, false, "1051"));
             Expect(session.Battle.HealthOf("1051", 500) == 1, "own character stops at 1");
             // Reaching a teleport point (RPC 853, type 7) heals: who, and the health of each one. Bits of the capture of 11:07.
             var voice = new BitWriter();
@@ -471,8 +488,17 @@ public sealed partial class WorldServer
             Expect(await Call(3, ExplorationSystem.InteractFn, At(chest.Actor)) > 8 && Has("gold") == 10000 && Has("Annulith") == 15 &&
                 Has("Equipment_BlueTicket") == 80 && Player().RoleExp == 10, "chest contents");
             Expect(await Call(3, ExplorationSystem.InteractFn, At(chest.Actor)) == 1 && Has("gold") == 10000, "same chest twice");
-            var fight = Find(c => c.Kind == "Envir");
-            Expect(await Call(3, ExplorationSystem.InteractFn, At(fight.Actor)) == 1, "chest whose reward is unknown");
+            // Every chest and raven of the map has a known reward (F-329). The first two are official openings.
+            var closed = data.World.Collectibles.Values.Where(c => ServerDrops.Resolve(data, c.DropId, 60, 8, new Random(1)) is not { Count: > 0 }).Select(c => c.DropId).Distinct().ToList();
+            Expect(closed.Count == 0, $"chests without a reward: {string.Join(", ", closed)}");
+            foreach (var (drop, item, amount) in new[] { ("drop_yahaha_a01_HunterBox_Lv3_001", "CharacterUpMaterial_lv3", 1), ("drop_yahaha_a01_CharacterUpBox_c_Lv1_001", "SkillUpMaterial_04_lv1", 1),
+                ("drop_yahaha_a01_WeaponUpMaterial_001", "WeaponUpMaterial_lv2", 1), ("drop_surprise_bank", "Fons", 200_000) })
+            {
+                var box = Find(c => c.DropId == drop && !c.NeedUnlock);
+                long had = Has(item);
+                Expect(await Call(3, ExplorationSystem.InteractFn, At(box.Actor)) > 4 && Has(item) == had + amount, $"opens {box.Item.Id}");
+                Expect(await Call(3, ExplorationSystem.InteractFn, At(box.Actor)) == 1 && Has(item) == had + amount, $"{box.Item.Id} twice");
+            }
             Expect(await Call(3, ExplorationSystem.InteractFn, At("BP_Unknown_C_1")) == 1, "unknown actor");
             // A sightseeing photo point opens its selfie camera from BPInteractFinished: the interaction must finish.
             Expect(await Call(3, ExplorationSystem.InteractFn, At("BP_WorldPhotoView_Base_C_UAID_BCFCE76BD52AB49D02_1902300038")) == 2,
@@ -505,6 +531,60 @@ public sealed partial class WorldServer
             long food = Has("Food_016");
             Expect(await Call(4, WorldFlagSystem.CommonFn, Take(bag.Point)) > 0 && Has("Food_016") == food + 1, "street item");
             Expect(await Call(4, WorldFlagSystem.CommonFn, Take(bag.Point)) == 0 && Has("Food_016") == food + 1, "same street item twice");
+            // Fixed items (F-329): wallets, shop goods and prison; one in each point, gone when taken and back in the next period.
+            var rows = PlayerRecords.LiveRows("RandomItemFixedRecord", Player(), data);
+            var placed = WorldFlagSystem.Fixed(data, Player(), DateTimeOffset.UtcNow).ToList();
+            var fixedTypes = data.World.RandomTypes.Values.Where(t => !t.Dynamic && data.World.RandomPoints.Values.Any(p => p.Type == t.Id)).ToList();
+            Expect(placed.Count > 150 && rows.Count == placed.Count && placed.Select(p => p.Point).Distinct().Count() == placed.Count, $"fixed items: {placed.Count}");
+            Expect(fixedTypes.Count == 27 && fixedTypes.All(t => placed.Any(p => data.World.RandomPoints[p.Point].Type == t.Id)), $"kinds of fixed items: {fixedTypes.Count}");
+            foreach (string sort in (string[])["InteractBox_A", "ShopStealGoods_Bakery", "ShopStealGoods_Medicine", "ShopStealGoods_2-Four", "PrisonDailyPick_soap"])
+            {
+                var one = placed.First(p => p.Item.StartsWith(sort, StringComparison.Ordinal));
+                string gift = ServerDrops.Resolve(data, data.World.RandomDrops[one.Item].DropId, 1, 0, new Random(1))![0].ItemId;
+                long had = Has(gift);
+                Expect(await Call(4, WorldFlagSystem.CommonFn, Take(one.Point)) > 0 && Has(gift) == had + 1, $"takes {one.Item}");
+                Expect(await Call(4, WorldFlagSystem.CommonFn, Take(one.Point)) == 0 && Has(gift) == had + 1, $"{one.Item} twice");
+                Expect(!WorldFlagSystem.Fixed(data, Player(), DateTimeOffset.UtcNow).Any(p => p.Point == one.Point) &&
+                    WorldFlagSystem.Fixed(data, Player(), DateTimeOffset.UtcNow.AddDays(8)).Any(p => data.World.RandomPoints[p.Point].Type == data.World.RandomPoints[one.Point].Type), $"{one.Item} leaves the map");
+            }
+            // Safes that fill up every week (F-329): interaction, common message 130 and their record.
+            Expect(data.World.WeeklySafes.Count == 10 && data.World.WeeklySafes.Values.All(d => ServerDrops.Resolve(data, d, 1, 0, new Random(1)) is { Count: > 0 }), "weekly safes");
+            Action<RpcWriter> OpenSafe(string point) => w =>
+            {
+                byte[] text = System.Text.Encoding.ASCII.GetBytes(point + "\0");
+                w.Raw.WriteBit(true); w.Raw.WriteUInt16(1); w.Raw.WriteByte(15); w.Raw.WriteInt32(text.Length + 4); w.Raw.WriteInt32(text.Length);
+                w.Raw.WriteBytes(text); w.Raw.WriteInt32(0); w.Raw.WriteInt32(130); w.Default();
+            };
+            long purse = Has("Fons");
+            Expect(await Call(3, ExplorationSystem.InteractFn, At("BP_WorldSafeBox_lV1_C_UAID_C87F54A8871058A902_1633786902")) == 2, "safe forced");
+            Expect(await Call(4, WorldFlagSystem.CommonFn, OpenSafe("HTTargetPoint_Safe_Box_Lv1_003_002")) > 0 && Has("Fons") == purse + 1250, "weekly safe");
+            Expect(await Call(4, WorldFlagSystem.CommonFn, OpenSafe("HTTargetPoint_Safe_Box_Lv1_003_002")) == 0 && Has("Fons") == purse + 1250, "weekly safe twice");
+            Expect(PlayerRecords.LiveRows("PointTreasureBoxRecord", Player(), data).Count == 1 && !WorldFlagSystem.OpenSafes(Player(), DateTimeOffset.UtcNow.AddDays(8).ToUnixTimeSeconds()).Any(), "record of the weekly safe");
+            // Nothing of the map is left without a reward (F-330): points, boxes of the street, clues of the hospital.
+            var without = data.World.Flags.Values.Select(f => f.DropId).Concat(data.World.RandomDrops.Values.Select(d => d.DropId)).Where(d => d is not ("" or "None")).Distinct()
+                .Where(d => ServerDrops.Resolve(data, d, 60, 0, new Random(1)) is not { } r || r.Count == 0 && !d.EndsWith("Lamp01_Painting", StringComparison.Ordinal)).ToList();
+            Expect(without.Count == 0, $"{without.Count} pickups without reward: {string.Join(" ", without.Take(12))}");
+            Expect(ServerDrops.Resolve(data, "drop_Hospital_Ending_Clue09", 1, 0, new Random(1)) is [{ ItemId: "MysteriousVisitorClue_4" }], "clue of the hospital");
+            Expect(await Call(3, WorldFlagSystem.SetFlagFn, w => w.Name("Yahaha_Mu_Lamp01_Painting").Bool(true)) == 0 && WorldFlagSystem.Active(Player(), "Yahaha_Mu_Lamp01_Painting", 0), "painting without an item");
+            // Shop goods (F-330): unseen they are free; seen, the assistant asks for their price.
+            Task<int> Theft(int type) => Call(4, WorldFlagSystem.CommonFn, w => OpActivitySystem.HottaMessage(WorldFlagSystem.CommonFn, type).Args(w));
+            (string Shop, IReadOnlyList<RewardSystem.Reward> Items, long Price) Debt() => ShopTheft.Debt(data, Player(), DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+            var goods = WorldFlagSystem.Fixed(data, Player(), DateTimeOffset.UtcNow).Where(p => data.World.RandomDrops[p.Item].Shop == "Shop_007_03_01").Take(3).ToList();
+            Expect(goods.Count == 3 && await Call(4, WorldFlagSystem.CommonFn, Take(goods[0].Point)) > 0 && Debt().Items.Count == 0, "taken without being seen");
+            Expect(await Theft(ShopTheft.Start) == 1 && await Call(4, WorldFlagSystem.CommonFn, Take(goods[1].Point)) > 1 && await Theft(ShopTheft.End) == 1, "taken in sight");
+            long owed = Debt().Price, money = Has("Fons");
+            Expect(Debt().Shop == "Shop_007_03_01" && owed > 0 && await Theft(ShopTheft.List) == 1, $"to pay: {owed}");
+            options.Database.Update("check", p => RewardSystem.Spend(p, [new("Fons", money)])!);
+            Expect(await Theft(ShopTheft.Pay) == 1 && Debt().Price == owed, "without money it is still to be paid");
+            options.Database.Update("check", p => RewardSystem.Apply(data, p, [new("Fons", money + owed)]));
+            Expect(await Theft(ShopTheft.Pay) > 1 && Has("Fons") == money && Debt().Items.Count == 0 && await Theft(ShopTheft.Pay) == 1 && Has("Fons") == money, "paid once");
+            Expect(await Theft(ShopTheft.Start) == 1 && await Call(4, WorldFlagSystem.CommonFn, Take(goods[2].Point)) > 1 && Debt().Price > 0 && await Theft(ShopTheft.Clear) == 0 && Debt().Price == 0 && Has("Fons") == money, "ran away with it");
+            foreach (var shelf in data.World.RandomDrops.Values.Where(d => d.Shop.Length > 0))
+            {
+                var seen = WorldFlagSystem.With(Player(), f => f["theft/open"] = new Mint.Database.WorldFlag(DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 30));
+                seen = ShopTheft.Took(seen, shelf.Shop, ServerDrops.Resolve(data, shelf.DropId, 1, 0, new Random(1))!, DateTimeOffset.UtcNow, []);
+                Expect(ShopTheft.Debt(data, seen, DateTimeOffset.UtcNow.ToUnixTimeSeconds()).Price > 0, $"price of {shelf.DropId} in {shelf.Shop}");
+            }
             options.Database.Update("check", p => WorldFlagSystem.Refresh(data, p, (0, 9e6, 0), DateTimeOffset.UtcNow, new Random(1))!.Player!);
             Expect(!WorldFlagSystem.Spawned(Player()).Any(), "street items left behind");
             // Vehicles (F-225, F-226): on the bar, called once, and their wear, all through the network.
@@ -514,9 +594,10 @@ public sealed partial class WorldServer
             Action<RpcWriter> ride = w => w.ItemId(InventorySystem.StackSolt, 9001).Int64(1).Wrappers(Wrapper.Name("1051"));
             Expect(await Call(4, QuickBarSystem.ShortcutUseFn, ride) == 3, "vehicle called");
             Expect(await Call(4, QuickBarSystem.ShortcutUseFn, ride) == 0, "vehicle called twice");
+            string broken = data.Progression.VehicleCondition["Vehicle015"].Parts.First(p => p.Endurance > 1).Part;
             await router.DispatchPacketAsync(session, ClientRpcCheck.BuildComponentRequest(sequences[4] = sequences.GetValueOrDefault(4) + 1, 8,
-                w => w.Int32(11).Wrappers(Wrapper.Name("vehicle015")), PlayerComponent.Vehicle.Guid, PlayerComponent.Vehicle.FunctionCount));
-            Expect(await Drain() == 1, "wear of the vehicle");
+                w => w.Int32(11).Wrappers(Wrapper.Name("vehicle015"), new Wrapper(36, new VehicleSystem.Bytes().Int(1).Text($"EImpactPart::{broken}").Float(1).ToArray(), "FVehicleBrokenData")), PlayerComponent.Vehicle.Guid, PlayerComponent.Vehicle.FunctionCount));
+            Expect(await Drain() == 1 && VehicleSystem.Tuned(data, Player(), "Vehicle015").Parts.First(p => p.Part == broken).Endurance == 1, "wear of the vehicle");
             // A race with a lent car (F-252): the server waits for the transfer and for the countdown by itself.
             Task<int> Race(int type, params Wrapper[] values) => Call(4, RacingSystem.RequestFn, w => w.Int32(type).Wrappers(values));
             string parked = Player().Transform;

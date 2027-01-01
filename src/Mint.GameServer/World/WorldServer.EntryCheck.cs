@@ -208,6 +208,14 @@ public sealed partial class WorldServer
                 await TakeAsync();
                 await server.FitParkAsync(session);
                 Expect((await TakeAsync()).Count == 0, $"{lent}: weapon given twice");
+                // The drop tower takes its weapon back and lends it again in the same game (E-91).
+                session.Pukaland = session.Pukaland with { Armed = false };
+                await server.FitParkAsync(session);
+                Expect(mine.BuffOf(shot) is null && Wears() && session.Weapons.TryGetValue(pawn.ActorGuid, out var usually) == usual && usually != held, $"{lent}: weapon kept after giving it back");
+                session.Pukaland = session.Pukaland with { Armed = true };
+                await server.FitParkAsync(session);
+                Expect(mine.BuffOf(shot) is not null && mine.CanUse(ability), $"{lent}: weapon not lent again");
+                await TakeAsync();
                 session.Pukaland = session.Pukaland with { Over = true, Armed = false };
                 await server.FitParkAsync(session);
                 Expect(mine.BuffOf(shot) is null && !mine.CanUse(ability) && info.Effects.All(e => mine.BuffOf(e) is null), $"{lent}: the weapon stays");
@@ -327,6 +335,25 @@ public sealed partial class WorldServer
             try { await entry; } catch (OperationCanceledException) { }
             options.Database.Update("check", p => p with { Map = null, Events = p.Events! with { Clones = CloneSystem.Of(p) with { Inside = "" } } });
             Expect(!options.GetCharacterProgress("1051").Lent, "the own character stays marked after leaving");
+
+            // The character is handed over when the client says that it has loaded it, not after a fixed time (E-103).
+            begun = false;
+            var quick = new WorldServer(0, l => { if (l.Contains("world initial state sent")) begun = true; }, options) { _udp = udp, _pawnLoadDelay = TimeSpan.Zero, EntryDelay = TimeSpan.FromSeconds(30) };
+            var quickState = new ControlSessionState(1, 1, 1, new byte[16]);
+            quick._connected[endpoint] = new byte[20];
+            quick._controlStates[endpoint] = quickState;
+            using var stopQuick = new CancellationTokenSource();
+            var quickEntry = quick.SendInitialReplicationAsync(endpoint, quickState, stopQuick.Token);
+            while (!begun && !quickEntry.IsCompleted) await Task.Delay(5);
+            await Task.Delay(500);
+            var arriving = quick._sessions[endpoint];
+            Expect(!arriving.InitialSyncComplete, "the character is handed over before the client has loaded it");
+            await quick.HandleRequestAsync(arriving, 3, CharacterLoadedFn, new RpcReader(new BitReader([]), 0));
+            for (int i = 0; i < 100 && !arriving.InitialSyncComplete; i++) await Task.Delay(50);
+            Expect(arriving.InitialSyncComplete, "the player waits although the client has loaded the character");
+            stopQuick.Cancel();
+            try { await quickEntry; } catch (OperationCanceledException) { }
+            while (sink.Available > 0) await sink.ReceiveAsync();
 
             // An effect of the park waits until the client has loaded it: flag in the header, and its number after the names.
             var basis = new byte[16];

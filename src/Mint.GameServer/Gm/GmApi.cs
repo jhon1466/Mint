@@ -156,9 +156,9 @@ internal sealed class GmApi(GameDataManager data, PlayerDatabase database, World
         if (!data.Equipment.Modules.TryGetValue(id, out var info)) return Outcome.Refuse($"el módulo {id} no existe");
         if (amount is < 1 or > MaxModules) return Outcome.Refuse($"la cantidad debe estar entre 1 y {MaxModules}");
         if (level < 0 || level > info.MaxLevel) return Outcome.Refuse($"el nivel debe estar entre 0 y {info.MaxLevel}");
-        uint next = p.NextItemSerial;
-        var added = Enumerable.Range(0, (int)amount).Select(_ => ModuleSystem.Create(data.Equipment, id, next++, DateTimeOffset.UtcNow.ToUnixTimeSeconds(), Random.Shared) with { Level = level }).ToList();
-        var after = p with { Modules = [.. p.Modules ?? [], .. added], NextItemSerial = next };
+        // By the same road as a prize of the game, so that achievements and tasks count them (E-95); only the level is chosen here.
+        var given = RewardSystem.Apply(data, p, [new(id, amount)]);
+        var after = given with { Modules = [.. given.Modules!.Select(m => m.Serial >= p.NextItemSerial ? m with { Level = level } : m)] };
         var messages = new List<Outgoing>();
         ProgressionSystem.AddStacks(messages, p, after, Reason, toast: true);
         return new Outcome(after, $"{amount} x {id}", messages);
@@ -309,6 +309,7 @@ internal sealed class GmApi(GameDataManager data, PlayerDatabase database, World
         var messages = new List<Outgoing>();
         // Bulk outfit gifts can be ~80 items: the add notifications are enough; skip 80 extra toasts.
         ProgressionSystem.AddStacks(messages, p, after, Reason, toast: false);
+        foreach (string id in ids) after = ShopSystem.Tell(data, after, id, 1, messages, Random.Shared);
         return new Outcome(after, $"trajes: {string.Join(", ", ids)}", messages);
     }
 
@@ -321,6 +322,7 @@ internal sealed class GmApi(GameDataManager data, PlayerDatabase database, World
         var after = RewardSystem.Apply(data, p, ids.Select(id => new RewardSystem.Reward(id, 1)).ToList());
         var messages = new List<Outgoing>();
         ProgressionSystem.AddStacks(messages, p, after, Reason, toast: false);
+        foreach (string id in ids) after = ShopSystem.Tell(data, after, id, 1, messages, Random.Shared);
         return new Outcome(after, $"vehículos: {string.Join(", ", ids)}", messages);
     }
 
@@ -331,6 +333,7 @@ internal sealed class GmApi(GameDataManager data, PlayerDatabase database, World
         var messages = new List<Outgoing>();
         ExplorationSystem.AddRoleExp(data, messages, p, after);
         ProgressionSystem.AddStacks(messages, p, after, Reason, toast: true);
+        foreach (var reward in rewards) after = ShopSystem.Tell(data, after, reward.ItemId, reward.Amount, messages, Random.Shared);
         return new Outcome(after, text, messages);
     }
 
@@ -353,7 +356,10 @@ internal sealed class GmApi(GameDataManager data, PlayerDatabase database, World
         var known = (p.Teleports ?? []).Where(t => t.Unlocked != 0).Select(t => t.PointId).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var missing = data.BigWorldTeleports.Where(t => !known.Contains(t.Id)).Select(t => new PlayerTeleport(t.Id)).ToList();
         if (missing.Count == 0) return Outcome.Refuse("ya tiene todos los teletransportes");
-        return new Outcome(p with { Teleports = [.. (p.Teleports ?? []).Where(t => known.Contains(t.PointId)), .. missing] }, $"{missing.Count} teletransportes abiertos", []);
+        // The towers also open their part of the map, as when they are reached on foot.
+        var fog = missing.Select(t => data.TeleportPoints.GetValueOrDefault(t.PointId)).Where(t => t is { RewardId: "drop_WertheimerTower", UnlockFogId.Length: > 0 }).Select(t => t!.UnlockFogId).Distinct();
+        return new Outcome(p with { Teleports = [.. (p.Teleports ?? []).Where(t => known.Contains(t.PointId)), .. missing] }, $"{missing.Count} teletransportes abiertos",
+            [.. fog.Select(id => new StateRpc(ExplorationSystem.UnlockFogFn, w => w.Text(id).Bool(true)))]);
     }
 
     object Catalog() => new

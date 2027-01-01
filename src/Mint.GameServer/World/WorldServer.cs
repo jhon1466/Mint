@@ -570,10 +570,13 @@ public sealed partial class WorldServer(int port, Action<string> log, WorldRepli
 
             log($"[{endpoint}] world initial state sent ({5 + benchActors.Count} actors, {1 + initialActiveDataLayers.Length + initialRemovedLoadedDataLayers.Length} DataLayer RPCs, {ownedCharacters.Count} chars, {formationCount}-char formation, {functionIds.Count} functions)");
 
-            // Wait ~6.5s so ch4 (BP_PlayerStateBase_C + subobject InventoryComponent NetGUID=10) and
-            // ch5 (Player_075_Oneiroi_C) finish async-loading before sending ClientInventoryNotifyMessage
-            // (which resolves pInventory=10) and possession RPCs (fn=42 ClientRestart + fn=43 ClientRetryClientRestart).
-            await Task.Delay(EntryDelay, ct);
+            // ch4 (player state with its inventory component) and the controlled pawn must be loaded before the inventory
+            // and possession RPCs refer to them. The client says when: a fixed time kept it on the loading screen (E-103).
+            var waiting = System.Diagnostics.Stopwatch.StartNew();
+            if (await Task.WhenAny(session.CharacterLoaded.Task, Task.Delay(EntryDelay, ct)) == session.CharacterLoaded.Task)
+                await Task.Delay(200, ct);
+            ct.ThrowIfCancellationRequested();
+            log($"[{endpoint}] character {(session.CharacterLoaded.Task.IsCompleted ? "loaded" : "not announced")} after {waiting.Elapsed.TotalSeconds:0.0} s");
             if (!_controlStates.TryGetValue(endpoint, out var stillCurrent) || !ReferenceEquals(stillCurrent, state))
                 return;
 
@@ -1191,7 +1194,8 @@ public sealed partial class WorldServer(int port, Action<string> log, WorldRepli
                     else if (_sessions.TryGetValue(from, out var liveSession) && _rpcRouter is not null)
                     {
                         liveSession.LastInputMs = Environment.TickCount64;
-                        await _rpcRouter.DispatchPacketAsync(liveSession, packet);
+                        // Not here: while an answer saves the account, the confirmations behind it would wait to be read (E-102).
+                        liveSession.Receive(packet, p => _rpcRouter.DispatchPacketAsync(liveSession, p), log);
                     }
                     else if (_earlyPackets.TryGetValue(from, out var early) && early.Count < 4096)
                         early.Enqueue(packet);

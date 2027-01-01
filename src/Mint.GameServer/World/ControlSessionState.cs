@@ -9,19 +9,27 @@ internal readonly record struct ControlPacketStateSnapshot(
 internal sealed class ControlSessionState(int nextServerSequence, int lastClientAcked,
     uint ackedHistory, byte[] basisPacket)
 {
-    sealed class UnackedPacket(int lastPacketSeq, byte[] packet, long lastSentMs)
+    sealed class UnackedPacket(long number, byte[] packet, long lastSentMs)
     {
-        public int LastPacketSeq = lastPacketSeq;
+        public long Number = number;
         public byte[] Packet = packet;
         public long LastSentMs = lastSentMs;
     }
 
     const int SequenceMask = 0x3FFF;
     const int HalfSequenceSpace = 0x2000;
+    /// <summary>
+    /// Packets on their way while repeating. The client follows 256 between two confirmations; beyond that it throws everything
+    /// away until it is answered, and repeating hundreds of tiny messages at once kept it there (cut of 01/01, E-102).
+    /// </summary>
+    const int RepeatWindow = 128, RepeatAlways = 16;
 
     readonly object _sync = new();
     readonly List<UnackedPacket> _unacked = [];
     int _nextServerSequence = nextServerSequence & SequenceMask;
+    // The same count without going round every 16384 packets: an old lost message must not look like a new one that arrived.
+    long _sent = SequenceMask + 1;
+    long _confirmed = SequenceMask;
     int _lastClientAcked = lastClientAcked & SequenceMask;
     uint _ackedHistory = ackedHistory;
     int _highestClientSequence = lastClientAcked & SequenceMask;
@@ -130,7 +138,7 @@ internal sealed class ControlSessionState(int nextServerSequence, int lastClient
     /// </summary>
     public void TrackReliablePacket(int packetSequence, byte[] packet, long nowMs)
     {
-        lock (_sync) _unacked.Add(new UnackedPacket(packetSequence & SequenceMask, packet, nowMs));
+        lock (_sync) _unacked.Add(new UnackedPacket(NumberOf(packetSequence), packet, nowMs));
     }
 
     public int PendingReliable { get { lock (_sync) return _unacked.Count; } }
@@ -145,14 +153,19 @@ internal sealed class ControlSessionState(int nextServerSequence, int lastClient
         {
             long silent = nowMs - _heardMs;
             _heardMs = nowMs;
+            long confirmed = NumberOf(clientAckOfServerSeq);
+            _confirmed = Math.Max(_confirmed, confirmed);
             for (int i = _unacked.Count - 1; i >= 0; i--)
             {
-                int delta = (clientAckOfServerSeq - _unacked[i].LastPacketSeq) & SequenceMask;
-                if (delta < history.Length * 32 && ((history[delta >> 5] >> (delta & 31)) & 1u) != 0) _unacked.RemoveAt(i);
+                long delta = confirmed - _unacked[i].Number;
+                if (delta >= 0 && delta < history.Length * 32 && ((history[(int)(delta >> 5)] >> (int)(delta & 31)) & 1u) != 0) _unacked.RemoveAt(i);
             }
             return silent;
         }
     }
+
+    /// <summary>The last packet sent with that sequence.</summary>
+    long NumberOf(int sequence) => _sent - 1 - ((_nextServerSequence - 1 - sequence) & SequenceMask);
 
     /// <summary>
     /// What was not confirmed, oldest first. Only what the client had time to answer: while it is frozen (loading a map) it
@@ -167,13 +180,15 @@ internal sealed class ControlSessionState(int nextServerSequence, int lastClient
             foreach (var entry in _unacked)
             {
                 if (bytes >= maxBytesPerTick) break;
+                // What was lost also counts as on its way, so a few always go: their confirmation opens the window again.
+                if (toSend.Count >= RepeatAlways && _sent - 1 - _confirmed >= RepeatWindow) break;
                 if (_heardMs <= entry.LastSentMs || nowMs - entry.LastSentMs < retryIntervalMs) continue;
                 _lastClientAcked = _highestClientSequence;
                 _ackedHistory = _receiveHistory;
                 var fresh = Snapshot(_lastClientAcked, _ackedHistory);
                 CommitOutgoing();
                 entry.Packet = ControlPacket.RestampHeader(entry.Packet, fresh.Sequence, fresh.ClientAck, fresh.ClientHistory);
-                entry.LastPacketSeq = fresh.Sequence;
+                entry.Number = _sent - 1;
                 entry.LastSentMs = nowMs;
                 bytes += entry.Packet.Length;
                 toSend.Add(entry.Packet);
@@ -193,5 +208,9 @@ internal sealed class ControlSessionState(int nextServerSequence, int lastClient
     ControlPacketStateSnapshot Snapshot(int clientAck, uint clientHistory)
         => new(_nextServerSequence, clientAck, clientHistory, 50);
 
-    void CommitOutgoing() => _nextServerSequence = (_nextServerSequence + 1) & SequenceMask;
+    void CommitOutgoing()
+    {
+        _nextServerSequence = (_nextServerSequence + 1) & SequenceMask;
+        _sent++;
+    }
 }

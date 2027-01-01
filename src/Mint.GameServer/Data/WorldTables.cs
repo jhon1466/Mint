@@ -17,8 +17,11 @@ public sealed record Collectible(string Kind, string Id, string AreaId, int Inde
 /// <summary>Row of a YaHaHa table: <paramref name="Index"/> is its bit in the record <paramref name="Table"/>.</summary>
 public sealed record MapFlag(string Id, string Table, int Index, int CooldownMinutes, string DropId);
 public sealed record RandomPoint(string Id, string Type, double X, double Y, double ProtectDistance);
-public sealed record RandomType(string Id, double Range, bool Dynamic, IReadOnlyList<string> Items);
-public sealed record RandomDrop(string DropId, int WeeklyLimit);
+/// <param name="Hour">Hour of the weekly (Monday) or daily renewal.</param>
+public sealed record RandomType(string Id, double Range, bool Dynamic, IReadOnlyList<string> Items, int Hour = 5, bool Daily = false);
+/// <param name="Count">How many of them a fixed type places in each period.</param>
+/// <param name="Shop">Shop that it is taken from, for the goods of a shelf.</param>
+public sealed record RandomDrop(string DropId, int WeeklyLimit, int Count = 1, string Shop = "");
 
 /// <param name="Type">Name in EObjectiveType without its prefix: TALK, KILL, CONVOY...</param>
 /// <param name="Seconds">CONVOY: how long it lasts. The server finishes it.</param>
@@ -29,6 +32,8 @@ public sealed record QuestObjective(string Id, int Amount, bool Optional, string
     public IReadOnlyList<string> Targets { get; init; } = [];
     /// <summary>ITEM_BAG: counts what is won from now on, or what is <paramref name="Used"/>, instead of what the player has.</summary>
     public (bool Added, bool Used) OnlyNew { get; init; }
+    /// <summary>CompleteTeleport: where the player goes when the step ends, written in the quest itself. Its level is empty if the quest does not say it.</summary>
+    public (TransferPoint Point, int LoadingType)? Arrival { get; init; }
     public bool Accepts(IReadOnlyList<string> what) => Targets.Count == 0 || what.Any(w => Targets.Contains(w, StringComparer.OrdinalIgnoreCase));
 }
 /// <summary>Destination of DT_TransferDataTable.</summary>
@@ -59,11 +64,13 @@ public sealed record TrialTeam(string TrialId, IReadOnlyList<TrialCharacter> Cha
     }
 }
 /// <summary>Map layer that exists between two quests (LocalPlayerDataLayerTable).</summary>
-public sealed record QuestLayer(string Name, string Begin, string End, bool OnlyLoad, string Asset = "");
+public sealed record QuestLayer(string Name, string Begin, string End, bool OnlyLoad, string Map);
 public sealed record QuestInfo(string Id, bool Enabled, bool AnyObjective, IReadOnlyList<QuestObjective> Objectives, IReadOnlyList<string> PreQuests,
     bool AnyPreQuest, int NeedLevel, IReadOnlyList<string> Next, bool AutoNext, bool NeedSubmit, bool Loop, string AwardDropId, bool ShowAward,
     string UnlockTeleportId, bool Main = false, string TrialId = "", QuestLocation? Location = null)
 {
+    /// <summary>One objective after another (EQPT_SEQUENCE); in the other quests all of them count from the start.</summary>
+    public bool Ordered { get; init; }
     /// <summary>Effects that the server puts on the player while the quest is in progress (BuffInfo, F-281).</summary>
     public IReadOnlyList<string> Effects { get; init; } = [];
     /// <summary>The mission of the journal this step belongs to, its place in it and its kind (ChapterID, ChapterProgress, QuestType).</summary>
@@ -101,6 +108,8 @@ public sealed class WorldTables
 
     /// <summary>By level actor name, which is how the client names the target of an interaction.</summary>
     public Dictionary<string, Collectible> ByActor { get; } = new(Ids);
+    /// <summary>Safes of the map that fill up again every week: point -> reward (F-329).</summary>
+    public Dictionary<string, string> WeeklySafes { get; } = new(Ids);
     public Dictionary<string, MapFlag> Flags { get; } = new(Ids);
     public Dictionary<string, RandomPoint> RandomPoints { get; } = new(Ids);
     public Dictionary<string, RandomType> RandomTypes { get; } = new(Ids);
@@ -120,12 +129,10 @@ public sealed class WorldTables
     /// <summary>Layer instances by the name of their asset.</summary>
     public Dictionary<string, string> LayerNames { get; private set; } = new(Ids);
 
-    /// <summary>Layers of another map mean nothing to the client: each map keeps its own in its folder.</summary>
+    /// <summary>Layers of another map mean nothing to the client: each map has its own, and some assets are in two maps with different names.</summary>
     public bool IsOn(QuestLayer layer, string map)
     {
-        string? owner = Levels.Where(l => l.Key != QuestSystemMap && layer.Asset.StartsWith(l.Value.Folder, StringComparison.OrdinalIgnoreCase)).Select(l => l.Value.Folder).FirstOrDefault();
-        return map.Equals(QuestSystemMap, StringComparison.OrdinalIgnoreCase) ? owner is null
-            : owner is not null && Levels.TryGetValue(map, out var level) && owner.Equals(level.Folder, StringComparison.OrdinalIgnoreCase);
+        return layer.Map.Equals(map, StringComparison.OrdinalIgnoreCase);
     }
     const string QuestSystemMap = "XL_map_bigworld_test";
     public List<QuestLayer> Layers { get; } = [];
@@ -209,11 +216,13 @@ public sealed class WorldTables
             t.RandomPoints[id] = new RandomPoint(id, Text(v, "RandomTypeName"), Real(p, "X"), Real(p, "Y"), Real(v, "ProtectDistance"));
         });
         Rows(Path.Combine(directory, "RandomItem", "DT_RandomItemType.json"), (id, v) => t.RandomTypes[id] = new RandomType(id, Real(v, "Range"),
-            Text(v, "GenerateType").EndsWith("::DynamicType", StringComparison.Ordinal), Items(v, "DropItemArray").Select(i => i.GetString() ?? "").ToList()));
+            Text(v, "GenerateType").EndsWith("::DynamicType", StringComparison.Ordinal), Items(v, "DropItemArray").Select(i => i.GetString() ?? "").ToList(),
+            Number(v, "RefreshTime"), Text(v, "RefreshTimerClock") == "DailyReset"));
         Rows(Path.Combine(directory, "RandomItem", "DT_RandomItemDrop.json"), (id, v) =>
-            t.RandomDrops[id] = new RandomDrop(Text(v, "AwardDropID"), Number(v, "PickUpMaxCount")));
+            t.RandomDrops[id] = new RandomDrop(Text(v, "AwardDropID"), Number(v, "PickUpMaxCount"), Math.Max(1, Number(v, "Count")), Text(v, "ShopID") is "None" ? "" : Text(v, "ShopID")));
         Rows(Path.Combine(directory, "Treasurebox_LevelActors.json"), (actor, v) =>
         {
+            if (Text(v, "Kind") == "WeeklySafe") { t.WeeklySafes[Text(v, "Id")] = Text(v, "DropID"); return; }
             var c = new Collectible(Text(v, "Kind"), Text(v, "Id"), Text(v, "AreaId"), Number(v, "Index"), Text(v, "DropID"), Bool(v, "NeedUnlock"))
             {
                 Guards = Text(v, "Guards") is { Length: > 0 } guards ? Systems.VisionSystem.SpawnerHex(guards) : "", GuardCount = Number(v, "GuardCount"),
@@ -239,7 +248,7 @@ public sealed class WorldTables
                 t.Quests.TryAdd(id, new QuestInfo(id, Bool(v, "bEnabled"), Text(v, "ObjectiveType").EndsWith("_CHOICE", StringComparison.Ordinal),
                     Items(v, "ObjectivesInfo").Select(o => new QuestObjective(Text(o, "ObjectiveID"), Math.Max(1, Number(o, "Amount")), Bool(o, "Optional"),
                         Text(o, "ObjectiveType").Split("EOT_")[^1], Real(o, "ConvoyProtectTime"), Named(Text(o, "NeedArriveMapName")) ? Text(o, "NeedArriveMapName") : "",
-                        Named(Text(o, "CompleteTeleportID")) ? Text(o, "CompleteTeleportID") : "") { Targets = Targets(o), OnlyNew = (Bool(o, "bNeedNewAdd"), Bool(o, "bUseItem")) }).ToList(),
+                        Named(Text(o, "CompleteTeleportID")) ? Text(o, "CompleteTeleportID") : "") { Targets = Targets(o), OnlyNew = (Bool(o, "bNeedNewAdd"), Bool(o, "bUseItem")), Arrival = Arrival(o) }).ToList(),
                     Items(v, "PreQuests").Select(p => Text(p, "PreQuestName")).Where(Named).ToList(),
                     Text(v, "PreQuestConditionType").EndsWith("::Or", StringComparison.Ordinal), Number(v, "NeedLevel"),
                     Items(v, "NextQuests").Select(n => n.GetString() ?? "").Where(Named).ToList(), Bool(v, "bAutoNext"), Bool(v, "NeedSubmit"),
@@ -249,6 +258,7 @@ public sealed class WorldTables
                     Text(v, "ChapterID") is var chapter && (chapter.StartsWith("MU", StringComparison.Ordinal) || chapter.StartsWith("MP", StringComparison.Ordinal)),
                     Named(Text(v, "TrialCharacterID")) ? Text(v, "TrialCharacterID") : "", Location(v))
                 {
+                    Ordered = Text(v, "ObjectiveType").EndsWith("_SEQUENCE", StringComparison.Ordinal),
                     Mission = Named(Text(v, "ChapterID")) ? Text(v, "ChapterID") : "", Order = Real(v, "ChapterProgress"), Kind = Text(v, "QuestType").Split("EQT_")[^1],
                     Effects = v.TryGetProperty("BuffInfo", out var buffs) && buffs.ValueKind == JsonValueKind.Object
                         ? [.. Items(buffs, "AddBuffList").Select(b => Text(b, "AssetPathName")).Where(Named).Select(p => p[(p.LastIndexOf('/') + 1)..].Split('.')[0])] : [],
@@ -280,17 +290,21 @@ public sealed class WorldTables
         if (File.Exists(levelsFile))
             foreach (var (level, info) in JsonSerializer.Deserialize<Dictionary<string, LevelInfo>>(File.ReadAllText(levelsFile))!) t.Levels[level] = info;
         Rows(Path.Combine(directory, "DT_LoadingConfig.json"), (id, _) => { if (id.EndsWith("_Exit", StringComparison.OrdinalIgnoreCase)) t.ExitLoadings.Add(id); });
-        // The table names the layer asset; the client's own log says which layer instance it is (F-164).
+        // The table names the layer asset; the WorldDataLayers of each map say which layer instance it is there
+        // (Mint.LevelActors --layers, F-333). Without its name the server cannot turn a layer on, and nothing in it appears.
         string namesFile = Path.Combine(directory, "Mint", "DataLayerNames.json");
         var names = File.Exists(namesFile)
-            ? new Dictionary<string, string>(JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(namesFile))!, Ids) : new Dictionary<string, string>(Ids);
-        t.LayerNames = names;
+            ? JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, string>>>(File.ReadAllText(namesFile))!.ToDictionary(m => m.Key, m => new Dictionary<string, string>(m.Value, Ids), Ids)
+            : new Dictionary<string, Dictionary<string, string>>(Ids);
+        foreach (var map in names.OrderBy(m => m.Key == QuestSystemMap)) // the city last: its name is the one that stays
+            foreach (var (asset, layer) in map.Value) t.LayerNames[asset] = layer;
         Rows(Path.Combine(directory, "LocalPlayerDataLayerTable.json"), (_, v) =>
         {
             if (Bool(v, "bOnlyInVisibleActors")) return;
             foreach (var asset in Items(v, "DataLayerAssets"))
-                if (names.TryGetValue(Text(asset, "AssetPathName").Split('.')[^1], out string? layer))
-                    t.Layers.Add(new QuestLayer(layer, Text(v, "BeginQuest"), Text(v, "EndQuest"), Bool(v, "bOnlyLoad"), Text(asset, "AssetPathName")));
+                foreach (var (map, layers) in names)
+                    if (layers.TryGetValue(Text(asset, "AssetPathName").Split('.')[^1], out string? layer))
+                        t.Layers.Add(new QuestLayer(layer, Text(v, "BeginQuest"), Text(v, "EndQuest"), Bool(v, "bOnlyLoad"), map));
         });
         foreach (var quest in t.Quests.Values) t.Reachable.UnionWith(quest.Next);
         t.LayersByBegin = t.Layers.ToLookup(l => l.Begin, Ids);
@@ -307,6 +321,22 @@ public sealed class WorldTables
     }
 
     /// <summary>Pitch, yaw and roll of a rotation (FQuat::Rotator).</summary>
+    static readonly string[] LoadingTypes = ["AutoWaitLoading", "AutoWaitLoading_FadeOut", "AutoWaitLoading_NoUI", "ForceTransfer_FadeOut", "ForceTransfer", "ForceTransfer_NoLimitMoving"];
+
+    /// <summary>FObjCompletedTeleport. bKeepPlayerRotation: the camera follows the character, so the order does not carry one.</summary>
+    static (TransferPoint, int)? Arrival(JsonElement step)
+    {
+        if (step.ValueKind != JsonValueKind.Object || !step.TryGetProperty("CompleteTeleport", out var t) || t.ValueKind != JsonValueKind.Object || !t.TryGetProperty("CompletedTeleportPosition", out var p)) return null;
+        var at = (Real(p, "X"), Real(p, "Y"), Real(p, "Z"));
+        if (at is (0, 0, 0)) return null;
+        (double, double, double) Turn(string name) => t.TryGetProperty(name, out var r) && r.ValueKind == JsonValueKind.Object
+            ? (Math.IEEERemainder(Real(r, "Pitch"), 360), Math.IEEERemainder(Real(r, "Yaw"), 360), Math.IEEERemainder(Real(r, "Roll"), 360)) : default;
+        var (pitch, yaw, roll) = Turn("CompletedRotation");
+        string map = step.TryGetProperty("TrackInfo", out var track) && track.ValueKind == JsonValueKind.Object && Named(Text(track, "TrackMapName")) ? Text(track, "TrackMapName") : "";
+        return (new TransferPoint(map, FormattableString.Invariant($"{at.Item1:F6},{at.Item2:F6},{at.Item3:F6}|{pitch:F6},{yaw:F6},{roll:F6}|1.000000,1.000000,1.000000"),
+            Bool(t, "bKeepPlayerRotation") ? null : Turn("CameraRotation")), Math.Max(0, Array.IndexOf(LoadingTypes, Text(t, "LoadingUIType").Split(':')[^1])));
+    }
+
     internal static string Rotator(double x, double y, double z, double w)
     {
         const double degrees = 180 / Math.PI;

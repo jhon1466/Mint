@@ -13,8 +13,8 @@ namespace Mint.GameServer.Systems;
 internal static class WorldFlagSystem
 {
     public const int SetFlagFn = 174, CommonFn = 614;
-    const int PickUpRandomType = 110, FlagReason = 43, RandomReason = 86;
-    const string Spawn = "spawn/", Picked = "picked/", Count = "count/";
+    const int PickUpRandomType = 110, OpenSafeType = 130, FlagReason = 43, RandomReason = 86;
+    const string Spawn = "spawn/", Picked = "picked/", Count = "count/", Safe = "safe/";
     /// <summary>The official record stores the reset in server time, UTC-5 for this region.</summary>
     const long ServerOffsetSeconds = -5 * 3600;
 
@@ -27,6 +27,8 @@ internal static class WorldFlagSystem
         {
             string point = args.HottaText(out int type, 15);
             if (type == PickUpRandomType) return PickUp(data, player, point, now, random);
+            if (type == OpenSafeType) return OpenSafe(data, player, point, now, random);
+            if (ShopTheft.Handle(data, player, type, now) is { } theft) return theft;
         }
         catch (InvalidDataException) { }
         args.Raw.Position = start; // another message, for the shops
@@ -36,7 +38,7 @@ internal static class WorldFlagSystem
     public static bool Active(PlayerProfile player, string key, long now) =>
         player.WorldFlags?.GetValueOrDefault(key) is { } flag && (flag.ResetUnixSeconds == 0 || flag.ResetUnixSeconds > now);
 
-    static PlayerProfile With(PlayerProfile player, Action<Dictionary<string, WorldFlag>> change)
+    internal static PlayerProfile With(PlayerProfile player, Action<Dictionary<string, WorldFlag>> change)
     {
         var flags = new Dictionary<string, WorldFlag>(player.WorldFlags ?? [], StringComparer.OrdinalIgnoreCase);
         change(flags);
@@ -59,19 +61,11 @@ internal static class WorldFlagSystem
         var after = player;
         if (rewarded)
         {
-            if (RewardOf(data, row.DropId, random) is not { } rewards) return Outcome.Refuse($"{row.Id}: reward {row.DropId} is not in the game tables");
+            if (ServerDrops.Resolve(data, row.DropId, player.RoleLevel, AppraisalSystem.Current(data, player), random) is not { } rewards) return Outcome.Refuse($"{row.Id}: reward {row.DropId} is not in the game tables");
             after = RewardSystem.Apply(data, player, rewards);
             ProgressionSystem.AddStacks(messages, player, after, FlagReason, toast: true);
         }
         return new Outcome(With(after, f => f[row.Id] = new WorldFlag(row.CooldownMinutes > 0 ? now + row.CooldownMinutes * 60L : 0)), $"{row.Id} on", messages);
-    }
-
-    /// <summary>Many server-only groups name their item: "drop_yahaha_a01_Food_016" gave one Food_016, "drop_Coupon_007" one Coupon_007.</summary>
-    static IReadOnlyList<Reward>? RewardOf(GameDataManager data, string drop, Random random)
-    {
-        if (RewardSystem.Resolve(data, drop, 1, 0, random) is { } known) return known;
-        var named = Regex.Match(drop, @"^drop_(?:yahaha_a\d+_)?(\w+)$", RegexOptions.IgnoreCase);
-        return named.Success && data.Progression.Items.ContainsKey(named.Groups[1].Value) ? [new Reward(named.Groups[1].Value, 1)] : null;
     }
 
     /// <summary>YaHaHa id of a coupon placed in the map: its blueprint carries the number.</summary>
@@ -80,14 +74,15 @@ internal static class WorldFlagSystem
 
     static Outcome PickUp(GameDataManager data, PlayerProfile player, string point, DateTimeOffset at, Random random)
     {
-        if (player.WorldFlags?.GetValueOrDefault(Spawn + point) is not { Detail: { } item } || !data.World.RandomDrops.TryGetValue(item, out var drop))
-            return Outcome.Refuse($"nothing to pick up at {point}");
-        if (RewardOf(data, drop.DropId, random) is not { } rewards) return Outcome.Refuse($"{item}: unknown reward {drop.DropId}");
+        string? item = player.WorldFlags?.GetValueOrDefault(Spawn + point)?.Detail ?? Fixed(data, player, at).FirstOrDefault(f => f.Point.Equals(point, StringComparison.OrdinalIgnoreCase)).Item;
+        if (item is null || !data.World.RandomDrops.TryGetValue(item, out var drop)) return Outcome.Refuse($"nothing to pick up at {point}");
+        if (ServerDrops.Resolve(data, drop.DropId, player.RoleLevel, AppraisalSystem.Current(data, player), random) is not { } rewards) return Outcome.Refuse($"{item}: unknown reward {drop.DropId}");
         var after = RewardSystem.Apply(data, player, rewards);
         var messages = new List<Outgoing>();
         ProgressionSystem.AddStacks(messages, player, after, RandomReason, toast: true);
-        long now = at.ToUnixTimeSeconds(), reset = NextWeek(at);
+        long now = at.ToUnixTimeSeconds(), reset = Renewal(data.World.RandomTypes[data.World.RandomPoints[point].Type], at);
         int count = Active(player, Count + item, now) ? int.Parse(player.WorldFlags![Count + item].Detail ?? "0") : 0;
+        after = ShopTheft.Took(after, drop.Shop, rewards, at, messages);
         return new Outcome(With(after, f =>
         {
             f.Remove(Spawn + point);
@@ -96,8 +91,60 @@ internal static class WorldFlagSystem
         }), $"picked up {item} at {point}", messages);
     }
 
-    /// <summary>Weekly reset of DT_RandomItemType: Monday, 5 h.</summary>
-    static long NextWeek(DateTimeOffset at) => ShopSystem.PeriodStart("Weekly", at.AddHours(-5)) + 7 * 86400 + 5 * 3600;
+    /// <summary>A safe of the street (HTPointTreasureBoxActor): once a week. Its record says that it is open.</summary>
+    static Outcome OpenSafe(GameDataManager data, PlayerProfile player, string point, DateTimeOffset at, Random random)
+    {
+        if (!data.World.WeeklySafes.TryGetValue(point, out string? drop)) return Outcome.Refuse($"unknown safe {point}");
+        if (Active(player, Safe + point, at.ToUnixTimeSeconds())) return Outcome.Refuse($"safe {point} is already open");
+        if (ServerDrops.Resolve(data, drop, player.RoleLevel, AppraisalSystem.Current(data, player), random) is not { } rewards) return Outcome.Refuse($"{point}: unknown reward {drop}");
+        var after = RewardSystem.Apply(data, player, rewards);
+        var messages = new List<Outgoing>();
+        ProgressionSystem.AddStacks(messages, player, after, RandomReason, toast: true);
+        return new Outcome(With(after, f => f[Safe + point] = new WorldFlag(NextPeriod(false, 5, at))), $"safe {point} opened", messages);
+    }
+
+    public static IEnumerable<string> OpenSafes(PlayerProfile player, long now) =>
+        (player.WorldFlags ?? []).Where(f => f.Key.StartsWith(Safe, StringComparison.Ordinal) && f.Value.ResetUnixSeconds > now).Select(f => f.Key[Safe.Length..]);
+
+    /// <summary>Resets of DT_RandomItemType: Monday or every day, at its hour.</summary>
+    static long NextPeriod(bool daily, int hour, DateTimeOffset at) =>
+        ShopSystem.PeriodStart(daily ? "Daily" : "Weekly", at.AddHours(-hour)) + (daily ? 1 : 7) * 86400 + hour * 3600;
+
+    static long Renewal(RandomType type, DateTimeOffset at) => NextPeriod(type.Daily, type.Hour, at);
+
+    static readonly System.Runtime.CompilerServices.ConditionalWeakTable<GameDataManager, System.Collections.Concurrent.ConcurrentDictionary<(string, long), (string Point, string Item)[]>> Layouts = [];
+
+    /// <summary>
+    /// Fixed types (wallets, shop goods, prison): in every period each item goes to as many points as its table says, one for each point.
+    /// The official layout is random (601 rows, 27/12); here the period decides it, so nothing has to be stored.
+    /// DEDUCIDO: wallets do not pile up from one week to the next.
+    /// </summary>
+    public static IEnumerable<(string Point, string Item)> Fixed(GameDataManager data, PlayerProfile player, DateTimeOffset at)
+    {
+        if (player.Sandbox) yield break;
+        long now = at.ToUnixTimeSeconds();
+        var cache = Layouts.GetOrCreateValue(data);
+        foreach (var type in data.World.RandomTypes.Values.Where(t => !t.Dynamic))
+        {
+            long period = Renewal(type, at);
+            foreach (var key in cache.Keys.Where(k => k.Item1 == type.Id && k.Item2 < period - 14 * 86400)) cache.TryRemove(key, out _);
+            var layout = cache.GetOrAdd((type.Id, period), _ =>
+            {
+                var items = type.Items.Where(i => data.World.RandomDrops.TryGetValue(i, out var d) && ServerDrops.Resolve(data, d.DropId, 1, 0, new Random(1)) is not null)
+                    .SelectMany(i => Enumerable.Repeat(i, data.World.RandomDrops[i].Count));
+                return [.. data.World.RandomPoints.Values.Where(p => p.Type == type.Id).OrderBy(p => Mix(p.Id, period)).Zip(items, (p, i) => (p.Id, i))];
+            });
+            foreach (var row in layout)
+                if (!Active(player, Picked + row.Point, now)) yield return row;
+        }
+    }
+
+    static uint Mix(string text, long seed)
+    {
+        uint hash = 2166136261 ^ (uint)(seed / 86400 * 2654435761);
+        foreach (char c in text) hash = (hash ^ c) * 16777619;
+        return hash ^ hash >> 15;
+    }
 
     /// <summary>
     /// Items around the player: one of each kind of the zone, within the range of its type; those left behind go away.
@@ -126,7 +173,7 @@ internal static class WorldFlagSystem
             foreach (string item in type.Items.Where(i => !placed.Contains(i)))
             {
                 if (free.Count == 0) break;
-                if (!data.World.RandomDrops.TryGetValue(item, out var drop) || RewardOf(data, drop.DropId, random) is null) continue;
+                if (!data.World.RandomDrops.TryGetValue(item, out var drop) || ServerDrops.Resolve(data, drop.DropId, 1, 0, random) is null) continue;
                 if (flags.GetValueOrDefault(Count + item) is { Detail: { } n } && int.Parse(n) >= drop.WeeklyLimit) continue;
                 var point = free[random.Next(free.Count)];
                 free.Remove(point);
