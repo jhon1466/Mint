@@ -25,7 +25,8 @@ internal sealed class WorldRpcRouter(
     Func<WorldSession, ulong, int, AbilitySystem.EffectRequest, Task>? onEffect = null,
     Func<WorldSession, ulong, byte[], int, int, Task>? onGauge = null,
     Func<WorldSession, ulong, bool, Task>? onVehicleCombat = null,
-    Func<WorldSession, ulong, bool, int, Task>? onSelfieDrone = null)
+    Func<WorldSession, ulong, bool, int, Task>? onSelfieDrone = null,
+    Func<WorldSession, ulong, Task>? onRoomPairEnd = null)
 {
     const int MaxBunchPayloadBits = 8192, MaxPieceBits = 8192 * 16;
     public const int ServerHeartbeatFn = 512;
@@ -189,6 +190,7 @@ internal sealed class WorldRpcRouter(
                                 log($"[{session.Endpoint}] state {id} {(entered ? "enter" : "break")} pawn={statePawn}{(selfie ? " selfie" : "")}");
                                 if (id == TutorialSystem.VehicleCombatState && onVehicleCombat is not null) await onVehicleCombat(session, statePawn, entered);
                                 if (selfie && onSelfieDrone is not null) await onSelfieDrone(session, statePawn, entered, id);
+                                if (!entered && id == TutorialSystem.RoomPairState && onRoomPairEnd is not null) await onRoomPairEnd(session, statePawn);
                                 if (!entered && id == ExplorationSystem.CaseInteractState) session.SceneBroken(Environment.TickCount64);
                                 if (!entered && id == TutorialSystem.LevelTransferState)
                                 {

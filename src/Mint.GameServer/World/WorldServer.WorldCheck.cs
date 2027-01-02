@@ -351,6 +351,9 @@ public sealed partial class WorldServer
             Expect(replies == 2 && session.Battle.HealthOf("1051", 500) == 500, $"health at a teleport point: {replies} packets, {session.Battle.HealthOf("1051", 500)}");
             replies = await Packets(() => Send(RestFn, Arrived));
             Expect(replies == 0, $"nobody to heal: {replies} packets");
+            // E-144: nobody is full, or the client would let nobody eat.
+            Expect(PanelFields(options.GetCharacterStats("1051"), 1, 1).Any(f => f.Handle == 21 && Written(f.WritePayload) == 0), "the characters are full of food");
+            uint Written(Action<BitWriter> write) { var w = new BitWriter(); write(w); return new BitReader(w.ToRawBytes()).ReadUInt32(); }
             // Food, a costume of the park and a portrait, asked from the bag (E-89).
             uint Bag(string id, long amount = 1)
             {
@@ -457,11 +460,13 @@ public sealed partial class WorldServer
             };
             var router = new WorldRpcRouter(lines.Add, onRequest: server.HandleRequestAsync);
             var sequences = new Dictionary<int, int>();
-            async Task<int> Drain()
+            string answered = "";
+            async Task<int> Drain(bool due = false)
             {
                 await Task.Delay(15);
+                for (int i = 0; due && sink.Available == 0 && i < 100; i++) await Task.Delay(20); // a busy PC sends it later
                 int sent = 0;
-                while (sink.Available > 0) { sent++; Expect((await sink.ReceiveAsync()).Buffer.Length <= 1200, "packet size"); }
+                while (sink.Available > 0) { sent++; byte[] got = (await sink.ReceiveAsync()).Buffer; Expect(got.Length <= 1200, "packet size"); answered += " " + (ReadBunch(got) is { } b ? $"ch{b.Channel}:{b.Payload[..Math.Min(40, b.Payload.Length)]}" : "-"); }
                 return sent;
             }
             async Task<int> Call(int channel, int function, Action<RpcWriter> args)
@@ -788,6 +793,54 @@ public sealed partial class WorldServer
             await Use(100, 4); await Use(101, 5); await Use(102, 6);
             Expect(both.Resting.Count == 2 && both.Resting.Contains(AbilitySystem.SkillInput), $"rests of Hathor: {string.Join(",", both.Resting)}");
             session.FormationPawns = [];
+            // Each character receives the whole list of its sheet, in its order, and the keys G and jump of those that have them (E-135).
+            string Given(string id) => string.Join(" ", server.GetCharacterAbilitySpecs(id).Select(a => a.PackagePath[(a.PackagePath.LastIndexOf('/') + 1)..].Split('_', 3)[^1] + ":" + a.InputId));
+            foreach (var (id, list) in new[] { ("1036", "Melee:0 Evade:1 Skill:2 UltraSkill:3 InvisibleSkill:35 SpawnTimeActor:255 Appear:255 PerfectEvade:255 QTE:255"),
+                ("1042", "Melee:0 Evade:1 Skill:2 UltraSkill:3 GSkill:35 SpawnTimeActor:255 Appear:255 PerfectEvade:255 QTE:255") })
+                Expect(Given(id) == list, $"abilities of {id}: {Given(id)}");
+            foreach (var (id, key) in new[] { ("1004", "SwitchSkill:35"), ("1044", "GSkill:35"), ("1057", "Skill_Gitar:35"), ("1070", "SwimJump:41"), ("1071", "WorldTransport:35"), ("1078", "GSkill:35"), ("1008", "ShadowEvade:255"), ("1023", "SkillA:2"), ("1076", "RageMove:255") })
+                Expect(Given(id).Contains(key), $"abilities of {id}: {Given(id)}");
+            Expect(data.AbilityAssets.Keys.All(id => server.GetCharacterAbilitySpecs(id) is { Count: > 5 and <= 14 } all && all.DistinctBy(a => a.PackagePath).Count() == all.Count && (id == "1091" || all.Any(a => a.InputId == 0))), "every character has its abilities");
+
+            // What the object of a character gives reaches who it must, with its own figure and time (E-136).
+            (ulong keptPawn, var keptStates) = (session.ActivePawnGuid, session.Abilities.ToArray());
+            session.FormationPawns = [new(5, 6, "1044", 1, 1), new(7, 8, "1052", 1, 2), new(9, 10, "1054", 1, 3)];
+            session.PawnSubobjects[6] = (1200, 1202, 1204); session.PawnSubobjects[8] = (1210, 1212, 1214); session.PawnSubobjects[10] = (1220, 1222, 1224);
+            session.Abilities.Clear();
+            var singer = session.Abilities[1202] = new AbilitySystem.State("1044", 6, 100, [new("GA_Eri044_UltraSkill", 3, 1303)]);
+            var mate = session.Abilities[1212] = new AbilitySystem.State("1052", 8, 200, [new("GA_Jin_QTE", 255, 1304)]);
+            var helper = session.Abilities[1222] = new AbilitySystem.State("1054", 10, 300, [new("GA_Daffodill_Skill", 2, 1305)]);
+            session.ActivePawnGuid = 8;
+            foreach (var pawn in session.FormationPawns) await server.OpenGaugeAsync(session, pawn);
+            Expect(session.Gauges.Count == 3, $"{session.Gauges.Count} objects of the team");
+            await Drain();
+            server.TellGauges(session, g => { g.SetFight(true); g.Began("GA_Eri044_UltraSkill"); }, 6);
+            await server.SendGaugesAsync(session);
+            Expect(mate.BuffOf("Buff_Player_Eri044_Q_Spotlight") is { Seconds: > 24 and <= 25, Mods: [{ Value: 50 }, ..] } && singer.BuffOf("Buff_Player_Eri044_Q_Spotlight") is null, "the light goes to who plays");
+            session.FightUntil = server.FightClock(session) + 30;
+            session.ActivePawnGuid = 6;
+            await server.TickGaugesAsync(session); await Task.Delay(30); await server.TickGaugesAsync(session);
+            Expect(mate.BuffOf("Buff_Player_Eri044_Q_Spotlight") is null && singer.BuffOf("Buff_Player_Eri044_Q_Spotlight") is { Seconds: < 25 }, "the light follows the player");
+            {
+                var w = new BitWriter();
+                w.WriteBits(49, 6); w.WritePackedUInt32(53);
+                w.WriteBit(true); w.WriteInt32(200); w.WriteBit(true); w.WriteBit(true); w.WriteBit(true); w.WriteBit(false); w.WriteUInt16(9);
+                await server.HandleAbilitiesAsync(session, 1212, AbilitySystem.ReadCalls(w.ToRawBytes(), 0, w.Position));
+                await server.SendGaugesAsync(session);
+            }
+            Expect(helper.BuffOf("Buff_Daffodill_SkillCount") is { Stack: 1 } && mate.BuffOf("Buff_Daffodill_SkillCount") is null, "the support of a mate reaches Daffodill");
+            {
+                // A blow of Eri marks the enemy, and the message leaves (F-367).
+                var body = new BitWriter(); for (int i = 0; i < 3; i++) body.WriteBit(false); for (int i = 0; i < 28; i++) body.WriteByte((byte)(i + 1));
+                var enemy = CombatSystem.ReadCharacter(new BitReader(body.ToRawBytes()));
+                await Drain();
+                await server.AddGaugeAsync(session, [new CombatSystem.Hit(10, 100, 100, false, false, 1, CombatSystem.Named("1044"), enemy, Attack: data.Gauges.IndexOf("GE_Player_Eri044_Skill1_Damage"))], []);
+                Expect(session.Fighters.ContainsKey(enemy.Key) && !session.MustExport(-1, session.PlacedGuid($"{data.Gauges.PackageOf("Buff_Player_Eri044_AudienceTarget")}.Default__Buff_Player_Eri044_AudienceTarget_C")), "the mark of Eri leaves for the enemy");
+            }
+            session.Gauges.Clear(); session.Abilities.Clear(); session.Fighters.Clear();
+            foreach (var (component, kept) in keptStates) session.Abilities[component] = kept;
+            session.PawnSubobjects.TryRemove(8, out _); session.PawnSubobjects.TryRemove(10, out _);
+            session.ActivePawnGuid = keptPawn; session.FormationPawns = []; await Drain();
 
             int teleports = Player().Teleports!.Count;
             Expect(await Call(3, ExplorationSystem.ActivateTeleportFn, w => w.Name("MapTransfer_00302")) == 3 && // with its achievement
@@ -795,15 +848,20 @@ public sealed partial class WorldServer
                 Player().Teleports!.Count == teleports + 1 && Player().RoleExp == 60, "teleport");
             Expect(await Call(3, ExplorationSystem.ActivateTeleportFn, w => w.Name("MapTransfer_00302")) == 0 && Player().RoleExp == 60, "teleport twice");
             Expect(await Call(3, ExplorationSystem.ActivateTeleportFn, w => w.Name("Nowhere")) == 0, "unknown teleport");
+            session.Scenes.Clear(); // a chest whose scene nobody answered would open by itself during the next steps
             session.FormationPawns = [new(5, 6, "1051", 1, 1)];
+            await Task.Delay(700); await Drain(); // what the steps before left on its way, such as the end of a cooldown
             string place = Player().Transform ?? "";
-            Expect(await Call(4, TutorialSystem.MapTravelFn, w => w.Text("MapTransfer_00302").Bool(false)) == 1 && Player().Transform is { } arrived && arrived != place && arrived.StartsWith("-10", StringComparison.Ordinal),
-                $"travel from the map: {place} -> {Player().Transform}");
+            Expect(await Call(4, TutorialSystem.MapTravelFn, w => w.Text("MapTransfer_00302").Bool(false)) is var moved && (moved > 0 ? moved : await Drain(due: true)) == 1 && Player().Transform is { } arrived && arrived != place && arrived.StartsWith("-10", StringComparison.Ordinal),
+                $"travel from the map: {answered} {place} -> {Player().Transform}");
+            session.Battle.SetHealth("1051", 5, options.GetCharacterStats("1051").Hp);
+            await Call(4, TutorialSystem.MapTravelFn, w => w.Text("MapTransfer_00302").Bool(false)); await Drain();
+            Expect(session.Battle.HealthOf("1051", options.GetCharacterStats("1051").Hp) >= options.GetCharacterStats("1051").Hp, "a trip heals");
             Expect(await Call(4, TutorialSystem.MapTravelFn, w => w.Text("MapTransfer_00901").Bool(false)) == 0, "travel to a point that is not active");
             session.FormationPawns = [];
 
             long owned = Has("OrdinaryMonMaterial_03_lv1");
-            Expect(await Call(4, ExplorationSystem.AddDropItemFn, w => w.Name("drop_mon_025_BP_World").Name("OrdinaryMonMaterial_03_lv1")) == 0 && Has("OrdinaryMonMaterial_03_lv1") == owned, "loot that nobody left");
+            Expect(await Call(4, ExplorationSystem.AddDropItemFn, w => w.Name("drop_mon_025_BP_World").Name("OrdinaryMonMaterial_03_lv1")) == 0 && Has("OrdinaryMonMaterial_03_lv1") == owned, $"loot that nobody left: {answered}");
             session.TakenStones.Add("loot/A/drop_mon_025_BP_World/OrdinaryMonMaterial_03_lv1/2");
             Expect(await Call(4, ExplorationSystem.AddDropItemFn, w => w.Name("drop_mon_025_BP_World").Name("OrdinaryMonMaterial_03_lv1")) == 2 &&
                 Has("OrdinaryMonMaterial_03_lv1") > 0, "enemy loot");

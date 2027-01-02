@@ -71,6 +71,9 @@ public sealed partial class WorldServer
 
             // Same operation as the official capture: 101000 exp takes level 1 to the limit (20) and the rest is lost.
             long gold = Has("Gold");
+            // E-140: the screen compares its level when the notice of the experience comes, even if that is zero again.
+            var levelled = ProgressionSystem.UpgradeCharacter(options.GameData!.Progression, Player(), Hero(), (1, 1), [((InventorySystem.StackSolt, Serial("CharacterUpMaterial_lv1")), 1), ((InventorySystem.StackSolt, Serial("CharacterUpMaterial_lv2")), 20)]);
+            Expect(levelled.Messages.OfType<ItemNotice>().Select(n => n.Type).ToList() is var kinds && kinds.IndexOf(9) > kinds.IndexOf(10), $"notices of a level {string.Join(",", kinds)}");
             Expect(await Call(ProgressionSystem.CharacterUpgradeFn, Feed(1, 1, true, ("CharacterUpMaterial_lv1", 1), ("CharacterUpMaterial_lv2", 20)), copies: 3) > 4, "upgrade messages");
             Expect(Hero() is { Level: 20, Exp: 0 } && Has("Gold") == gold - 25250 && Has("CharacterUpMaterial_lv2") == 4, $"character upgrade {Hero().Level}/{Hero().Exp}");
             Expect(options.GetCharacterStats(hero).Hp > 1250, "attributes after upgrade");

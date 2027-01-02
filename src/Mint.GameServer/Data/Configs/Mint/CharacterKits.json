@@ -1363,7 +1363,7 @@
    "Seconds": 20.0,
    "Stack": 1,
    "Needs": [
-    "?Con_HaveAccessory18"
+    "+Buff_Accessory_18"
    ]
   },
   "Buff_Accessory_18_CantBeAggro": {
@@ -1371,14 +1371,14 @@
    "Seconds": 15.0,
    "Stack": 1,
    "Needs": [
-    "?Con_HaveAccessory18"
+    "+Buff_Accessory_18"
    ]
   },
   "Buff_Accessory_18_ImmueDeath": {
    "Package": "/Game/Blueprints/Abilities/Buff/Fantasy/Accessory/Buff_Accessory_18_ImmueDeath",
    "Stack": 1,
    "Needs": [
-    "?Con_HaveAccessory18"
+    "+Buff_Accessory_18"
    ]
   },
   "Buff_Accessory_18_UnrealDead": {
@@ -1386,7 +1386,7 @@
    "Seconds": 5.0,
    "Stack": 1,
    "Needs": [
-    "?Con_HaveAccessory18"
+    "+Buff_Accessory_18"
    ]
   },
   "Buff_Accessory_19": {
@@ -1656,7 +1656,7 @@
    "Seconds": 0.1,
    "Stack": 1,
    "Needs": [
-    "?Con_Adler_Lv1"
+    "+Buff_Adler033_Level1"
    ],
    "Begin": [
     {
@@ -1672,7 +1672,18 @@
   "Buff_Akane057_BattleState": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_057_Akane/PassiveEffect/Buff_Akane057_BattleState",
    "Seconds": 9999.0,
-   "Stack": 1
+   "Stack": 1,
+   "Events": [
+    {
+     "On": "PERIODIC",
+     "Do": [
+      {
+       "Id": "Buff_UltraSBuff_Akane057_AddEnergy"
+      }
+     ]
+    }
+   ],
+   "Period": 1.0
   },
   "Buff_Akane057_Level1": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_057_Akane/Upgrade/Buff_Akane057_Level1",
@@ -1837,6 +1848,25 @@
     {
      "Id": "Buff_Akane057_BattleState",
      "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "ENTER_BATTLE",
+     "Do": [
+      {
+       "Id": "Buff_Akane057_BattleState",
+       "Remove": true
+      }
+     ]
+    },
+    {
+     "On": "LEAVE_BATTLE",
+     "Do": [
+      {
+       "Id": "Buff_Akane057_BattleState"
+      }
+     ]
     }
    ]
   },
@@ -2258,6 +2288,9 @@
      "Id": "AtkUp",
      "Value": 0.2
     }
+   ],
+   "Needs": [
+    "-Buff_BlackBird042_Level4"
    ]
   },
   "Buff_BlackBird042_Evolve_UltraSkill_AtkUP_Level4": {
@@ -2265,7 +2298,7 @@
    "Seconds": 25.0,
    "Stack": 1,
    "Needs": [
-    "?Con_BlackBird1042_Level4"
+    "+Buff_BlackBird042_Level4"
    ],
    "Begin": [
     {
@@ -2290,7 +2323,7 @@
    "Seconds": 0.1,
    "Stack": 1,
    "Needs": [
-    "?Con_BlackBird1042_Level1"
+    "+Buff_BlackBird042_Level1"
    ]
   },
   "Buff_BlackBird042_Evolve_UltraSkill_Cut1": {
@@ -2303,7 +2336,7 @@
    "Seconds": 25.0,
    "Stack": 1,
    "Needs": [
-    "?Con_BlackBird1042_Level4"
+    "+Buff_BlackBird042_Level4"
    ],
    "Mods": [
     {
@@ -2339,7 +2372,7 @@
    "Stack": 1,
    "KeepTime": true,
    "Needs": [
-    "?Con_BlackBird1042_Level3Extra"
+    "+Buff_BlackBird042_Level3_extra"
    ]
   },
   "Buff_BlackBird042_Level2": {
@@ -2358,7 +2391,7 @@
    "Stack": 1,
    "KeepTime": true,
    "Needs": [
-    "?Con_BlackBird1042_Level3Extra"
+    "+Buff_BlackBird042_Level3_extra"
    ]
   },
   "Buff_BlackBird042_Level3_extra": {
@@ -2373,7 +2406,24 @@
   "Buff_BlackBird042_Level5": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_042_BlackBird/Upgrade/Buff_BlackBird042_Level5",
    "Stack": 1,
-   "KeepTime": true
+   "KeepTime": true,
+   "Events": [
+    {
+     "On": "SKILL_AFTER_HIT",
+     "Target": true,
+     "Do": [
+      {
+       "Id": "Buff_BlackBird042_Level5_CutDef_hun"
+      },
+      {
+       "Id": "Buff_BlackBird042_Level5_CutDef_xiang"
+      },
+      {
+       "Id": "Buff_BlackBird042_Level5_CutDef_an"
+      }
+     ]
+    }
+   ]
   },
   "Buff_BlackBird042_Level5_CutDef_an": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_042_BlackBird/Upgrade/Buff_BlackBird042_Level5_CutDef_an",
@@ -2418,7 +2468,7 @@
    "Seconds": 25.0,
    "Stack": 1,
    "Needs": [
-    "?Con_BlackBird1042_Level6"
+    "+Buff_BlackBird042_Level6"
    ],
    "Mods": [
     {
@@ -2470,7 +2520,7 @@
    "Seconds": 0.1,
    "Stack": 1,
    "Needs": [
-    "?Con_BlackBird1042_Passive2"
+    "+Buff_BlackBird042_Passive2"
    ]
   },
   "Buff_BlackBird042_Skill_Bati": {
@@ -2478,7 +2528,7 @@
    "Seconds": 10.0,
    "Stack": 1,
    "Needs": [
-    "?Con_BlackBird1042_Level2"
+    "+Buff_BlackBird042_Level2"
    ]
   },
   "Buff_BlackBird042_Skill_Bird": {
@@ -2504,7 +2554,25 @@
   },
   "Buff_BlackBird042_TanFan": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_042_BlackBird/Buff/Buff_BlackBird042_TanFan",
-   "Stack": 1
+   "Stack": 1,
+   "Events": [
+    {
+     "On": "PARRY_ATTACK",
+     "Do": [
+      {
+       "Id": "Buff_BlackBird042_TanFan_Add"
+      }
+     ]
+    },
+    {
+     "On": "ENTER_BATTLE",
+     "Do": [
+      {
+       "Id": "Buff_BlackBird042_LeaveBattle_Add"
+      }
+     ]
+    }
+   ]
   },
   "Buff_BlackBird042_TanFan_Add": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_042_BlackBird/Buff/Buff_BlackBird042_TanFan_Add",
@@ -3030,7 +3098,7 @@
    "Stack": 4,
    "KeepTime": true,
    "Needs": [
-    "?Con_Cang_Lv1"
+    "+Buff_Cang023_Level1"
    ]
   },
   "Buff_Cang023_Level1_SkillDamUP": {
@@ -3038,7 +3106,7 @@
    "Stack": 4,
    "KeepTime": true,
    "Needs": [
-    "?Con_Cang_Lv1"
+    "+Buff_Cang023_Level1"
    ]
   },
   "Buff_Cang023_Level2": {
@@ -3051,7 +3119,7 @@
    "Seconds": 10.0,
    "Stack": 4,
    "Needs": [
-    "?Con_Cang_Lv2"
+    "+Buff_Cang023_Level2"
    ],
    "Mods": [
     {
@@ -3095,7 +3163,7 @@
    "Stack": 1,
    "KeepTime": true,
    "Needs": [
-    "?Con_Cang_Lv6_Extra"
+    "+Buff_Cang023_Level6_Extra"
    ],
    "Mods": [
     {
@@ -3163,7 +3231,7 @@
    "Seconds": 12.0,
    "Stack": 10,
    "Needs": [
-    "?Con_Cang_InField"
+    "+Buff_CangUltraSkill_Field"
    ]
   },
   "Buff_Cang_JumpZ": {
@@ -3171,7 +3239,7 @@
    "Seconds": 0.2,
    "Stack": 1,
    "Needs": [
-    "?Con_Cang_Pas2"
+    "+Buff_Cang023_Passive2"
    ]
   },
   "Buff_Cang_MeleePas1": {
@@ -3849,7 +3917,7 @@
    "Package": "/Game/Blueprints/Abilities/Player/Ability_073_Chiichan/Buff/Buff_Chiichan073_CoinDamgeTrigger",
    "Seconds": 0.5,
    "Needs": [
-    "?Con_Chiichan_SkillCoin1_CritTrigger"
+    "+Buff_Chiichan073_UltraSkill_BigA"
    ]
   },
   "Buff_Chiichan073_CoinDamgeTriggerDelete": {
@@ -3914,7 +3982,18 @@
   "Buff_Chiichan073_LevelExtra2": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_073_Chiichan/Upgrade/LevelExtra/Buff_Chiichan073_LevelExtra2",
    "Stack": 1,
-   "KeepTime": true
+   "KeepTime": true,
+   "Events": [
+    {
+     "On": "SKILL_HIT_BEFORE_CALC",
+     "Target": true,
+     "Do": [
+      {
+       "Id": "Buff_Chiichan073_LevelExtra2_1"
+      }
+     ]
+    }
+   ]
   },
   "Buff_Chiichan073_LevelExtra2_1": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_073_Chiichan/Upgrade/LevelExtra/Buff_Chiichan073_LevelExtra2_1",
@@ -4146,14 +4225,27 @@
   },
   "Buff_Daffodill_ListenParry": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_054_daffodill/Buff/Buff_Daffodill_ListenParry",
-   "Stack": 1
+   "Stack": 1,
+   "Events": [
+    {
+     "On": "SKILL_AFTER_DAMAGE",
+     "Needs": [
+      "@attack=GE_Player_Daffodill_AppearSuccess_Damage"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Daffodill_Charge"
+      }
+     ]
+    }
+   ]
   },
   "Buff_Daffodill_ResistChaosReduce": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_054_daffodill/Upgrade/LevelExtra/Buff_Daffodill_ResistChaosReduce",
    "Seconds": 20.0,
    "Stack": 1,
    "Needs": [
-    "?Con_Daffodill_Level6Extra"
+    "+Buff_Daffodill_LevelExtra"
    ],
    "Mods": [
     {
@@ -5006,7 +5098,7 @@
    "Stack": 1,
    "KeepTime": true,
    "Needs": [
-    "?Con_Edgar_Lv6"
+    "+Buff_Edgar021_Level6"
    ],
    "Mods": [
     {
@@ -5048,7 +5140,7 @@
    "Package": "/Game/Blueprints/Abilities/Player/Ability_021_Edgar/Buff/Buff_Edgar_TreatKey",
    "Stack": 3,
    "Needs": [
-    "?Con_Edgar_Pas2"
+    "+Buff_Edgar021_Passive2"
    ]
   },
   "Buff_Edgar_TreatKey_KongKe": {
@@ -5310,7 +5402,7 @@
    "Seconds": 20.0,
    "Stack": 1,
    "Needs": [
-    "?Con_Elyms_Lv4"
+    "+Buff_Elyms_Level4"
    ],
    "Mods": [
     {
@@ -5354,6 +5446,16 @@
      "Id": "Buff_Elyms_LevelExtra6_1",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "RELIVE",
+     "Do": [
+      {
+       "Id": "Buff_Elyms_LevelExtra6_1"
+      }
+     ]
+    }
    ]
   },
   "Buff_Elyms_LevelExtra6_1": {
@@ -5392,7 +5494,7 @@
    "Stack": 4,
    "KeepTime": true,
    "Needs": [
-    "?Con_Elyms_Lv1"
+    "+Buff_Elyms_Level1"
    ],
    "Mods": [
     {
@@ -5411,7 +5513,7 @@
    "Stack": 4,
    "KeepTime": true,
    "Needs": [
-    "?Con_Elyms_Lv6"
+    "+Buff_Elyms_Level6"
    ]
   },
   "Buff_Elyms_Passive1": {
@@ -5483,7 +5585,26 @@
   },
   "Buff_Elyms_SkillCoefModify": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_090_Elyms/Buff/Buff_Elyms_SkillCoefModify",
-   "Stack": 0
+   "Stack": 0,
+   "Events": [
+    {
+     "On": "CHANGE_ROLE_INT_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Elyms_ForceReleasePossessAbility"
+      }
+     ]
+    },
+    {
+     "On": "CHANGE_ROLE_INT",
+     "Do": [
+      {
+       "Id": "Buff_Elyms_ForceReleasePossessAbility",
+       "Remove": true
+      }
+     ]
+    }
+   ]
   },
   "Buff_Elyms_TotalPowerE2ConsumedStack": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_090_Elyms/Buff/Buff_Elyms_TotalPowerE2ConsumedStack",
@@ -6022,6 +6143,16 @@
      "Id": "Buff_Equipment_Atk_4_Effect",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Equipment_Atk_4_Effect"
+      }
+     ]
+    }
    ]
   },
   "Buff_Equipment_Atk_4_Effect": {
@@ -6129,6 +6260,16 @@
      "Id": "Buff_Equipment_Cosmos2_4_Effect",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Equipment_Cosmos2_4_Effect"
+      }
+     ]
+    }
    ]
   },
   "Buff_Equipment_Cosmos2_4_Effect": {
@@ -6178,6 +6319,16 @@
      "Id": "Buff_Equipment_GetEfficiency2_4_1",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Equipment_GetEfficiency2_4_1"
+      }
+     ]
+    }
    ]
   },
   "Buff_Equipment_GetEfficiency2_4_1": {
@@ -6205,6 +6356,25 @@
      "Id": "Buff_Equipment_HPsuit_4_Effect",
      "Stack": -10,
      "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "BE_SKILL_AFTER_HIT",
+     "Do": [
+      {
+       "Id": "Buff_Equipment_HPsuit_4_Effect"
+      }
+     ]
+    },
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Equipment_HPsuit_4_Effect",
+       "Stack": 10
+      }
+     ]
     }
    ]
   },
@@ -6451,6 +6621,19 @@
      "Id": "Buff_Equipment_Psychically_4_1",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_AFTER_HIT",
+     "Needs": [
+      "@melee"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Equipment_Psychically_4_1"
+      }
+     ]
+    }
    ]
   },
   "Buff_Equipment_Psychically_4_1": {
@@ -6680,11 +6863,47 @@
   },
   "Buff_Exe_BasePas": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_074_Exe/Buff/Buff_Exe_BasePas",
-   "Stack": 1
+   "Stack": 1,
+   "Events": [
+    {
+     "On": "PERFECT_EVADE",
+     "Do": [
+      {
+       "Id": "Buff_Exe_Score_Evade"
+      }
+     ]
+    },
+    {
+     "On": "PARRY_ATTACK",
+     "Do": [
+      {
+       "Id": "Buff_Exe_Score_Parry"
+      }
+     ]
+    },
+    {
+     "On": "ENTER_BATTLE",
+     "Do": [
+      {
+       "Id": "Buff_Exe_BranchCheck"
+      }
+     ]
+    },
+    {
+     "On": "LEAVE_BATTLE",
+     "Do": [
+      {
+       "Id": "Buff_Exe_BranchCheck",
+       "Remove": true
+      }
+     ]
+    }
+   ]
   },
   "Buff_Exe_BranchCheck": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_074_Exe/Buff/Buff_Exe_BranchCheck",
-   "Stack": 1
+   "Stack": 1,
+   "Period": 0.5
   },
   "Buff_Exe_BranchMark": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_074_Exe/Buff/Buff_Exe_BranchMark",
@@ -6705,7 +6924,7 @@
    "Seconds": 12.0,
    "Stack": 1,
    "Needs": [
-    "?Con_Exe_Level3"
+    "+Buff_Exe074_Level3"
    ],
    "After": [
     "Buff_Kuhara_Bud"
@@ -7027,7 +7246,18 @@
   "Buff_Female009_Level2": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_009_Female/Upgrade/Level2/Buff_Female009_Level2",
    "Stack": 1,
-   "KeepTime": true
+   "KeepTime": true,
+   "Events": [
+    {
+     "On": "SKILL_BEGIN",
+     "By": "GA_Female_Skill",
+     "Do": [
+      {
+       "Id": "Buff_Female009_Level2_1"
+      }
+     ]
+    }
+   ]
   },
   "Buff_Female009_Level3": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_009_Female/Upgrade/Level3/Buff_Female009_Level3",
@@ -7060,7 +7290,17 @@
   "Buff_Female009_Level5_New": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_009_Female/Upgrade/Level5/New/Buff_Female009_Level5_New",
    "Stack": 1,
-   "KeepTime": true
+   "KeepTime": true,
+   "Events": [
+    {
+     "On": "APPLY_REACTION",
+     "Do": [
+      {
+       "Id": "Buff_Female009_Level5_1_New"
+      }
+     ]
+    }
+   ]
   },
   "Buff_Female009_Level6": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_009_Female/Upgrade/Level6/Buff_Female009_Level6",
@@ -7070,7 +7310,17 @@
   "Buff_Female009_LevelExtra": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_009_Female/Upgrade/LevelExtra/Buff_Female009_LevelExtra",
    "Stack": 1,
-   "KeepTime": true
+   "KeepTime": true,
+   "Events": [
+    {
+     "On": "APPLY_REACTION",
+     "Do": [
+      {
+       "Id": "Buff_Female009_LevelExtra1_1"
+      }
+     ]
+    }
+   ]
   },
   "Buff_Female009_LevelExtra1_1": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_009_Female/Upgrade/LevelExtra/Buff_Female009_LevelExtra1_1",
@@ -7199,7 +7449,17 @@
   "Buff_Female051_Level5": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_051_Female/Upgrade/Level5/Buff_Female051_Level5",
    "Stack": 1,
-   "KeepTime": true
+   "KeepTime": true,
+   "Events": [
+    {
+     "On": "QTE_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Female051_Level5_1"
+      }
+     ]
+    }
+   ]
   },
   "Buff_Female051_Level5_1": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_051_Female/Upgrade/Level5/Buff_Female051_Level5_1",
@@ -7220,7 +7480,17 @@
   "Buff_Female051_LevelExtra": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_051_Female/Upgrade/LevelExtra/Buff_Female051_LevelExtra",
    "Stack": 1,
-   "KeepTime": true
+   "KeepTime": true,
+   "Events": [
+    {
+     "On": "QTE_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Female051_LevelExtra1_1"
+      }
+     ]
+    }
+   ]
   },
   "Buff_Female051_LevelExtra1_1": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_051_Female/Upgrade/LevelExtra/Buff_Female051_LevelExtra1_1",
@@ -7524,12 +7794,19 @@
    "Stack": 1,
    "KeepTime": true,
    "Needs": [
-    "?Con_Fork2_1"
+    "-Buff_Fork2_1（1）"
    ],
    "Mods": [
     {
      "Id": "DefBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6
+     ]
     }
    ]
   },
@@ -7541,7 +7818,14 @@
    "Mods": [
     {
      "Id": "DefBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6
+     ]
     }
    ]
   },
@@ -7553,7 +7837,14 @@
    "Mods": [
     {
      "Id": "DefBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6
+     ]
     }
    ]
   },
@@ -7565,7 +7856,14 @@
    "Mods": [
     {
      "Id": "DefBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6
+     ]
     }
    ]
   },
@@ -7577,7 +7875,14 @@
    "Mods": [
     {
      "Id": "DefBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6
+     ]
     }
    ]
   },
@@ -7654,7 +7959,14 @@
    "Mods": [
     {
      "Id": "DamageUpGeneralBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6
+     ]
     }
    ]
   },
@@ -7671,7 +7983,14 @@
    "Mods": [
     {
      "Id": "DamageUpGeneralBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6
+     ]
     }
    ]
   },
@@ -7688,7 +8007,14 @@
    "Mods": [
     {
      "Id": "DamageUpGeneralBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6
+     ]
     }
    ]
   },
@@ -7705,7 +8031,14 @@
    "Mods": [
     {
      "Id": "DamageUpGeneralBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6
+     ]
     }
    ]
   },
@@ -7717,7 +8050,14 @@
    "Mods": [
     {
      "Id": "DamageUpGeneralBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6
+     ]
     }
    ]
   },
@@ -7753,7 +8093,14 @@
    "Mods": [
     {
      "Id": "DamageUpPsychicallyBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.1,
+      0.12,
+      0.14,
+      0.16,
+      0.18
+     ]
     }
    ]
   },
@@ -7770,7 +8117,24 @@
    "Mods": [
     {
      "Id": "HPMaxUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.2,
+      0.23,
+      0.26,
+      0.29,
+      0.32
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Arachne_Effect"
+      }
+     ]
     }
    ]
   },
@@ -7787,7 +8151,24 @@
    "Mods": [
     {
      "Id": "HPMaxUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.2,
+      0.23,
+      0.26,
+      0.29,
+      0.32
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Arachne_Effect"
+      }
+     ]
     }
    ]
   },
@@ -7804,7 +8185,24 @@
    "Mods": [
     {
      "Id": "HPMaxUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.2,
+      0.23,
+      0.26,
+      0.29,
+      0.32
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Arachne_Effect"
+      }
+     ]
     }
    ]
   },
@@ -7821,7 +8219,24 @@
    "Mods": [
     {
      "Id": "HPMaxUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.2,
+      0.23,
+      0.26,
+      0.29,
+      0.32
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Arachne_Effect"
+      }
+     ]
     }
    ]
   },
@@ -7838,7 +8253,24 @@
    "Mods": [
     {
      "Id": "HPMaxUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.2,
+      0.23,
+      0.26,
+      0.29,
+      0.32
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Arachne_Effect"
+      }
+     ]
     }
    ]
   },
@@ -7854,7 +8286,14 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.1,
+      0.11,
+      0.12,
+      0.13,
+      0.14
+     ]
     }
    ]
   },
@@ -7865,7 +8304,14 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.02,
+      0.023,
+      0.026,
+      0.029,
+      0.032
+     ]
     }
    ]
   },
@@ -7893,7 +8339,14 @@
    "Mods": [
     {
      "Id": "DamageUpPsycheBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.02,
+      0.023,
+      0.026,
+      0.029,
+      0.032
+     ]
     }
    ]
   },
@@ -7911,7 +8364,14 @@
    "Mods": [
     {
      "Id": "DamageUpPsycheBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.12,
+      0.14,
+      0.16,
+      0.18,
+      0.2
+     ]
     }
    ]
   },
@@ -8027,7 +8487,14 @@
    "Mods": [
     {
      "Id": "MagBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      32.0,
+      40.0,
+      48.0,
+      56.0,
+      64.0
+     ]
     }
    ]
   },
@@ -8133,6 +8600,22 @@
      "Id": "Buff_Fork_BitterCake_1_3",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "BESKILL_HIT_BEFORE_CALC",
+     "Needs": [
+      "-Buff_Fork_BitterCake_1_2"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_BitterCake_1_3"
+      },
+      {
+       "Id": "Buff_Fork_BitterCake_1_2"
+      }
+     ]
+    }
    ]
   },
   "Buff_Fork_BitterCake_1_2": {
@@ -8149,7 +8632,14 @@
    "Mods": [
     {
      "Id": "DefUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.26,
+      0.31,
+      0.36,
+      0.41,
+      0.46
+     ]
     }
    ]
   },
@@ -8162,6 +8652,22 @@
      "Id": "Buff_Fork_BitterCake_1_3",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "BESKILL_HIT_BEFORE_CALC",
+     "Needs": [
+      "-Buff_Fork_BitterCake_1_2"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_BitterCake_1_3"
+      },
+      {
+       "Id": "Buff_Fork_BitterCake_1_2"
+      }
+     ]
+    }
    ]
   },
   "Buff_Fork_BitterCake_3_1": {
@@ -8172,6 +8678,22 @@
     {
      "Id": "Buff_Fork_BitterCake_1_3",
      "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "BESKILL_HIT_BEFORE_CALC",
+     "Needs": [
+      "-Buff_Fork_BitterCake_1_2"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_BitterCake_1_3"
+      },
+      {
+       "Id": "Buff_Fork_BitterCake_1_2"
+      }
+     ]
     }
    ]
   },
@@ -8184,6 +8706,22 @@
      "Id": "Buff_Fork_BitterCake_1_3",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "BESKILL_HIT_BEFORE_CALC",
+     "Needs": [
+      "-Buff_Fork_BitterCake_1_2"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_BitterCake_1_3"
+      },
+      {
+       "Id": "Buff_Fork_BitterCake_1_2"
+      }
+     ]
+    }
    ]
   },
   "Buff_Fork_BitterCake_5_1": {
@@ -8195,6 +8733,22 @@
      "Id": "Buff_Fork_BitterCake_1_3",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "BESKILL_HIT_BEFORE_CALC",
+     "Needs": [
+      "-Buff_Fork_BitterCake_1_2"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_BitterCake_1_3"
+      },
+      {
+       "Id": "Buff_Fork_BitterCake_1_2"
+      }
+     ]
+    }
    ]
   },
   "Buff_Fork_BlastCandy_Effect": {
@@ -8204,7 +8758,14 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.25,
+      0.3,
+      0.35,
+      0.4,
+      0.45
+     ]
     }
    ]
   },
@@ -8217,6 +8778,16 @@
      "Id": "Buff_Fork_BlastCandy_Effect",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_BlastCandy_Effect"
+      }
+     ]
+    }
    ]
   },
   "Buff_Fork_BlastCandy_Lv2": {
@@ -8227,6 +8798,16 @@
     {
      "Id": "Buff_Fork_BlastCandy_Effect",
      "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_BlastCandy_Effect"
+      }
+     ]
     }
    ]
   },
@@ -8239,6 +8820,16 @@
      "Id": "Buff_Fork_BlastCandy_Effect",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_BlastCandy_Effect"
+      }
+     ]
+    }
    ]
   },
   "Buff_Fork_BlastCandy_Lv4": {
@@ -8250,6 +8841,16 @@
      "Id": "Buff_Fork_BlastCandy_Effect",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_BlastCandy_Effect"
+      }
+     ]
+    }
    ]
   },
   "Buff_Fork_BlastCandy_Lv5": {
@@ -8260,6 +8861,16 @@
     {
      "Id": "Buff_Fork_BlastCandy_Effect",
      "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_BlastCandy_Effect"
+      }
+     ]
     }
    ]
   },
@@ -8355,7 +8966,14 @@
    "Mods": [
     {
      "Id": "ShieldEfficiency",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.1,
+      0.12,
+      0.14,
+      0.16,
+      0.18
+     ]
     }
    ]
   },
@@ -8404,7 +9022,24 @@
    "Mods": [
     {
      "Id": "DamageUpNatureBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.15,
+      0.175,
+      0.2,
+      0.225,
+      0.25
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Butterfly_Effect"
+      }
+     ]
     }
    ]
   },
@@ -8422,7 +9057,24 @@
    "Mods": [
     {
      "Id": "DamageUpNatureBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.15,
+      0.175,
+      0.2,
+      0.225,
+      0.25
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Butterfly_Effect"
+      }
+     ]
     }
    ]
   },
@@ -8440,7 +9092,24 @@
    "Mods": [
     {
      "Id": "DamageUpNatureBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.15,
+      0.175,
+      0.2,
+      0.225,
+      0.25
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Butterfly_Effect"
+      }
+     ]
     }
    ]
   },
@@ -8458,7 +9127,24 @@
    "Mods": [
     {
      "Id": "DamageUpNatureBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.15,
+      0.175,
+      0.2,
+      0.225,
+      0.25
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Butterfly_Effect"
+      }
+     ]
     }
    ]
   },
@@ -8476,7 +9162,24 @@
    "Mods": [
     {
      "Id": "DamageUpNatureBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.15,
+      0.175,
+      0.2,
+      0.225,
+      0.25
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Butterfly_Effect"
+      }
+     ]
     }
    ]
   },
@@ -8488,7 +9191,14 @@
    "Mods": [
     {
      "Id": "HealUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.12,
+      0.14,
+      0.16,
+      0.18,
+      0.2
+     ]
     }
    ]
   },
@@ -8501,6 +9211,16 @@
      "Id": "Buff_Fork_Castle_Effect",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Castle_Effect"
+      }
+     ]
+    }
    ]
   },
   "Buff_Fork_Castle_Lv2": {
@@ -8511,6 +9231,16 @@
     {
      "Id": "Buff_Fork_Castle_Effect",
      "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Castle_Effect"
+      }
+     ]
     }
    ]
   },
@@ -8523,6 +9253,16 @@
      "Id": "Buff_Fork_Castle_Effect",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Castle_Effect"
+      }
+     ]
+    }
    ]
   },
   "Buff_Fork_Castle_Lv4": {
@@ -8533,6 +9273,16 @@
     {
      "Id": "Buff_Fork_Castle_Effect",
      "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Castle_Effect"
+      }
+     ]
     }
    ]
   },
@@ -8545,6 +9295,16 @@
      "Id": "Buff_Fork_Castle_Effect",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Castle_Effect"
+      }
+     ]
+    }
    ]
   },
   "Buff_Fork_Crowbar_Effect": {
@@ -8554,7 +9314,14 @@
    "Mods": [
     {
      "Id": "UnbalIntensityBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      90.0,
+      108.0,
+      126.0,
+      144.0,
+      162.0
+     ]
     }
    ]
   },
@@ -8573,6 +9340,16 @@
      "Id": "Buff_Fork_Crowbar_Effect",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Crowbar_Effect"
+      }
+     ]
+    }
    ]
   },
   "Buff_Fork_Crowbar_Lv2": {
@@ -8589,6 +9366,16 @@
     {
      "Id": "Buff_Fork_Crowbar_Effect",
      "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Crowbar_Effect"
+      }
+     ]
     }
    ]
   },
@@ -8607,6 +9394,16 @@
      "Id": "Buff_Fork_Crowbar_Effect",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Crowbar_Effect"
+      }
+     ]
+    }
    ]
   },
   "Buff_Fork_Crowbar_Lv4": {
@@ -8624,6 +9421,16 @@
      "Id": "Buff_Fork_Crowbar_Effect",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Crowbar_Effect"
+      }
+     ]
+    }
    ]
   },
   "Buff_Fork_Crowbar_Lv5": {
@@ -8640,6 +9447,16 @@
     {
      "Id": "Buff_Fork_Crowbar_Effect",
      "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Crowbar_Effect"
+      }
+     ]
     }
    ]
   },
@@ -8725,7 +9542,14 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.2,
+      0.24,
+      0.28,
+      0.32,
+      0.36
+     ]
     }
    ]
   },
@@ -8736,7 +9560,14 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.2,
+      0.24,
+      0.28,
+      0.32,
+      0.36
+     ]
     }
    ]
   },
@@ -8747,7 +9578,14 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.2,
+      0.24,
+      0.28,
+      0.32,
+      0.36
+     ]
     }
    ]
   },
@@ -8758,7 +9596,14 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.2,
+      0.24,
+      0.28,
+      0.32,
+      0.36
+     ]
     }
    ]
   },
@@ -8769,7 +9614,14 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.2,
+      0.24,
+      0.28,
+      0.32,
+      0.36
+     ]
     }
    ]
   },
@@ -8780,7 +9632,14 @@
    "Mods": [
     {
      "Id": "DefUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.2,
+      0.24,
+      0.28,
+      0.32,
+      0.36
+     ]
     }
    ]
   },
@@ -8791,7 +9650,14 @@
    "Mods": [
     {
      "Id": "DefUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.2,
+      0.24,
+      0.28,
+      0.32,
+      0.36
+     ]
     }
    ]
   },
@@ -8802,7 +9668,14 @@
    "Mods": [
     {
      "Id": "DefUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.2,
+      0.24,
+      0.28,
+      0.32,
+      0.36
+     ]
     }
    ]
   },
@@ -8813,7 +9686,14 @@
    "Mods": [
     {
      "Id": "DefUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.2,
+      0.24,
+      0.28,
+      0.32,
+      0.36
+     ]
     }
    ]
   },
@@ -8824,7 +9704,14 @@
    "Mods": [
     {
      "Id": "DefUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.2,
+      0.24,
+      0.28,
+      0.32,
+      0.36
+     ]
     }
    ]
   },
@@ -8839,7 +9726,14 @@
    "Mods": [
     {
      "Id": "CritDamageBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.09,
+      0.1125,
+      0.135,
+      0.1575,
+      0.18
+     ]
     }
    ]
   },
@@ -8856,7 +9750,14 @@
    "Mods": [
     {
      "Id": "CritBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.16,
+      0.2,
+      0.24,
+      0.28,
+      0.32
+     ]
     }
    ]
   },
@@ -8873,7 +9774,14 @@
    "Mods": [
     {
      "Id": "CritBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.16,
+      0.2,
+      0.24,
+      0.28,
+      0.32
+     ]
     }
    ]
   },
@@ -8890,7 +9798,14 @@
    "Mods": [
     {
      "Id": "CritBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.16,
+      0.2,
+      0.24,
+      0.28,
+      0.32
+     ]
     }
    ]
   },
@@ -8907,7 +9822,14 @@
    "Mods": [
     {
      "Id": "CritBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.16,
+      0.2,
+      0.24,
+      0.28,
+      0.32
+     ]
     }
    ]
   },
@@ -8924,7 +9846,14 @@
    "Mods": [
     {
      "Id": "CritBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.16,
+      0.2,
+      0.24,
+      0.28,
+      0.32
+     ]
     }
    ]
   },
@@ -8935,7 +9864,18 @@
   },
   "Buff_Fork_Door_Effect_DisplayLogic": {
    "Package": "/Game/Blueprints/Abilities/Buff/Fork/Fork_Door/Buff_Fork_Door_Effect_DisplayLogic",
-   "Stack": 1
+   "Stack": 1,
+   "Events": [
+    {
+     "On": "PERIODIC",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Door_Effect_DisplayEffect"
+      }
+     ]
+    }
+   ],
+   "Period": 1.0
   },
   "Buff_Fork_Door_Effect_Effect": {
    "Package": "/Game/Blueprints/Abilities/Buff/Fork/Fork_Door/Buff_Fork_Door_Effect_Effect",
@@ -8950,7 +9890,14 @@
    "Mods": [
     {
      "Id": "DamageUpGeneralBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.15,
+      0.1875,
+      0.225,
+      0.2625,
+      0.3
+     ]
     }
    ]
   },
@@ -8961,7 +9908,14 @@
    "Mods": [
     {
      "Id": "DamageUpNatureBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.3,
+      0.375,
+      0.45,
+      0.525,
+      0.6
+     ]
     }
    ]
   },
@@ -8991,7 +9945,24 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.16,
+      0.2,
+      0.24,
+      0.28,
+      0.32
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "TREATMENT",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Door_Effect_Effect"
+      }
+     ]
     }
    ]
   },
@@ -9021,7 +9992,24 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.16,
+      0.2,
+      0.24,
+      0.28,
+      0.32
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "TREATMENT",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Door_Effect_Effect"
+      }
+     ]
     }
    ]
   },
@@ -9051,7 +10039,24 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.16,
+      0.2,
+      0.24,
+      0.28,
+      0.32
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "TREATMENT",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Door_Effect_Effect"
+      }
+     ]
     }
    ]
   },
@@ -9081,7 +10086,24 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.16,
+      0.2,
+      0.24,
+      0.28,
+      0.32
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "TREATMENT",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Door_Effect_Effect"
+      }
+     ]
     }
    ]
   },
@@ -9111,7 +10133,24 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.16,
+      0.2,
+      0.24,
+      0.28,
+      0.32
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "TREATMENT",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Door_Effect_Effect"
+      }
+     ]
     }
    ]
   },
@@ -9123,6 +10162,22 @@
     {
      "Id": "Buff_Fork_Dustbin_1_3",
      "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "INCREASE_UNBAL",
+     "Needs": [
+      "-Buff_Fork_Dustbin_1_2"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_Dustbin_1_3"
+      },
+      {
+       "Id": "Buff_Fork_Dustbin_1_2"
+      }
+     ]
     }
    ]
   },
@@ -9140,7 +10195,14 @@
    "Mods": [
     {
      "Id": "UnbalIntensityBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      60.0,
+      66.0,
+      72.0,
+      78.0,
+      84.0
+     ]
     }
    ]
   },
@@ -9153,6 +10215,22 @@
      "Id": "Buff_Fork_Dustbin_1_3",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "INCREASE_UNBAL",
+     "Needs": [
+      "-Buff_Fork_Dustbin_1_2"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_Dustbin_1_3"
+      },
+      {
+       "Id": "Buff_Fork_Dustbin_1_2"
+      }
+     ]
+    }
    ]
   },
   "Buff_Fork_Dustbin_3_1": {
@@ -9163,6 +10241,22 @@
     {
      "Id": "Buff_Fork_Dustbin_1_3",
      "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "INCREASE_UNBAL",
+     "Needs": [
+      "-Buff_Fork_Dustbin_1_2"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_Dustbin_1_3"
+      },
+      {
+       "Id": "Buff_Fork_Dustbin_1_2"
+      }
+     ]
     }
    ]
   },
@@ -9175,6 +10269,22 @@
      "Id": "Buff_Fork_Dustbin_1_3",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "INCREASE_UNBAL",
+     "Needs": [
+      "-Buff_Fork_Dustbin_1_2"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_Dustbin_1_3"
+      },
+      {
+       "Id": "Buff_Fork_Dustbin_1_2"
+      }
+     ]
+    }
    ]
   },
   "Buff_Fork_Dustbin_5_1": {
@@ -9186,6 +10296,22 @@
      "Id": "Buff_Fork_Dustbin_1_3",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "INCREASE_UNBAL",
+     "Needs": [
+      "-Buff_Fork_Dustbin_1_2"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_Dustbin_1_3"
+      },
+      {
+       "Id": "Buff_Fork_Dustbin_1_2"
+      }
+     ]
+    }
    ]
   },
   "Buff_Fork_Ellie_Effect": {
@@ -9195,11 +10321,25 @@
    "Mods": [
     {
      "Id": "DamageUpGeneralBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.003,
+      0.00375,
+      0.0045,
+      0.00525,
+      0.006
+     ]
     },
     {
      "Id": "MagBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      1.0,
+      1.25,
+      1.5,
+      1.75,
+      2.0
+     ]
     }
    ]
   },
@@ -9210,7 +10350,35 @@
    "Mods": [
     {
      "Id": "HPMaxUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.3,
+      0.375,
+      0.45,
+      0.525,
+      0.6
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "TREATMENT",
+     "Target": true,
+     "Do": [
+      {
+       "Id": "Buff_Fork_Ellie_Effect",
+       "Remove": true
+      }
+     ]
+    },
+    {
+     "On": "TREATMENT",
+     "Target": true,
+     "Do": [
+      {
+       "Id": "Buff_Fork_Ellie_Trigger"
+      }
+     ]
     }
    ]
   },
@@ -9221,7 +10389,35 @@
    "Mods": [
     {
      "Id": "HPMaxUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.3,
+      0.375,
+      0.45,
+      0.525,
+      0.6
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "TREATMENT",
+     "Target": true,
+     "Do": [
+      {
+       "Id": "Buff_Fork_Ellie_Effect",
+       "Remove": true
+      }
+     ]
+    },
+    {
+     "On": "TREATMENT",
+     "Target": true,
+     "Do": [
+      {
+       "Id": "Buff_Fork_Ellie_Trigger"
+      }
+     ]
     }
    ]
   },
@@ -9232,7 +10428,35 @@
    "Mods": [
     {
      "Id": "HPMaxUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.3,
+      0.375,
+      0.45,
+      0.525,
+      0.6
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "TREATMENT",
+     "Target": true,
+     "Do": [
+      {
+       "Id": "Buff_Fork_Ellie_Effect",
+       "Remove": true
+      }
+     ]
+    },
+    {
+     "On": "TREATMENT",
+     "Target": true,
+     "Do": [
+      {
+       "Id": "Buff_Fork_Ellie_Trigger"
+      }
+     ]
     }
    ]
   },
@@ -9243,7 +10467,35 @@
    "Mods": [
     {
      "Id": "HPMaxUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.3,
+      0.375,
+      0.45,
+      0.525,
+      0.6
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "TREATMENT",
+     "Target": true,
+     "Do": [
+      {
+       "Id": "Buff_Fork_Ellie_Effect",
+       "Remove": true
+      }
+     ]
+    },
+    {
+     "On": "TREATMENT",
+     "Target": true,
+     "Do": [
+      {
+       "Id": "Buff_Fork_Ellie_Trigger"
+      }
+     ]
     }
    ]
   },
@@ -9254,7 +10506,35 @@
    "Mods": [
     {
      "Id": "HPMaxUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.3,
+      0.375,
+      0.45,
+      0.525,
+      0.6
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "TREATMENT",
+     "Target": true,
+     "Do": [
+      {
+       "Id": "Buff_Fork_Ellie_Effect",
+       "Remove": true
+      }
+     ]
+    },
+    {
+     "On": "TREATMENT",
+     "Target": true,
+     "Do": [
+      {
+       "Id": "Buff_Fork_Ellie_Trigger"
+      }
+     ]
     }
    ]
   },
@@ -9282,7 +10562,51 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.15,
+      0.1875,
+      0.225,
+      0.2625,
+      0.3
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Elyms_Effect_Condition",
+       "Stack": 1
+      }
+     ]
+    },
+    {
+     "On": "E_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Elyms_Effect_Penetrate",
+       "Stack": 1
+      }
+     ]
+    },
+    {
+     "On": "ENTER_BATTLE",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Elyms_Effect_DefIgnore",
+       "Stack": 1
+      },
+      {
+       "Id": "Buff_Fork_Elyms_Effect_DefIgnore2",
+       "Stack": 1
+      },
+      {
+       "Id": "Buff_Fork_Elyms_Effect_Penetrate",
+       "Stack": 1
+      }
+     ]
     }
    ]
   },
@@ -9299,7 +10623,51 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.15,
+      0.1875,
+      0.225,
+      0.2625,
+      0.3
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Elyms_Effect_Condition",
+       "Stack": 1
+      }
+     ]
+    },
+    {
+     "On": "E_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Elyms_Effect_Penetrate",
+       "Stack": 1
+      }
+     ]
+    },
+    {
+     "On": "ENTER_BATTLE",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Elyms_Effect_DefIgnore",
+       "Stack": 1
+      },
+      {
+       "Id": "Buff_Fork_Elyms_Effect_DefIgnore2",
+       "Stack": 1
+      },
+      {
+       "Id": "Buff_Fork_Elyms_Effect_Penetrate",
+       "Stack": 1
+      }
+     ]
     }
    ]
   },
@@ -9316,7 +10684,51 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.15,
+      0.1875,
+      0.225,
+      0.2625,
+      0.3
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Elyms_Effect_Condition",
+       "Stack": 1
+      }
+     ]
+    },
+    {
+     "On": "E_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Elyms_Effect_Penetrate",
+       "Stack": 1
+      }
+     ]
+    },
+    {
+     "On": "ENTER_BATTLE",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Elyms_Effect_DefIgnore",
+       "Stack": 1
+      },
+      {
+       "Id": "Buff_Fork_Elyms_Effect_DefIgnore2",
+       "Stack": 1
+      },
+      {
+       "Id": "Buff_Fork_Elyms_Effect_Penetrate",
+       "Stack": 1
+      }
+     ]
     }
    ]
   },
@@ -9333,7 +10745,51 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.15,
+      0.1875,
+      0.225,
+      0.2625,
+      0.3
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Elyms_Effect_Condition",
+       "Stack": 1
+      }
+     ]
+    },
+    {
+     "On": "E_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Elyms_Effect_Penetrate",
+       "Stack": 1
+      }
+     ]
+    },
+    {
+     "On": "ENTER_BATTLE",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Elyms_Effect_DefIgnore",
+       "Stack": 1
+      },
+      {
+       "Id": "Buff_Fork_Elyms_Effect_DefIgnore2",
+       "Stack": 1
+      },
+      {
+       "Id": "Buff_Fork_Elyms_Effect_Penetrate",
+       "Stack": 1
+      }
+     ]
     }
    ]
   },
@@ -9350,7 +10806,51 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.15,
+      0.1875,
+      0.225,
+      0.2625,
+      0.3
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Elyms_Effect_Condition",
+       "Stack": 1
+      }
+     ]
+    },
+    {
+     "On": "E_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Elyms_Effect_Penetrate",
+       "Stack": 1
+      }
+     ]
+    },
+    {
+     "On": "ENTER_BATTLE",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Elyms_Effect_DefIgnore",
+       "Stack": 1
+      },
+      {
+       "Id": "Buff_Fork_Elyms_Effect_DefIgnore2",
+       "Stack": 1
+      },
+      {
+       "Id": "Buff_Fork_Elyms_Effect_Penetrate",
+       "Stack": 1
+      }
+     ]
     }
    ]
   },
@@ -9361,7 +10861,18 @@
   },
   "Buff_Fork_Exe_Effect_DisplayLogic": {
    "Package": "/Game/Blueprints/Abilities/Buff/Fork/Fork_Exe/Buff_Fork_Exe_Effect_DisplayLogic",
-   "Stack": 1
+   "Stack": 1,
+   "Events": [
+    {
+     "On": "PERIODIC",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Exe_Effect_DisplayEffect"
+      }
+     ]
+    }
+   ],
+   "Period": 1.0
   },
   "Buff_Fork_Exe_Lv1": {
    "Package": "/Game/Blueprints/Abilities/Buff/Fork/Fork_Exe/Buff_Fork_Exe_Lv1",
@@ -9381,11 +10892,25 @@
    "Mods": [
     {
      "Id": "CritDamageBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.28,
+      0.31,
+      0.34,
+      0.37,
+      0.4
+     ]
     },
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.28,
+      0.35,
+      0.42,
+      0.49,
+      0.56
+     ]
     }
    ]
   },
@@ -9407,11 +10932,25 @@
    "Mods": [
     {
      "Id": "CritDamageBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.28,
+      0.31,
+      0.34,
+      0.37,
+      0.4
+     ]
     },
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.28,
+      0.35,
+      0.42,
+      0.49,
+      0.56
+     ]
     }
    ]
   },
@@ -9433,11 +10972,25 @@
    "Mods": [
     {
      "Id": "CritDamageBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.28,
+      0.31,
+      0.34,
+      0.37,
+      0.4
+     ]
     },
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.28,
+      0.35,
+      0.42,
+      0.49,
+      0.56
+     ]
     }
    ]
   },
@@ -9459,11 +11012,25 @@
    "Mods": [
     {
      "Id": "CritDamageBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.28,
+      0.31,
+      0.34,
+      0.37,
+      0.4
+     ]
     },
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.28,
+      0.35,
+      0.42,
+      0.49,
+      0.56
+     ]
     }
    ]
   },
@@ -9485,11 +11052,25 @@
    "Mods": [
     {
      "Id": "CritDamageBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.28,
+      0.31,
+      0.34,
+      0.37,
+      0.4
+     ]
     },
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.28,
+      0.35,
+      0.42,
+      0.49,
+      0.56
+     ]
     }
    ]
   },
@@ -9511,7 +11092,27 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.24,
+      0.3,
+      0.36,
+      0.42,
+      0.48
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "QTE_BEGIN_ALL_PLAYER",
+     "Needs": [
+      "@main=1072"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_GoldRecord_Effect"
+      }
+     ]
     }
    ]
   },
@@ -9528,7 +11129,27 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.24,
+      0.3,
+      0.36,
+      0.42,
+      0.48
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "QTE_BEGIN_ALL_PLAYER",
+     "Needs": [
+      "@main=1072"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_GoldRecord_Effect"
+      }
+     ]
     }
    ]
   },
@@ -9545,7 +11166,27 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.24,
+      0.3,
+      0.36,
+      0.42,
+      0.48
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "QTE_BEGIN_ALL_PLAYER",
+     "Needs": [
+      "@main=1072"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_GoldRecord_Effect"
+      }
+     ]
     }
    ]
   },
@@ -9562,7 +11203,27 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.24,
+      0.3,
+      0.36,
+      0.42,
+      0.48
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "QTE_BEGIN_ALL_PLAYER",
+     "Needs": [
+      "@main=1072"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_GoldRecord_Effect"
+      }
+     ]
     }
    ]
   },
@@ -9579,7 +11240,27 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.24,
+      0.3,
+      0.36,
+      0.42,
+      0.48
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "QTE_BEGIN_ALL_PLAYER",
+     "Needs": [
+      "@main=1072"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_GoldRecord_Effect"
+      }
+     ]
     }
    ]
   },
@@ -9590,7 +11271,14 @@
    "Mods": [
     {
      "Id": "CritDamageBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.4,
+      0.5,
+      0.6,
+      0.7,
+      0.8
+     ]
     }
    ]
   },
@@ -9607,7 +11295,32 @@
    "Mods": [
     {
      "Id": "DamageUpLakshanaBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.2,
+      0.25,
+      0.3,
+      0.35,
+      0.4
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_GoldWool_Effect"
+      }
+     ]
+    },
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_GoldWool_Effect"
+      }
+     ]
     }
    ]
   },
@@ -9624,7 +11337,32 @@
    "Mods": [
     {
      "Id": "DamageUpLakshanaBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.2,
+      0.25,
+      0.3,
+      0.35,
+      0.4
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_GoldWool_Effect"
+      }
+     ]
+    },
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_GoldWool_Effect"
+      }
+     ]
     }
    ]
   },
@@ -9641,7 +11379,32 @@
    "Mods": [
     {
      "Id": "DamageUpLakshanaBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.2,
+      0.25,
+      0.3,
+      0.35,
+      0.4
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_GoldWool_Effect"
+      }
+     ]
+    },
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_GoldWool_Effect"
+      }
+     ]
     }
    ]
   },
@@ -9658,7 +11421,32 @@
    "Mods": [
     {
      "Id": "DamageUpLakshanaBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.2,
+      0.25,
+      0.3,
+      0.35,
+      0.4
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_GoldWool_Effect"
+      }
+     ]
+    },
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_GoldWool_Effect"
+      }
+     ]
     }
    ]
   },
@@ -9675,7 +11463,32 @@
    "Mods": [
     {
      "Id": "DamageUpLakshanaBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.2,
+      0.25,
+      0.3,
+      0.35,
+      0.4
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_GoldWool_Effect"
+      }
+     ]
+    },
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_GoldWool_Effect"
+      }
+     ]
     }
    ]
   },
@@ -9687,6 +11500,22 @@
     {
      "Id": "Buff_Fork_Haokewu_1_3",
      "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "QTE_BEGIN",
+     "Needs": [
+      "-Buff_Fork_Haokewu_1_2"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_Haokewu_1_3"
+      },
+      {
+       "Id": "Buff_Fork_Haokewu_1_2"
+      }
+     ]
     }
    ]
   },
@@ -9711,6 +11540,22 @@
      "Id": "Buff_Fork_Haokewu_1_3",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "QTE_BEGIN",
+     "Needs": [
+      "-Buff_Fork_Haokewu_1_2"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_Haokewu_1_3"
+      },
+      {
+       "Id": "Buff_Fork_Haokewu_1_2"
+      }
+     ]
+    }
    ]
   },
   "Buff_Fork_Haokewu_2_3": {
@@ -9727,6 +11572,22 @@
     {
      "Id": "Buff_Fork_Haokewu_1_3",
      "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "QTE_BEGIN",
+     "Needs": [
+      "-Buff_Fork_Haokewu_1_2"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_Haokewu_1_3"
+      },
+      {
+       "Id": "Buff_Fork_Haokewu_1_2"
+      }
+     ]
     }
    ]
   },
@@ -9745,6 +11606,22 @@
      "Id": "Buff_Fork_Haokewu_1_3",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "QTE_BEGIN",
+     "Needs": [
+      "-Buff_Fork_Haokewu_1_2"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_Haokewu_1_3"
+      },
+      {
+       "Id": "Buff_Fork_Haokewu_1_2"
+      }
+     ]
+    }
    ]
   },
   "Buff_Fork_Haokewu_4_3": {
@@ -9761,6 +11638,22 @@
     {
      "Id": "Buff_Fork_Haokewu_1_3",
      "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "QTE_BEGIN",
+     "Needs": [
+      "-Buff_Fork_Haokewu_1_2"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_Haokewu_1_3"
+      },
+      {
+       "Id": "Buff_Fork_Haokewu_1_2"
+      }
+     ]
     }
    ]
   },
@@ -9803,7 +11696,14 @@
    "Mods": [
     {
      "Id": "MagBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      24.0,
+      30.0,
+      36.0,
+      42.0,
+      48.0
+     ]
     }
    ]
   },
@@ -9880,7 +11780,14 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.1,
+      0.12,
+      0.14,
+      0.16,
+      0.18
+     ]
     }
    ]
   },
@@ -9893,6 +11800,16 @@
      "Id": "Buff_Fork_Kite_Effect",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Kite_Effect"
+      }
+     ]
+    }
    ]
   },
   "Buff_Fork_Kite_Lv2": {
@@ -9903,6 +11820,16 @@
     {
      "Id": "Buff_Fork_Kite_Effect",
      "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Kite_Effect"
+      }
+     ]
     }
    ]
   },
@@ -9915,6 +11842,16 @@
      "Id": "Buff_Fork_Kite_Effect",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Kite_Effect"
+      }
+     ]
+    }
    ]
   },
   "Buff_Fork_Kite_Lv4": {
@@ -9926,6 +11863,16 @@
      "Id": "Buff_Fork_Kite_Effect",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Kite_Effect"
+      }
+     ]
+    }
    ]
   },
   "Buff_Fork_Kite_Lv5": {
@@ -9936,6 +11883,16 @@
     {
      "Id": "Buff_Fork_Kite_Effect",
      "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Kite_Effect"
+      }
+     ]
     }
    ]
   },
@@ -9952,7 +11909,14 @@
    "Mods": [
     {
      "Id": "CritDamageBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.04,
+      0.048,
+      0.056,
+      0.064,
+      0.072
+     ]
     }
    ]
   },
@@ -9965,6 +11929,22 @@
      "Id": "Buff_Fork_KnightCandy_Effect",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "CRIT",
+     "Needs": [
+      "-Buff_Fork_KnightCandy_CD"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_KnightCandy_Effect"
+      },
+      {
+       "Id": "Buff_Fork_KnightCandy_CD"
+      }
+     ]
+    }
    ]
   },
   "Buff_Fork_KnightCandy_Lv2": {
@@ -9975,6 +11955,22 @@
     {
      "Id": "Buff_Fork_KnightCandy_Effect",
      "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "CRIT",
+     "Needs": [
+      "-Buff_Fork_KnightCandy_CD"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_KnightCandy_Effect"
+      },
+      {
+       "Id": "Buff_Fork_KnightCandy_CD"
+      }
+     ]
     }
    ]
   },
@@ -9987,6 +11983,22 @@
      "Id": "Buff_Fork_KnightCandy_Effect",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "CRIT",
+     "Needs": [
+      "-Buff_Fork_KnightCandy_CD"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_KnightCandy_Effect"
+      },
+      {
+       "Id": "Buff_Fork_KnightCandy_CD"
+      }
+     ]
+    }
    ]
   },
   "Buff_Fork_KnightCandy_Lv4": {
@@ -9997,6 +12009,22 @@
     {
      "Id": "Buff_Fork_KnightCandy_Effect",
      "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "CRIT",
+     "Needs": [
+      "-Buff_Fork_KnightCandy_CD"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_KnightCandy_Effect"
+      },
+      {
+       "Id": "Buff_Fork_KnightCandy_CD"
+      }
+     ]
     }
    ]
   },
@@ -10009,6 +12037,22 @@
      "Id": "Buff_Fork_KnightCandy_Effect",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "CRIT",
+     "Needs": [
+      "-Buff_Fork_KnightCandy_CD"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_KnightCandy_Effect"
+      },
+      {
+       "Id": "Buff_Fork_KnightCandy_CD"
+      }
+     ]
+    }
    ]
   },
   "Buff_Fork_Koinobori_Effect": {
@@ -10018,15 +12062,36 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.1,
+      0.12,
+      0.14,
+      0.16,
+      0.18
+     ]
     },
     {
      "Id": "DefUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.1,
+      0.12,
+      0.14,
+      0.16,
+      0.18
+     ]
     },
     {
      "Id": "HPMaxUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.1,
+      0.12,
+      0.14,
+      0.16,
+      0.18
+     ]
     }
    ]
   },
@@ -10134,7 +12199,14 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.06,
+      0.07,
+      0.08,
+      0.09,
+      0.1
+     ]
     }
    ]
   },
@@ -10165,11 +12237,25 @@
    "Mods": [
     {
      "Id": "DamageUpCosmosBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.32,
+      0.368,
+      0.416,
+      0.464,
+      0.512
+     ]
     },
     {
      "Id": "DefIgnore",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.12,
+      0.138,
+      0.156,
+      0.174,
+      0.192
+     ]
     }
    ]
   },
@@ -10186,7 +12272,24 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.2,
+      0.23,
+      0.26,
+      0.29,
+      0.32
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_LunarPhase_Effect"
+      }
+     ]
     }
    ]
   },
@@ -10203,7 +12306,24 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.2,
+      0.23,
+      0.26,
+      0.29,
+      0.32
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_LunarPhase_Effect"
+      }
+     ]
     }
    ]
   },
@@ -10220,7 +12340,24 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.2,
+      0.23,
+      0.26,
+      0.29,
+      0.32
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_LunarPhase_Effect"
+      }
+     ]
     }
    ]
   },
@@ -10237,7 +12374,24 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.2,
+      0.23,
+      0.26,
+      0.29,
+      0.32
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_LunarPhase_Effect"
+      }
+     ]
     }
    ]
   },
@@ -10254,7 +12408,24 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.2,
+      0.23,
+      0.26,
+      0.29,
+      0.32
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_LunarPhase_Effect"
+      }
+     ]
     }
    ]
   },
@@ -10264,7 +12435,14 @@
    "Mods": [
     {
      "Id": "DamageUpCosmosBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.025,
+      0.03,
+      0.035,
+      0.04,
+      0.045
+     ]
     }
    ]
   },
@@ -10306,7 +12484,14 @@
    "Mods": [
     {
      "Id": "CritDamageBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.02,
+      0.024,
+      0.028,
+      0.032,
+      0.036
+     ]
     }
    ]
   },
@@ -10377,7 +12562,14 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.05,
+      0.06,
+      0.07,
+      0.08,
+      0.09
+     ]
     }
    ]
   },
@@ -10395,7 +12587,32 @@
      "Stack": -5,
      "Remove": true
     }
-   ]
+   ],
+   "Events": [
+    {
+     "On": "CHANGE_ROLE_OUT",
+     "Do": [
+      {
+       "Id": "Buff_Fork_MotorCandy_periodic",
+       "Remove": true
+      },
+      {
+       "Id": "Buff_Fork_MotorCandy_Effect",
+       "Stack": -5,
+       "Remove": true
+      }
+     ]
+    },
+    {
+     "On": "CHANGE_ROLE_INT",
+     "Do": [
+      {
+       "Id": "Buff_Fork_MotorCandy_periodic"
+      }
+     ]
+    }
+   ],
+   "Period": 1.0
   },
   "Buff_Fork_MotorCandy_Lv2": {
    "Package": "/Game/Blueprints/Abilities/Buff/Fork/Fork_MotorCandy/Buff_Fork_MotorCandy_Lv2",
@@ -10411,7 +12628,32 @@
      "Stack": -5,
      "Remove": true
     }
-   ]
+   ],
+   "Events": [
+    {
+     "On": "CHANGE_ROLE_OUT",
+     "Do": [
+      {
+       "Id": "Buff_Fork_MotorCandy_periodic",
+       "Remove": true
+      },
+      {
+       "Id": "Buff_Fork_MotorCandy_Effect",
+       "Stack": -5,
+       "Remove": true
+      }
+     ]
+    },
+    {
+     "On": "CHANGE_ROLE_INT",
+     "Do": [
+      {
+       "Id": "Buff_Fork_MotorCandy_periodic"
+      }
+     ]
+    }
+   ],
+   "Period": 1.0
   },
   "Buff_Fork_MotorCandy_Lv3": {
    "Package": "/Game/Blueprints/Abilities/Buff/Fork/Fork_MotorCandy/Buff_Fork_MotorCandy_Lv3",
@@ -10427,7 +12669,32 @@
      "Stack": -5,
      "Remove": true
     }
-   ]
+   ],
+   "Events": [
+    {
+     "On": "CHANGE_ROLE_OUT",
+     "Do": [
+      {
+       "Id": "Buff_Fork_MotorCandy_periodic",
+       "Remove": true
+      },
+      {
+       "Id": "Buff_Fork_MotorCandy_Effect",
+       "Stack": -5,
+       "Remove": true
+      }
+     ]
+    },
+    {
+     "On": "CHANGE_ROLE_INT",
+     "Do": [
+      {
+       "Id": "Buff_Fork_MotorCandy_periodic"
+      }
+     ]
+    }
+   ],
+   "Period": 1.0
   },
   "Buff_Fork_MotorCandy_Lv4": {
    "Package": "/Game/Blueprints/Abilities/Buff/Fork/Fork_MotorCandy/Buff_Fork_MotorCandy_Lv4",
@@ -10443,7 +12710,32 @@
      "Stack": -5,
      "Remove": true
     }
-   ]
+   ],
+   "Events": [
+    {
+     "On": "CHANGE_ROLE_OUT",
+     "Do": [
+      {
+       "Id": "Buff_Fork_MotorCandy_periodic",
+       "Remove": true
+      },
+      {
+       "Id": "Buff_Fork_MotorCandy_Effect",
+       "Stack": -5,
+       "Remove": true
+      }
+     ]
+    },
+    {
+     "On": "CHANGE_ROLE_INT",
+     "Do": [
+      {
+       "Id": "Buff_Fork_MotorCandy_periodic"
+      }
+     ]
+    }
+   ],
+   "Period": 1.0
   },
   "Buff_Fork_MotorCandy_Lv5": {
    "Package": "/Game/Blueprints/Abilities/Buff/Fork/Fork_MotorCandy/Buff_Fork_MotorCandy_Lv5",
@@ -10459,12 +12751,48 @@
      "Stack": -5,
      "Remove": true
     }
-   ]
+   ],
+   "Events": [
+    {
+     "On": "CHANGE_ROLE_OUT",
+     "Do": [
+      {
+       "Id": "Buff_Fork_MotorCandy_periodic",
+       "Remove": true
+      },
+      {
+       "Id": "Buff_Fork_MotorCandy_Effect",
+       "Stack": -5,
+       "Remove": true
+      }
+     ]
+    },
+    {
+     "On": "CHANGE_ROLE_INT",
+     "Do": [
+      {
+       "Id": "Buff_Fork_MotorCandy_periodic"
+      }
+     ]
+    }
+   ],
+   "Period": 1.0
   },
   "Buff_Fork_MotorCandy_periodic": {
    "Package": "/Game/Blueprints/Abilities/Buff/Fork/Fork_MotorCandy/Buff_Fork_MotorCandy_periodic",
    "Stack": 1,
-   "KeepTime": true
+   "KeepTime": true,
+   "Events": [
+    {
+     "On": "PERIODIC",
+     "Do": [
+      {
+       "Id": "Buff_Fork_MotorCandy_Effect"
+      }
+     ]
+    }
+   ],
+   "Period": 1.0
   },
   "Buff_Fork_Nakupeda_CD": {
    "Package": "/Game/Blueprints/Abilities/Buff/Fork/Fork_Nakupeda/Buff_Fork_Nakupeda_CD",
@@ -10501,7 +12829,30 @@
    "Mods": [
     {
      "Id": "HPMaxUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.24,
+      0.28,
+      0.32,
+      0.36,
+      0.4
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Needs": [
+      "-Buff_Fork_Nakupeda_CD"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_Nakupeda_Effect_Random"
+      },
+      {
+       "Id": "Buff_Fork_Nakupeda_CD"
+      }
+     ]
     }
    ]
   },
@@ -10518,7 +12869,30 @@
    "Mods": [
     {
      "Id": "HPMaxUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.24,
+      0.28,
+      0.32,
+      0.36,
+      0.4
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Needs": [
+      "-Buff_Fork_Nakupeda_CD"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_Nakupeda_Effect_Random"
+      },
+      {
+       "Id": "Buff_Fork_Nakupeda_CD"
+      }
+     ]
     }
    ]
   },
@@ -10535,7 +12909,30 @@
    "Mods": [
     {
      "Id": "HPMaxUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.24,
+      0.28,
+      0.32,
+      0.36,
+      0.4
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Needs": [
+      "-Buff_Fork_Nakupeda_CD"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_Nakupeda_Effect_Random"
+      },
+      {
+       "Id": "Buff_Fork_Nakupeda_CD"
+      }
+     ]
     }
    ]
   },
@@ -10552,7 +12949,30 @@
    "Mods": [
     {
      "Id": "HPMaxUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.24,
+      0.28,
+      0.32,
+      0.36,
+      0.4
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Needs": [
+      "-Buff_Fork_Nakupeda_CD"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_Nakupeda_Effect_Random"
+      },
+      {
+       "Id": "Buff_Fork_Nakupeda_CD"
+      }
+     ]
     }
    ]
   },
@@ -10569,7 +12989,30 @@
    "Mods": [
     {
      "Id": "HPMaxUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.24,
+      0.28,
+      0.32,
+      0.36,
+      0.4
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Needs": [
+      "-Buff_Fork_Nakupeda_CD"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_Nakupeda_Effect_Random"
+      },
+      {
+       "Id": "Buff_Fork_Nakupeda_CD"
+      }
+     ]
     }
    ]
   },
@@ -10580,34 +13023,176 @@
    "Mods": [
     {
      "Id": "DamageUpGeneralBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      -0.18,
+      -0.21,
+      -0.24,
+      -0.27,
+      -0.3
+     ]
     }
    ]
   },
   "Buff_Fork_NestBird_Lv1": {
    "Package": "/Game/Blueprints/Abilities/Buff/Fork/Fork_NestBird/Buff_Fork_NestBird_Lv1",
    "Stack": 1,
-   "KeepTime": true
+   "KeepTime": true,
+   "Events": [
+    {
+     "On": "SKILL_AFTER_HIT",
+     "Target": true,
+     "Needs": [
+      "@ultimate"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_NestBird_Effect",
+       "Remove": true
+      }
+     ]
+    },
+    {
+     "On": "SKILL_AFTER_HIT",
+     "Target": true,
+     "Needs": [
+      "@ultimate"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_NestBird_Effect"
+      }
+     ]
+    }
+   ]
   },
   "Buff_Fork_NestBird_Lv2": {
    "Package": "/Game/Blueprints/Abilities/Buff/Fork/Fork_NestBird/Buff_Fork_NestBird_Lv2",
    "Stack": 1,
-   "KeepTime": true
+   "KeepTime": true,
+   "Events": [
+    {
+     "On": "SKILL_AFTER_HIT",
+     "Target": true,
+     "Needs": [
+      "@ultimate"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_NestBird_Effect",
+       "Remove": true
+      }
+     ]
+    },
+    {
+     "On": "SKILL_AFTER_HIT",
+     "Target": true,
+     "Needs": [
+      "@ultimate"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_NestBird_Effect"
+      }
+     ]
+    }
+   ]
   },
   "Buff_Fork_NestBird_Lv3": {
    "Package": "/Game/Blueprints/Abilities/Buff/Fork/Fork_NestBird/Buff_Fork_NestBird_Lv3",
    "Stack": 1,
-   "KeepTime": true
+   "KeepTime": true,
+   "Events": [
+    {
+     "On": "SKILL_AFTER_HIT",
+     "Target": true,
+     "Needs": [
+      "@ultimate"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_NestBird_Effect",
+       "Remove": true
+      }
+     ]
+    },
+    {
+     "On": "SKILL_AFTER_HIT",
+     "Target": true,
+     "Needs": [
+      "@ultimate"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_NestBird_Effect"
+      }
+     ]
+    }
+   ]
   },
   "Buff_Fork_NestBird_Lv4": {
    "Package": "/Game/Blueprints/Abilities/Buff/Fork/Fork_NestBird/Buff_Fork_NestBird_Lv4",
    "Stack": 1,
-   "KeepTime": true
+   "KeepTime": true,
+   "Events": [
+    {
+     "On": "SKILL_AFTER_HIT",
+     "Target": true,
+     "Needs": [
+      "@ultimate"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_NestBird_Effect",
+       "Remove": true
+      }
+     ]
+    },
+    {
+     "On": "SKILL_AFTER_HIT",
+     "Target": true,
+     "Needs": [
+      "@ultimate"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_NestBird_Effect"
+      }
+     ]
+    }
+   ]
   },
   "Buff_Fork_NestBird_Lv5": {
    "Package": "/Game/Blueprints/Abilities/Buff/Fork/Fork_NestBird/Buff_Fork_NestBird_Lv5",
    "Stack": 1,
-   "KeepTime": true
+   "KeepTime": true,
+   "Events": [
+    {
+     "On": "SKILL_AFTER_HIT",
+     "Target": true,
+     "Needs": [
+      "@ultimate"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_NestBird_Effect",
+       "Remove": true
+      }
+     ]
+    },
+    {
+     "On": "SKILL_AFTER_HIT",
+     "Target": true,
+     "Needs": [
+      "@ultimate"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_NestBird_Effect"
+      }
+     ]
+    }
+   ]
   },
   "Buff_Fork_Nitsa_Akansoul": {
    "Package": "/Game/Blueprints/Abilities/Buff/Fork/Fork_Nitsa/Buff_Fork_Nitsa_Akansoul",
@@ -10621,7 +13206,14 @@
    "Mods": [
     {
      "Id": "CritDamageBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.48,
+      0.6,
+      0.72,
+      0.84,
+      0.96
+     ]
     }
    ]
   },
@@ -10638,15 +13230,36 @@
    "Mods": [
     {
      "Id": "CritBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.1,
+      0.125,
+      0.15,
+      0.175,
+      0.2
+     ]
     },
     {
      "Id": "DamageUpPsychicallyBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.16,
+      0.2,
+      0.24,
+      0.28,
+      0.32
+     ]
     },
     {
      "Id": "DamageUpPsycheBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.16,
+      0.2,
+      0.24,
+      0.28,
+      0.32
+     ]
     }
    ]
   },
@@ -10663,15 +13276,36 @@
    "Mods": [
     {
      "Id": "CritBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.1,
+      0.125,
+      0.15,
+      0.175,
+      0.2
+     ]
     },
     {
      "Id": "DamageUpPsychicallyBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.16,
+      0.2,
+      0.24,
+      0.28,
+      0.32
+     ]
     },
     {
      "Id": "DamageUpPsycheBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.16,
+      0.2,
+      0.24,
+      0.28,
+      0.32
+     ]
     }
    ]
   },
@@ -10688,15 +13322,36 @@
    "Mods": [
     {
      "Id": "CritBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.1,
+      0.125,
+      0.15,
+      0.175,
+      0.2
+     ]
     },
     {
      "Id": "DamageUpPsychicallyBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.16,
+      0.2,
+      0.24,
+      0.28,
+      0.32
+     ]
     },
     {
      "Id": "DamageUpPsycheBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.16,
+      0.2,
+      0.24,
+      0.28,
+      0.32
+     ]
     }
    ]
   },
@@ -10713,15 +13368,36 @@
    "Mods": [
     {
      "Id": "CritBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.1,
+      0.125,
+      0.15,
+      0.175,
+      0.2
+     ]
     },
     {
      "Id": "DamageUpPsychicallyBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.16,
+      0.2,
+      0.24,
+      0.28,
+      0.32
+     ]
     },
     {
      "Id": "DamageUpPsycheBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.16,
+      0.2,
+      0.24,
+      0.28,
+      0.32
+     ]
     }
    ]
   },
@@ -10738,15 +13414,36 @@
    "Mods": [
     {
      "Id": "CritBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.1,
+      0.125,
+      0.15,
+      0.175,
+      0.2
+     ]
     },
     {
      "Id": "DamageUpPsychicallyBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.16,
+      0.2,
+      0.24,
+      0.28,
+      0.32
+     ]
     },
     {
      "Id": "DamageUpPsycheBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.16,
+      0.2,
+      0.24,
+      0.28,
+      0.32
+     ]
     }
    ]
   },
@@ -10819,7 +13516,14 @@
    "Mods": [
     {
      "Id": "UnbalIntensityBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      48.0,
+      57.0,
+      66.0,
+      75.0,
+      84.0
+     ]
     }
    ]
   },
@@ -10830,7 +13534,14 @@
    "Mods": [
     {
      "Id": "UnbalIntensityBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      48.0,
+      57.0,
+      66.0,
+      75.0,
+      84.0
+     ]
     }
    ]
   },
@@ -10841,7 +13552,14 @@
    "Mods": [
     {
      "Id": "UnbalIntensityBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      48.0,
+      57.0,
+      66.0,
+      75.0,
+      84.0
+     ]
     }
    ]
   },
@@ -10852,7 +13570,14 @@
    "Mods": [
     {
      "Id": "UnbalIntensityBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      48.0,
+      57.0,
+      66.0,
+      75.0,
+      84.0
+     ]
     }
    ]
   },
@@ -10863,7 +13588,14 @@
    "Mods": [
     {
      "Id": "UnbalIntensityBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      48.0,
+      57.0,
+      66.0,
+      75.0,
+      84.0
+     ]
     }
    ]
   },
@@ -10874,7 +13606,14 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.15,
+      0.175,
+      0.2,
+      0.225,
+      0.25
+     ]
     }
    ]
   },
@@ -10885,7 +13624,14 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.15,
+      0.175,
+      0.2,
+      0.225,
+      0.25
+     ]
     }
    ]
   },
@@ -10896,7 +13642,14 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.15,
+      0.175,
+      0.2,
+      0.225,
+      0.25
+     ]
     }
    ]
   },
@@ -10907,7 +13660,14 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.15,
+      0.175,
+      0.2,
+      0.225,
+      0.25
+     ]
     }
    ]
   },
@@ -10918,7 +13678,14 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.15,
+      0.175,
+      0.2,
+      0.225,
+      0.25
+     ]
     }
    ]
   },
@@ -10939,7 +13706,14 @@
    "Mods": [
     {
      "Id": "CritDamageBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.06,
+      0.075,
+      0.09,
+      0.105,
+      0.12
+     ]
     }
    ]
   },
@@ -10957,7 +13731,37 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.14,
+      0.175,
+      0.21,
+      0.245,
+      0.28
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Rose_Effect",
+       "Stack": 10
+      }
+     ]
+    },
+    {
+     "On": "E_SKILL_BEGIN",
+     "Needs": [
+      "+Buff_Lacrimosa004_MarkExtraE"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_Rose_Effect",
+       "Stack": 10
+      }
+     ]
     }
    ]
   },
@@ -10975,7 +13779,37 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.14,
+      0.175,
+      0.21,
+      0.245,
+      0.28
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Rose_Effect",
+       "Stack": 10
+      }
+     ]
+    },
+    {
+     "On": "E_SKILL_BEGIN",
+     "Needs": [
+      "+Buff_Lacrimosa004_MarkExtraE"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_Rose_Effect",
+       "Stack": 10
+      }
+     ]
     }
    ]
   },
@@ -10993,7 +13827,37 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.14,
+      0.175,
+      0.21,
+      0.245,
+      0.28
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Rose_Effect",
+       "Stack": 10
+      }
+     ]
+    },
+    {
+     "On": "E_SKILL_BEGIN",
+     "Needs": [
+      "+Buff_Lacrimosa004_MarkExtraE"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_Rose_Effect",
+       "Stack": 10
+      }
+     ]
     }
    ]
   },
@@ -11011,7 +13875,37 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.14,
+      0.175,
+      0.21,
+      0.245,
+      0.28
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Rose_Effect",
+       "Stack": 10
+      }
+     ]
+    },
+    {
+     "On": "E_SKILL_BEGIN",
+     "Needs": [
+      "+Buff_Lacrimosa004_MarkExtraE"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_Rose_Effect",
+       "Stack": 10
+      }
+     ]
     }
    ]
   },
@@ -11029,7 +13923,37 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.14,
+      0.175,
+      0.21,
+      0.245,
+      0.28
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Rose_Effect",
+       "Stack": 10
+      }
+     ]
+    },
+    {
+     "On": "E_SKILL_BEGIN",
+     "Needs": [
+      "+Buff_Lacrimosa004_MarkExtraE"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_Rose_Effect",
+       "Stack": 10
+      }
+     ]
     }
    ]
   },
@@ -11046,7 +13970,14 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.01,
+      0.0115,
+      0.013,
+      0.0145,
+      0.016
+     ]
     }
    ]
   },
@@ -11057,7 +13988,14 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.02,
+      0.023,
+      0.026,
+      0.029,
+      0.032
+     ]
     }
    ]
   },
@@ -11097,6 +14035,32 @@
      "Id": "Buff_Fork_Spider_Effect",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_HIT_BEFORE_CALC",
+     "Needs": [
+      "@melee",
+      "-Buff_Fork_Spider_CD"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_Spider_Save"
+      },
+      {
+       "Id": "Buff_Fork_Spider_CD"
+      }
+     ]
+    },
+    {
+     "On": "CHANGE_ROLE_OUT_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Spider_Save",
+       "Remove": true
+      }
+     ]
+    }
    ]
   },
   "Buff_Fork_Spider_Lv2": {
@@ -11123,6 +14087,32 @@
     {
      "Id": "Buff_Fork_Spider_Effect",
      "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_HIT_BEFORE_CALC",
+     "Needs": [
+      "@melee",
+      "-Buff_Fork_Spider_CD"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_Spider_Save"
+      },
+      {
+       "Id": "Buff_Fork_Spider_CD"
+      }
+     ]
+    },
+    {
+     "On": "CHANGE_ROLE_OUT_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Spider_Save",
+       "Remove": true
+      }
+     ]
     }
    ]
   },
@@ -11151,6 +14141,32 @@
      "Id": "Buff_Fork_Spider_Effect",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_HIT_BEFORE_CALC",
+     "Needs": [
+      "@melee",
+      "-Buff_Fork_Spider_CD"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_Spider_Save"
+      },
+      {
+       "Id": "Buff_Fork_Spider_CD"
+      }
+     ]
+    },
+    {
+     "On": "CHANGE_ROLE_OUT_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Spider_Save",
+       "Remove": true
+      }
+     ]
+    }
    ]
   },
   "Buff_Fork_Spider_Lv4": {
@@ -11177,6 +14193,32 @@
     {
      "Id": "Buff_Fork_Spider_Effect",
      "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_HIT_BEFORE_CALC",
+     "Needs": [
+      "@melee",
+      "-Buff_Fork_Spider_CD"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_Spider_Save"
+      },
+      {
+       "Id": "Buff_Fork_Spider_CD"
+      }
+     ]
+    },
+    {
+     "On": "CHANGE_ROLE_OUT_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Spider_Save",
+       "Remove": true
+      }
+     ]
     }
    ]
   },
@@ -11205,12 +14247,48 @@
      "Id": "Buff_Fork_Spider_Effect",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_HIT_BEFORE_CALC",
+     "Needs": [
+      "@melee",
+      "-Buff_Fork_Spider_CD"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_Spider_Save"
+      },
+      {
+       "Id": "Buff_Fork_Spider_CD"
+      }
+     ]
+    },
+    {
+     "On": "CHANGE_ROLE_OUT_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Spider_Save",
+       "Remove": true
+      }
+     ]
+    }
    ]
   },
   "Buff_Fork_Spider_Save": {
    "Package": "/Game/Blueprints/Abilities/Buff/Fork/Fork_Spider/Buff_Fork_Spider_Save",
    "Stack": 8,
-   "KeepTime": true
+   "KeepTime": true,
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Spider_Use"
+      }
+     ]
+    }
+   ]
   },
   "Buff_Fork_Spider_Use": {
    "Package": "/Game/Blueprints/Abilities/Buff/Fork/Fork_Spider/Buff_Fork_Spider_Use",
@@ -11267,7 +14345,14 @@
    "Mods": [
     {
      "Id": "DamageUpGeneralBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.08,
+      0.096,
+      0.112,
+      0.128,
+      0.144
+     ]
     }
    ]
   },
@@ -11280,6 +14365,16 @@
      "Id": "Buff_Fork_ThiefCandy_Effect",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "PERFECT_EVADE",
+     "Do": [
+      {
+       "Id": "Buff_Fork_ThiefCandy_Effect"
+      }
+     ]
+    }
    ]
   },
   "Buff_Fork_ThiefCandy_Lv2": {
@@ -11290,6 +14385,16 @@
     {
      "Id": "Buff_Fork_ThiefCandy_Effect",
      "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "PERFECT_EVADE",
+     "Do": [
+      {
+       "Id": "Buff_Fork_ThiefCandy_Effect"
+      }
+     ]
     }
    ]
   },
@@ -11302,6 +14407,16 @@
      "Id": "Buff_Fork_ThiefCandy_Effect",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "PERFECT_EVADE",
+     "Do": [
+      {
+       "Id": "Buff_Fork_ThiefCandy_Effect"
+      }
+     ]
+    }
    ]
   },
   "Buff_Fork_ThiefCandy_Lv4": {
@@ -11313,6 +14428,16 @@
      "Id": "Buff_Fork_ThiefCandy_Effect",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "PERFECT_EVADE",
+     "Do": [
+      {
+       "Id": "Buff_Fork_ThiefCandy_Effect"
+      }
+     ]
+    }
    ]
   },
   "Buff_Fork_ThiefCandy_Lv5": {
@@ -11323,6 +14448,16 @@
     {
      "Id": "Buff_Fork_ThiefCandy_Effect",
      "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "PERFECT_EVADE",
+     "Do": [
+      {
+       "Id": "Buff_Fork_ThiefCandy_Effect"
+      }
+     ]
     }
    ]
   },
@@ -11383,7 +14518,67 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.16,
+      0.2,
+      0.24,
+      0.28,
+      0.32
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Time_Save",
+       "Remove": true
+      },
+      {
+       "Id": "Buff_Fork_Time_CritDamUp",
+       "Remove": true
+      },
+      {
+       "Id": "Buff_Fork_Time_CritDamUp2",
+       "Remove": true
+      },
+      {
+       "Id": "Buff_Fork_Time_DefIgnore",
+       "Remove": true
+      }
+     ]
+    },
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Time_State"
+      }
+     ]
+    },
+    {
+     "On": "SKILL_REALFINISH_ALL_PLAYER",
+     "Needs": [
+      "+Buff_Fork_Time_State"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_Time_Save"
+      }
+     ]
+    },
+    {
+     "On": "QTE_BEGIN_ALL_PLAYER",
+     "Needs": [
+      "+Buff_Fork_Time_State"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_Time_Save"
+      }
+     ]
     }
    ]
   },
@@ -11422,7 +14617,67 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.16,
+      0.2,
+      0.24,
+      0.28,
+      0.32
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Time_Save",
+       "Remove": true
+      },
+      {
+       "Id": "Buff_Fork_Time_CritDamUp",
+       "Remove": true
+      },
+      {
+       "Id": "Buff_Fork_Time_CritDamUp2",
+       "Remove": true
+      },
+      {
+       "Id": "Buff_Fork_Time_DefIgnore",
+       "Remove": true
+      }
+     ]
+    },
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Time_State"
+      }
+     ]
+    },
+    {
+     "On": "SKILL_REALFINISH_ALL_PLAYER",
+     "Needs": [
+      "+Buff_Fork_Time_State"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_Time_Save"
+      }
+     ]
+    },
+    {
+     "On": "QTE_BEGIN_ALL_PLAYER",
+     "Needs": [
+      "+Buff_Fork_Time_State"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_Time_Save"
+      }
+     ]
     }
    ]
   },
@@ -11461,7 +14716,67 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.16,
+      0.2,
+      0.24,
+      0.28,
+      0.32
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Time_Save",
+       "Remove": true
+      },
+      {
+       "Id": "Buff_Fork_Time_CritDamUp",
+       "Remove": true
+      },
+      {
+       "Id": "Buff_Fork_Time_CritDamUp2",
+       "Remove": true
+      },
+      {
+       "Id": "Buff_Fork_Time_DefIgnore",
+       "Remove": true
+      }
+     ]
+    },
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Time_State"
+      }
+     ]
+    },
+    {
+     "On": "SKILL_REALFINISH_ALL_PLAYER",
+     "Needs": [
+      "+Buff_Fork_Time_State"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_Time_Save"
+      }
+     ]
+    },
+    {
+     "On": "QTE_BEGIN_ALL_PLAYER",
+     "Needs": [
+      "+Buff_Fork_Time_State"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_Time_Save"
+      }
+     ]
     }
    ]
   },
@@ -11500,7 +14815,67 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.16,
+      0.2,
+      0.24,
+      0.28,
+      0.32
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Time_Save",
+       "Remove": true
+      },
+      {
+       "Id": "Buff_Fork_Time_CritDamUp",
+       "Remove": true
+      },
+      {
+       "Id": "Buff_Fork_Time_CritDamUp2",
+       "Remove": true
+      },
+      {
+       "Id": "Buff_Fork_Time_DefIgnore",
+       "Remove": true
+      }
+     ]
+    },
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Time_State"
+      }
+     ]
+    },
+    {
+     "On": "SKILL_REALFINISH_ALL_PLAYER",
+     "Needs": [
+      "+Buff_Fork_Time_State"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_Time_Save"
+      }
+     ]
+    },
+    {
+     "On": "QTE_BEGIN_ALL_PLAYER",
+     "Needs": [
+      "+Buff_Fork_Time_State"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_Time_Save"
+      }
+     ]
     }
    ]
   },
@@ -11539,7 +14914,67 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.16,
+      0.2,
+      0.24,
+      0.28,
+      0.32
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Time_Save",
+       "Remove": true
+      },
+      {
+       "Id": "Buff_Fork_Time_CritDamUp",
+       "Remove": true
+      },
+      {
+       "Id": "Buff_Fork_Time_CritDamUp2",
+       "Remove": true
+      },
+      {
+       "Id": "Buff_Fork_Time_DefIgnore",
+       "Remove": true
+      }
+     ]
+    },
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Time_State"
+      }
+     ]
+    },
+    {
+     "On": "SKILL_REALFINISH_ALL_PLAYER",
+     "Needs": [
+      "+Buff_Fork_Time_State"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_Time_Save"
+      }
+     ]
+    },
+    {
+     "On": "QTE_BEGIN_ALL_PLAYER",
+     "Needs": [
+      "+Buff_Fork_Time_State"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_Time_Save"
+      }
+     ]
     }
    ]
   },
@@ -11554,7 +14989,17 @@
   },
   "Buff_Fork_Time_State": {
    "Package": "/Game/Blueprints/Abilities/Buff/Fork/Fork_Time/Buff_Fork_Time_State",
-   "Stack": 1
+   "Stack": 1,
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Time_Use"
+      }
+     ]
+    }
+   ]
   },
   "Buff_Fork_Time_Use": {
    "Package": "/Game/Blueprints/Abilities/Buff/Fork/Fork_Time/Buff_Fork_Time_Use",
@@ -11574,7 +15019,14 @@
    "Mods": [
     {
      "Id": "UnbalIntensityBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      70.0,
+      84.0,
+      98.0,
+      112.0,
+      126.0
+     ]
     }
    ]
   },
@@ -11671,7 +15123,14 @@
    "Mods": [
     {
      "Id": "CritDamageBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.32,
+      0.4,
+      0.48,
+      0.56,
+      0.64
+     ]
     }
    ]
   },
@@ -11702,11 +15161,38 @@
    "Mods": [
     {
      "Id": "MagBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      72.0,
+      90.0,
+      108.0,
+      126.0,
+      144.0
+     ]
     },
     {
      "Id": "DamageUpPsycheBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.2,
+      0.25,
+      0.3,
+      0.35,
+      0.4
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_TwinBirds_Effect_CritUp"
+      },
+      {
+       "Id": "Buff_Fork_TwinBirds_Effect_CritUp2"
+      }
+     ]
     }
    ]
   },
@@ -11723,11 +15209,38 @@
    "Mods": [
     {
      "Id": "MagBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      72.0,
+      90.0,
+      108.0,
+      126.0,
+      144.0
+     ]
     },
     {
      "Id": "DamageUpPsycheBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.2,
+      0.25,
+      0.3,
+      0.35,
+      0.4
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_TwinBirds_Effect_CritUp"
+      },
+      {
+       "Id": "Buff_Fork_TwinBirds_Effect_CritUp2"
+      }
+     ]
     }
    ]
   },
@@ -11744,11 +15257,38 @@
    "Mods": [
     {
      "Id": "MagBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      72.0,
+      90.0,
+      108.0,
+      126.0,
+      144.0
+     ]
     },
     {
      "Id": "DamageUpPsycheBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.2,
+      0.25,
+      0.3,
+      0.35,
+      0.4
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_TwinBirds_Effect_CritUp"
+      },
+      {
+       "Id": "Buff_Fork_TwinBirds_Effect_CritUp2"
+      }
+     ]
     }
    ]
   },
@@ -11765,11 +15305,38 @@
    "Mods": [
     {
      "Id": "MagBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      72.0,
+      90.0,
+      108.0,
+      126.0,
+      144.0
+     ]
     },
     {
      "Id": "DamageUpPsycheBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.2,
+      0.25,
+      0.3,
+      0.35,
+      0.4
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_TwinBirds_Effect_CritUp"
+      },
+      {
+       "Id": "Buff_Fork_TwinBirds_Effect_CritUp2"
+      }
+     ]
     }
    ]
   },
@@ -11786,11 +15353,38 @@
    "Mods": [
     {
      "Id": "MagBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      72.0,
+      90.0,
+      108.0,
+      126.0,
+      144.0
+     ]
     },
     {
      "Id": "DamageUpPsycheBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.2,
+      0.25,
+      0.3,
+      0.35,
+      0.4
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_TwinBirds_Effect_CritUp"
+      },
+      {
+       "Id": "Buff_Fork_TwinBirds_Effect_CritUp2"
+      }
+     ]
     }
    ]
   },
@@ -11807,7 +15401,30 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.12,
+      0.14,
+      0.16,
+      0.18,
+      0.2
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "KILL_ALL_PLAYER",
+     "Needs": [
+      "?Con_Fork_Whale"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_Whale_Heal"
+      },
+      {
+       "Id": "Buff_Fork_Whale_CD"
+      }
+     ]
     }
    ]
   },
@@ -11818,7 +15435,30 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.12,
+      0.14,
+      0.16,
+      0.18,
+      0.2
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "KILL_ALL_PLAYER",
+     "Needs": [
+      "?Con_Fork_Whale"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_Whale_Heal"
+      },
+      {
+       "Id": "Buff_Fork_Whale_CD"
+      }
+     ]
     }
    ]
   },
@@ -11829,7 +15469,30 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.12,
+      0.14,
+      0.16,
+      0.18,
+      0.2
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "KILL_ALL_PLAYER",
+     "Needs": [
+      "?Con_Fork_Whale"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_Whale_Heal"
+      },
+      {
+       "Id": "Buff_Fork_Whale_CD"
+      }
+     ]
     }
    ]
   },
@@ -11840,7 +15503,30 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.12,
+      0.14,
+      0.16,
+      0.18,
+      0.2
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "KILL_ALL_PLAYER",
+     "Needs": [
+      "?Con_Fork_Whale"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_Whale_Heal"
+      },
+      {
+       "Id": "Buff_Fork_Whale_CD"
+      }
+     ]
     }
    ]
   },
@@ -11851,7 +15537,30 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.12,
+      0.14,
+      0.16,
+      0.18,
+      0.2
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "KILL_ALL_PLAYER",
+     "Needs": [
+      "?Con_Fork_Whale"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_Whale_Heal"
+      },
+      {
+       "Id": "Buff_Fork_Whale_CD"
+      }
+     ]
     }
    ]
   },
@@ -11862,7 +15571,14 @@
    "Mods": [
     {
      "Id": "MagBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      36.0,
+      45.0,
+      54.0,
+      63.0,
+      72.0
+     ]
     }
    ]
   },
@@ -11875,6 +15591,16 @@
      "Id": "Buff_Fork_Worldrain_Effect",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Worldrain_Effect"
+      }
+     ]
+    }
    ]
   },
   "Buff_Fork_Worldrain_Lv2": {
@@ -11885,6 +15611,16 @@
     {
      "Id": "Buff_Fork_Worldrain_Effect",
      "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Worldrain_Effect"
+      }
+     ]
     }
    ]
   },
@@ -11897,6 +15633,16 @@
      "Id": "Buff_Fork_Worldrain_Effect",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Worldrain_Effect"
+      }
+     ]
+    }
    ]
   },
   "Buff_Fork_Worldrain_Lv4": {
@@ -11908,6 +15654,16 @@
      "Id": "Buff_Fork_Worldrain_Effect",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Worldrain_Effect"
+      }
+     ]
+    }
    ]
   },
   "Buff_Fork_Worldrain_Lv5": {
@@ -11918,6 +15674,16 @@
     {
      "Id": "Buff_Fork_Worldrain_Effect",
      "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Worldrain_Effect"
+      }
+     ]
     }
    ]
   },
@@ -11938,7 +15704,24 @@
    "Mods": [
     {
      "Id": "ChargeGetEfficiencyBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.18,
+      0.21,
+      0.24,
+      0.27,
+      0.3
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_mofeikesi_1_3"
+      }
+     ]
     }
    ]
   },
@@ -11966,7 +15749,14 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.1,
+      0.115,
+      0.13,
+      0.145,
+      0.16
+     ]
     }
    ]
   },
@@ -11977,7 +15767,14 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.06,
+      0.07,
+      0.08,
+      0.09,
+      0.1
+     ]
     }
    ]
   },
@@ -12004,7 +15801,24 @@
    "Mods": [
     {
      "Id": "ChargeGetEfficiencyBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.18,
+      0.21,
+      0.24,
+      0.27,
+      0.3
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_mofeikesi_1_3"
+      }
+     ]
     }
    ]
   },
@@ -12036,7 +15850,24 @@
    "Mods": [
     {
      "Id": "ChargeGetEfficiencyBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.18,
+      0.21,
+      0.24,
+      0.27,
+      0.3
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_mofeikesi_1_3"
+      }
+     ]
     }
    ]
   },
@@ -12068,7 +15899,24 @@
    "Mods": [
     {
      "Id": "ChargeGetEfficiencyBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.18,
+      0.21,
+      0.24,
+      0.27,
+      0.3
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_mofeikesi_1_3"
+      }
+     ]
     }
    ]
   },
@@ -12100,7 +15948,24 @@
    "Mods": [
     {
      "Id": "ChargeGetEfficiencyBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.18,
+      0.21,
+      0.24,
+      0.27,
+      0.3
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_mofeikesi_1_3"
+      }
+     ]
     }
    ]
   },
@@ -12124,6 +15989,22 @@
      "Id": "Buff_Fork_nonos_1_3",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Needs": [
+      "-Buff_Fork_nonos_1_2"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_nonos_1_3"
+      },
+      {
+       "Id": "Buff_Fork_nonos_1_2"
+      }
+     ]
+    }
    ]
   },
   "Buff_Fork_nonos_1_2": {
@@ -12140,7 +16021,14 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.12,
+      0.13,
+      0.14,
+      0.15,
+      0.16
+     ]
     }
    ]
   },
@@ -12153,6 +16041,22 @@
      "Id": "Buff_Fork_nonos_1_3",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Needs": [
+      "-Buff_Fork_nonos_1_2"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_nonos_1_3"
+      },
+      {
+       "Id": "Buff_Fork_nonos_1_2"
+      }
+     ]
+    }
    ]
   },
   "Buff_Fork_nonos_3_1": {
@@ -12163,6 +16067,22 @@
     {
      "Id": "Buff_Fork_nonos_1_3",
      "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Needs": [
+      "-Buff_Fork_nonos_1_2"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_nonos_1_3"
+      },
+      {
+       "Id": "Buff_Fork_nonos_1_2"
+      }
+     ]
     }
    ]
   },
@@ -12175,6 +16095,22 @@
      "Id": "Buff_Fork_nonos_1_3",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Needs": [
+      "-Buff_Fork_nonos_1_2"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_nonos_1_3"
+      },
+      {
+       "Id": "Buff_Fork_nonos_1_2"
+      }
+     ]
+    }
    ]
   },
   "Buff_Fork_nonos_5_1": {
@@ -12185,6 +16121,22 @@
     {
      "Id": "Buff_Fork_nonos_1_3",
      "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Needs": [
+      "-Buff_Fork_nonos_1_2"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_nonos_1_3"
+      },
+      {
+       "Id": "Buff_Fork_nonos_1_2"
+      }
+     ]
     }
    ]
   },
@@ -12217,7 +16169,14 @@
    "Mods": [
     {
      "Id": "CritDamageBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.12,
+      0.14,
+      0.16,
+      0.18,
+      0.2
+     ]
     }
    ]
   },
@@ -12228,7 +16187,14 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.18,
+      0.21,
+      0.24,
+      0.27,
+      0.3
+     ]
     }
    ]
   },
@@ -12241,6 +16207,16 @@
      "Id": "Buff_Fork_snowman_Effect",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "SHIELDHEALTHSTART",
+     "Do": [
+      {
+       "Id": "Buff_Fork_snowman_Effect"
+      }
+     ]
+    }
    ]
   },
   "Buff_Fork_snowman_Lv2": {
@@ -12251,6 +16227,16 @@
     {
      "Id": "Buff_Fork_snowman_Effect",
      "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "SHIELDHEALTHSTART",
+     "Do": [
+      {
+       "Id": "Buff_Fork_snowman_Effect"
+      }
+     ]
     }
    ]
   },
@@ -12263,6 +16249,16 @@
      "Id": "Buff_Fork_snowman_Effect",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "SHIELDHEALTHSTART",
+     "Do": [
+      {
+       "Id": "Buff_Fork_snowman_Effect"
+      }
+     ]
+    }
    ]
   },
   "Buff_Fork_snowman_Lv4": {
@@ -12273,6 +16269,16 @@
     {
      "Id": "Buff_Fork_snowman_Effect",
      "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "SHIELDHEALTHSTART",
+     "Do": [
+      {
+       "Id": "Buff_Fork_snowman_Effect"
+      }
+     ]
     }
    ]
   },
@@ -12285,12 +16291,38 @@
      "Id": "Buff_Fork_snowman_Effect",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "SHIELDHEALTHSTART",
+     "Do": [
+      {
+       "Id": "Buff_Fork_snowman_Effect"
+      }
+     ]
+    }
    ]
   },
   "Buff_Fork_vine_1_1": {
    "Package": "/Game/Blueprints/Abilities/Buff/Fork/Fork_vine/Buff_fork_vine/Buff_Fork_vine_1_1",
    "Stack": 1,
-   "KeepTime": true
+   "KeepTime": true,
+   "Events": [
+    {
+     "On": "KILL",
+     "Needs": [
+      "-Buff_Fork_vine_1_2"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_vine_1_3"
+      },
+      {
+       "Id": "Buff_Fork_vine_1_2"
+      }
+     ]
+    }
+   ]
   },
   "Buff_Fork_vine_1_2": {
    "Package": "/Game/Blueprints/Abilities/Buff/Fork/Fork_vine/Buff_fork_vine/Buff_Fork_vine_1_2",
@@ -12301,22 +16333,86 @@
   "Buff_Fork_vine_2_1": {
    "Package": "/Game/Blueprints/Abilities/Buff/Fork/Fork_vine/Buff_Fork_vine_2_1",
    "Stack": 1,
-   "KeepTime": true
+   "KeepTime": true,
+   "Events": [
+    {
+     "On": "KILL",
+     "Needs": [
+      "-Buff_Fork_vine_1_2"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_vine_1_3"
+      },
+      {
+       "Id": "Buff_Fork_vine_1_2"
+      }
+     ]
+    }
+   ]
   },
   "Buff_Fork_vine_3_1": {
    "Package": "/Game/Blueprints/Abilities/Buff/Fork/Fork_vine/Buff_Fork_vine_3_1",
    "Stack": 1,
-   "KeepTime": true
+   "KeepTime": true,
+   "Events": [
+    {
+     "On": "KILL",
+     "Needs": [
+      "-Buff_Fork_vine_1_2"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_vine_1_3"
+      },
+      {
+       "Id": "Buff_Fork_vine_1_2"
+      }
+     ]
+    }
+   ]
   },
   "Buff_Fork_vine_4_1": {
    "Package": "/Game/Blueprints/Abilities/Buff/Fork/Fork_vine/Buff_Fork_vine_4_1",
    "Stack": 1,
-   "KeepTime": true
+   "KeepTime": true,
+   "Events": [
+    {
+     "On": "KILL",
+     "Needs": [
+      "-Buff_Fork_vine_1_2"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_vine_1_3"
+      },
+      {
+       "Id": "Buff_Fork_vine_1_2"
+      }
+     ]
+    }
+   ]
   },
   "Buff_Fork_vine_5_1": {
    "Package": "/Game/Blueprints/Abilities/Buff/Fork/Fork_vine/Buff_Fork_vine_5_1",
    "Stack": 1,
-   "KeepTime": true
+   "KeepTime": true,
+   "Events": [
+    {
+     "On": "KILL",
+     "Needs": [
+      "-Buff_Fork_vine_1_2"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_vine_1_3"
+      },
+      {
+       "Id": "Buff_Fork_vine_1_2"
+      }
+     ]
+    }
+   ]
   },
   "Buff_Fork_wushoutieyu_Effect": {
    "Package": "/Game/Blueprints/Abilities/Buff/Fork/Fork_wushoutieyu/Buff_Fork_wushoutieyu_Effect",
@@ -12327,6 +16423,16 @@
     {
      "Id": "Buff_Fork_wushoutieyu_Effect_AtkUp",
      "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_wushoutieyu_Effect_AtkUp"
+      }
+     ]
     }
    ]
   },
@@ -12352,7 +16458,24 @@
    "Mods": [
     {
      "Id": "DamageUpLakshanaBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.15,
+      0.175,
+      0.2,
+      0.225,
+      0.25
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_wushoutieyu_Effect"
+      }
+     ]
     }
    ]
   },
@@ -12373,7 +16496,24 @@
    "Mods": [
     {
      "Id": "DamageUpLakshanaBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.15,
+      0.175,
+      0.2,
+      0.225,
+      0.25
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_wushoutieyu_Effect"
+      }
+     ]
     }
    ]
   },
@@ -12394,7 +16534,24 @@
    "Mods": [
     {
      "Id": "DamageUpLakshanaBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.15,
+      0.175,
+      0.2,
+      0.225,
+      0.25
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_wushoutieyu_Effect"
+      }
+     ]
     }
    ]
   },
@@ -12415,7 +16572,24 @@
    "Mods": [
     {
      "Id": "DamageUpLakshanaBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.15,
+      0.175,
+      0.2,
+      0.225,
+      0.25
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_wushoutieyu_Effect"
+      }
+     ]
     }
    ]
   },
@@ -12436,7 +16610,24 @@
    "Mods": [
     {
      "Id": "DamageUpLakshanaBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.15,
+      0.175,
+      0.2,
+      0.225,
+      0.25
+     ]
+    }
+   ],
+   "Events": [
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_wushoutieyu_Effect"
+      }
+     ]
     }
    ]
   },
@@ -12447,7 +16638,14 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.16,
+      0.2,
+      0.24,
+      0.28,
+      0.32
+     ]
     }
    ]
   },
@@ -12465,7 +16663,14 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.16,
+      0.2,
+      0.24,
+      0.28,
+      0.32
+     ]
     }
    ]
   },
@@ -12476,7 +16681,14 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.16,
+      0.2,
+      0.24,
+      0.28,
+      0.32
+     ]
     }
    ]
   },
@@ -12487,7 +16699,14 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.16,
+      0.2,
+      0.24,
+      0.28,
+      0.32
+     ]
     }
    ]
   },
@@ -12498,14 +16717,37 @@
    "Mods": [
     {
      "Id": "AtkUp",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.16,
+      0.2,
+      0.24,
+      0.28,
+      0.32
+     ]
     }
    ]
   },
   "Buff_Fork_xiangdao_1_1": {
    "Package": "/Game/Blueprints/Abilities/Buff/Fork/Fork_Xiangdao/Buff_Fork_Xiangdao1/Buff_Fork_xiangdao_1_1",
    "Stack": 1,
-   "KeepTime": true
+   "KeepTime": true,
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Needs": [
+      "-Buff_Fork_xiangdao_1_2"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_xiangdao_1_3"
+      },
+      {
+       "Id": "Buff_Fork_xiangdao_1_2"
+      }
+     ]
+    }
+   ]
   },
   "Buff_Fork_xiangdao_1_2": {
    "Package": "/Game/Blueprints/Abilities/Buff/Fork/Fork_Xiangdao/Buff_Fork_Xiangdao1/Buff_Fork_xiangdao_1_2",
@@ -12516,22 +16758,86 @@
   "Buff_Fork_xiangdao_2_1": {
    "Package": "/Game/Blueprints/Abilities/Buff/Fork/Fork_Xiangdao/Buff_Fork_Xiangdao2/Buff_Fork_xiangdao_2_1",
    "Stack": 1,
-   "KeepTime": true
+   "KeepTime": true,
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Needs": [
+      "-Buff_Fork_xiangdao_1_2"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_xiangdao_1_3"
+      },
+      {
+       "Id": "Buff_Fork_xiangdao_1_2"
+      }
+     ]
+    }
+   ]
   },
   "Buff_Fork_xiangdao_3_1": {
    "Package": "/Game/Blueprints/Abilities/Buff/Fork/Fork_Xiangdao/Buff_Fork_Xiangdao3/Buff_Fork_xiangdao_3_1",
    "Stack": 1,
-   "KeepTime": true
+   "KeepTime": true,
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Needs": [
+      "-Buff_Fork_xiangdao_1_2"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_xiangdao_1_3"
+      },
+      {
+       "Id": "Buff_Fork_xiangdao_1_2"
+      }
+     ]
+    }
+   ]
   },
   "Buff_Fork_xiangdao_4_1": {
    "Package": "/Game/Blueprints/Abilities/Buff/Fork/Fork_Xiangdao/Buff_Fork_Xiangdao4/Buff_Fork_xiangdao_4_1",
    "Stack": 1,
-   "KeepTime": true
+   "KeepTime": true,
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Needs": [
+      "-Buff_Fork_xiangdao_1_2"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_xiangdao_1_3"
+      },
+      {
+       "Id": "Buff_Fork_xiangdao_1_2"
+      }
+     ]
+    }
+   ]
   },
   "Buff_Fork_xiangdao_5_1": {
    "Package": "/Game/Blueprints/Abilities/Buff/Fork/Fork_Xiangdao/Buff_Fork_Xiangdao5/Buff_Fork_xiangdao_5_1",
    "Stack": 1,
-   "KeepTime": true
+   "KeepTime": true,
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Needs": [
+      "-Buff_Fork_xiangdao_1_2"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_xiangdao_1_3"
+      },
+      {
+       "Id": "Buff_Fork_xiangdao_1_2"
+      }
+     ]
+    }
+   ]
   },
   "Buff_Fork_yaodao_Delay": {
    "Package": "/Game/Blueprints/Abilities/Buff/Fork/Fork_yaodao/Buff_Fork_yaodao_Delay",
@@ -12644,7 +16950,14 @@
    "Mods": [
     {
      "Id": "UnbalIntensityBase",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      70.0,
+      84.0,
+      98.0,
+      112.0,
+      126.0
+     ]
     }
    ]
   },
@@ -13020,7 +17333,7 @@
    "Seconds": 30.0,
    "Stack": 1,
    "Needs": [
-    "?Con_Haniel_Lv1"
+    "+Buff_Haniel020_Level1"
    ],
    "Mods": [
     {
@@ -13075,7 +17388,7 @@
    "Seconds": 100.0,
    "Stack": 1,
    "Needs": [
-    "?Con_Haniel_Lv6"
+    "+Buff_Haniel020_Level6"
    ],
    "Mods": [
     {
@@ -13158,7 +17471,26 @@
    "Mods": [
     {
      "Id": "AtkAdd",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.1,
+      0.11,
+      0.12,
+      0.13,
+      0.14,
+      0.15,
+      0.16,
+      0.17,
+      0.18,
+      0.19,
+      0.2,
+      0.21,
+      0.22,
+      0.22,
+      0.22
+     ],
+     "By": "GA_Haniel_Skill",
+     "Of": "AtkBase"
     }
    ]
   },
@@ -13209,7 +17541,26 @@
    "Mods": [
     {
      "Id": "AtkAdd",
-     "Value": 0
+     "Value": 0,
+     "Curve": [
+      0.1,
+      0.11,
+      0.12,
+      0.13,
+      0.14,
+      0.15,
+      0.16,
+      0.17,
+      0.18,
+      0.19,
+      0.2,
+      0.21,
+      0.22,
+      0.22,
+      0.22
+     ],
+     "By": "GA_Haniel_UltraSkill",
+     "Of": "AtkBase"
     }
    ]
   },
@@ -13273,6 +17624,29 @@
      "Id": "Buff_Hathor_DmgUpLevel5",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "ENTER_BATTLE",
+     "Do": [
+      {
+       "Id": "Buff_Hathor_DmgUpLevel5"
+      }
+     ]
+    },
+    {
+     "On": "LEAVE_BATTLE",
+     "Do": [
+      {
+       "Id": "Buff_Hathor_DmgUpLevel5",
+       "Remove": true
+      },
+      {
+       "Id": "Buff_Hathor_DmgUpLevel5_CheckStack",
+       "Remove": true
+      }
+     ]
+    }
    ]
   },
   "Buff_Hathor025_Level6": {
@@ -13293,7 +17667,17 @@
   "Buff_Hathor025_Passive2": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_025_Hathor/PassiveEffect/Buff_Hathor025_Passive2",
    "Stack": 1,
-   "KeepTime": true
+   "KeepTime": true,
+   "Events": [
+    {
+     "On": "KILL",
+     "Do": [
+      {
+       "Id": "Buff_HathorAngerStack"
+      }
+     ]
+    }
+   ]
   },
   "Buff_HathorAddFloat4_2": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_025_Hathor/Buff/Buff_HathorAddFloat4_2",
@@ -13353,7 +17737,7 @@
    "Package": "/Game/Blueprints/Abilities/Player/Ability_025_Hathor/Buff/Buff_HathorAngerStack",
    "Stack": 6,
    "Needs": [
-    "?Con_Hathor_AngerStack"
+    "-Buff_HathorAngerActive"
    ],
    "Begin": [
     {
@@ -13497,7 +17881,8 @@
    "Stack": 5,
    "OneByOne": true,
    "Needs": [
-    "?Con_Hathor_NoGaze"
+    "-Buff_HathorAnger_Gaze",
+    "-Buff_HathorAnger_GazeEx"
    ],
    "Begin": [
     {
@@ -13516,7 +17901,8 @@
     }
    ],
    "Needs": [
-    "?Con_Hathor_AddSkill2"
+    "+Buff_HathorAngerActive",
+    "+Buff_HathorAngerStack"
    ]
   },
   "Buff_Hathor_BasePas": {
@@ -13538,6 +17924,16 @@
      "Id": "Buff_Hathor_Gaze_AddSkill",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "RELIVE",
+     "Do": [
+      {
+       "Id": "Buff_Hathor_Gaze_AddSkill"
+      }
+     ]
+    }
    ]
   },
   "Buff_Hathor_DmgUpLevel5": {
@@ -13550,7 +17946,8 @@
   },
   "Buff_Hathor_Gaze_AddSkill": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_025_Hathor/Buff/Buff_Hathor_Gaze_AddSkill",
-   "Stack": 1
+   "Stack": 1,
+   "Period": 1.0
   },
   "Buff_Hathor_Skill2ActiveMark": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_025_Hathor/Buff/Buff_Hathor_Skill2ActiveMark",
@@ -13562,7 +17959,7 @@
    "Seconds": 5.0,
    "Stack": 10,
    "Needs": [
-    "?Con_Hathor_Skill2CritUp"
+    "+Buff_Hathor025_Level4"
    ]
   },
   "Buff_Hathor_Skill2_DefUp": {
@@ -13620,7 +18017,7 @@
    "Seconds": 20.0,
    "Stack": 1,
    "Needs": [
-    "?Con_Jin_Lv2"
+    "+Buff_Jin052_Level2"
    ],
    "Mods": [
     {
@@ -13634,7 +18031,7 @@
    "Seconds": 20.0,
    "Stack": 1,
    "Needs": [
-    "?Con_Jin_Lv6"
+    "+Buff_Jin052_Level6"
    ],
    "Mods": [
     {
@@ -13709,7 +18106,7 @@
    "Seconds": 20.0,
    "Stack": 1,
    "Needs": [
-    "?Con_Jin_Lv1"
+    "+Buff_Jin052_Level1"
    ],
    "Mods": [
     {
@@ -13849,7 +18246,7 @@
     }
    ],
    "Needs": [
-    "?Con_IsMainCharacter"
+    "@playing"
    ]
   },
   "Buff_Kill_15_Effect": {
@@ -14045,7 +18442,7 @@
    "Stack": 1,
    "KeepTime": true,
    "Needs": [
-    "?Con_Kuhara_Level4",
+    "+Buff_Kuhara055_Level4",
     "?Con_Kuhara_BudBoom"
    ]
   },
@@ -14055,7 +18452,7 @@
    "Stack": 1,
    "KeepTime": true,
    "Needs": [
-    "?Con_Kuhara_NoLevel4",
+    "-Buff_Kuhara055_Level4",
     "?Con_Kuhara_BudBoom"
    ]
   },
@@ -14110,7 +18507,7 @@
    "Stack": 1,
    "KeepTime": true,
    "Needs": [
-    "?Con_Kuhara_DmgResistDownNature"
+    "+Buff_Kuhara_DmgResistDownNature_CheckAdd"
    ],
    "After": [
     "Buff_Kuhara_Bud"
@@ -14127,7 +18524,7 @@
    "Stack": 1,
    "KeepTime": true,
    "Needs": [
-    "?Con_Kuhara_Level6extra"
+    "+Buff_Kuhara055_Level6_extra"
    ],
    "Begin": [
     {
@@ -14228,7 +18625,7 @@
    "Stack": 1,
    "KeepTime": true,
    "Needs": [
-    "?Con_Kuhara_Level6"
+    "+Buff_Kuhara055_Level6"
    ],
    "After": [
     "Buff_Kuhara_BudEndAdd"
@@ -14252,7 +18649,7 @@
    "Seconds": 50.0,
    "Stack": 20,
    "Needs": [
-    "?Con_Lacrimosa_Lv4"
+    "+Buff_Lacrimosa004_Level4"
    ]
   },
   "Buff_Lacrimosa004_EnableExtraE": {
@@ -14260,7 +18657,7 @@
    "Seconds": 50.0,
    "Stack": 1,
    "Needs": [
-    "?Con_Lacrimosa_Lv4"
+    "+Buff_Lacrimosa004_Level4"
    ]
   },
   "Buff_Lacrimosa004_Level1": {
@@ -14291,6 +18688,26 @@
      "Id": "Buff_Lacrimosa004_EnableExtraE",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Lacrimosa004_EnableExtraE"
+      }
+     ]
+    },
+    {
+     "On": "E_SKILL_BEGIN",
+     "By": "GA_Lacrimosa_ChangeAvatar",
+     "Do": [
+      {
+       "Id": "Buff_Lacrimosa004_EnableExtraE",
+       "Remove": true
+      }
+     ]
+    }
    ]
   },
   "Buff_Lacrimosa004_Level5": {
@@ -14311,8 +18728,33 @@
    "Package": "/Game/Blueprints/Abilities/Player/Ability_004_Lacrimosa/Upgrade/Level5/Buff_Lacrimosa004_Level5_Cure",
    "Stack": 1,
    "Needs": [
-    "?Con_Lacrimosa_Lv5_Cure"
-   ]
+    "+Buff_Lacrimosa004_Level5"
+   ],
+   "Events": [
+    {
+     "On": "PERIODIC",
+     "Needs": [
+      "@playing"
+     ],
+     "Do": [
+      {
+       "Id": "GE_Lacrimosa004_Level5Cure_Front"
+      }
+     ]
+    },
+    {
+     "On": "PERIODIC",
+     "Needs": [
+      "-@playing"
+     ],
+     "Do": [
+      {
+       "Id": "GE_Lacrimosa004_Level5Cure_Back"
+      }
+     ]
+    }
+   ],
+   "Period": 3.0
   },
   "Buff_Lacrimosa004_Level6": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_004_Lacrimosa/Upgrade/Level6/Buff_Lacrimosa004_Level6"
@@ -14327,8 +18769,8 @@
    "Package": "/Game/Blueprints/Abilities/Player/Ability_004_Lacrimosa/Upgrade/Level1/Buff_Lacrimosa004_Lv1TriggerReaction",
    "Seconds": 5.0,
    "Needs": [
-    "?Con_Lacrimosa_Lv1",
-    "?Con_Lacrimosa_Lv1_NotHavCD"
+    "+Buff_Lacrimosa004_Level1",
+    "-Buff_Lacrimosa004_Level1CD"
    ]
   },
   "Buff_Lacrimosa004_Lv2DamUp": {
@@ -14347,7 +18789,7 @@
    "Seconds": 50.0,
    "Stack": 1,
    "Needs": [
-    "?Con_Lacrimosa_Lv4"
+    "+Buff_Lacrimosa004_Level4"
    ]
   },
   "Buff_Lacrimosa004_Passive1": {
@@ -14523,7 +18965,7 @@
    "Stack": 1,
    "KeepTime": true,
    "Needs": [
-    "?Con_Mint_Lv1_1"
+    "-Buff_Mint019_Level1_1_New"
    ]
   },
   "Buff_Mint019_Level1_1_Target_New": {
@@ -14531,7 +18973,8 @@
    "Seconds": 0.3,
    "Stack": 1,
    "Needs": [
-    "?Con_Mint_Lv1_New"
+    "+Buff_Mint019_Level1_New",
+    "@resting"
    ]
   },
   "Buff_Mint019_Level1_New": {
@@ -14547,7 +18990,17 @@
   "Buff_Mint019_Level3": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_019_Mint/Upgrade/Level3/Buff_Mint019_Level3",
    "Stack": 1,
-   "KeepTime": true
+   "KeepTime": true,
+   "Events": [
+    {
+     "On": "QTE_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Mint019_Level3_1"
+      }
+     ]
+    }
+   ]
   },
   "Buff_Mint019_Level3_1": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_019_Mint/Upgrade/Level3/Buff_Mint019_Level3_1",
@@ -14575,7 +19028,7 @@
    "Seconds": 6.0,
    "Stack": 1,
    "Needs": [
-    "?Con_Mint_Lv5"
+    "+Buff_Mint019_Level5"
    ],
    "Mods": [
     {
@@ -14632,6 +19085,25 @@
    "Begin": [
     {
      "Id": "Buff_Mint019_Passive2_1_New"
+    }
+   ],
+   "Events": [
+    {
+     "On": "CHANGE_ROLE_INT_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Mint019_Passive2_1_New"
+      }
+     ]
+    },
+    {
+     "On": "CHANGE_ROLE_OUT",
+     "Do": [
+      {
+       "Id": "Buff_Mint019_Passive2_1_New",
+       "Remove": true
+      }
+     ]
     }
    ]
   },
@@ -14993,7 +19465,21 @@
   "Buff_Mitsuki070_Level6": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_070_Mitsuki/Upgrade/Buff_Mitsuki070_Level6",
    "Stack": 1,
-   "KeepTime": true
+   "KeepTime": true,
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Needs": [
+      "+Buff_Mitsuki070_Level6"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Mitsuki070_Passive2_AtkUp_level6",
+       "Stack": 10
+      }
+     ]
+    }
+   ]
   },
   "Buff_Mitsuki070_Level6_extra": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_070_Mitsuki/Upgrade/Buff_Mitsuki070_Level6_extra",
@@ -15064,7 +19550,31 @@
   "Buff_Mitsuki070_Passive_PerfectEvade": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_070_Mitsuki/Passivity/Buff_Mitsuki070_Passive_PerfectEvade",
    "Stack": 1,
-   "KeepTime": true
+   "KeepTime": true,
+   "Events": [
+    {
+     "On": "PERFECT_EVADE",
+     "Needs": [
+      "+Buff_Mitsuki070_Level2"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Mitsuki_AddSkillBuffer"
+      }
+     ]
+    },
+    {
+     "On": "QTE_BEGIN",
+     "Needs": [
+      "+Buff_Mitsuki070_Level2"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Mitsuki_AddSkillBuffer"
+      }
+     ]
+    }
+   ]
   },
   "Buff_MitsukiEvadeBranch_Energy": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_070_Mitsuki/Effect/Buff_MitsukiEvadeBranch_Energy",
@@ -15205,6 +19715,29 @@
      "Id": "Buff_Nanally010_Lv5_AtkUp",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_AFTER_DAMAGE",
+     "Needs": [
+      "?Con_Nanally_Lv5"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Nanally010_Lv5_AtkUp",
+       "Stack": 1
+      }
+     ]
+    },
+    {
+     "On": "LEAVE_BATTLE",
+     "Do": [
+      {
+       "Id": "Buff_Nanally010_Lv5_AtkUp",
+       "Remove": true
+      }
+     ]
+    }
    ]
   },
   "Buff_Nanally010_Level6": {
@@ -15232,6 +19765,17 @@
      "Id": "AtkUp",
      "Value": 0.02
     }
+   ],
+   "Events": [
+    {
+     "On": "CHANGE_ROLE_OUT",
+     "Do": [
+      {
+       "Id": "Buff_Nanally010_Lv5_AtkUp",
+       "Remove": true
+      }
+     ]
+    }
    ]
   },
   "Buff_Nanally010_Pas2Charge": {
@@ -15239,13 +19783,14 @@
    "Seconds": 0.01,
    "Stack": 1,
    "Needs": [
-    "?Con_Nanally_Pas2NoCD"
+    "-GE_Nanally010_Pas2CD"
    ],
    "Begin": [
     {
      "Id": "GE_Nanally010_Pas2CD"
     }
-   ]
+   ],
+   "Period": 100.0
   },
   "Buff_Nanally010_Passive1": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_010_Nanally/PassiveEffect/Buff_Nanally010_Passive1",
@@ -15258,6 +19803,20 @@
     {
      "Id": "GE_Nanally010_Pas2CD",
      "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_AFTER_DAMAGE",
+     "Needs": [
+      "?Con_Nanally_Lv5"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Nanally010_Pas2Charge",
+       "Stack": 1
+      }
+     ]
     }
    ]
   },
@@ -15325,7 +19884,7 @@
    "Seconds": 15.0,
    "Stack": 1,
    "Needs": [
-    "?Con_Nimo_Level4"
+    "+Buff_Nimo094_Level4"
    ],
    "Mods": [
     {
@@ -15347,7 +19906,7 @@
    "Seconds": 15.0,
    "Stack": 1,
    "Needs": [
-    "?Con_Nimo_Level6"
+    "+Buff_Nimo094_Level6"
    ],
    "Mods": [
     {
@@ -15365,7 +19924,7 @@
    "Seconds": 0.1,
    "Stack": 1,
    "Needs": [
-    "?Con_Nimo_Level6Extra"
+    "+Buff_Nimo094_Level6_extra"
    ],
    "Begin": [
     {
@@ -15451,7 +20010,7 @@
    "Package": "/Game/Blueprints/Abilities/Player/Ability_094_Nimo/Buff/Buff_Nimo_Skill2_Hold_Count",
    "Stack": 6,
    "Needs": [
-    "?Con_Nimo_Level5"
+    "+Buff_Nimo094_Level5"
    ]
   },
   "Buff_Nimo_Skill_TagA": {
@@ -15673,7 +20232,7 @@
    "Package": "/Game/Blueprints/Abilities/Player/Ability_078_Nitsa/Upgrade/Level1/Buff_Nitsa_Level1Check_QianTai",
    "Seconds": 0.2,
    "Needs": [
-    "?Con_Nitsa_Level1"
+    "+Buff_Nitsa_Level1"
    ]
   },
   "Buff_Nitsa_Level1ResistPsyche": {
@@ -15681,7 +20240,7 @@
    "Seconds": 25.0,
    "Stack": 3,
    "Needs": [
-    "?Con_Nitsa_Level1"
+    "+Buff_Nitsa_Level1"
    ],
    "Mods": [
     {
@@ -15746,7 +20305,26 @@
   "Buff_Nitsa_Level3EX": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_078_Nitsa/Upgrade/Buff_Nitsa_Level3EX",
    "Stack": 1,
-   "KeepTime": true
+   "KeepTime": true,
+   "Events": [
+    {
+     "On": "ENTER_BATTLE",
+     "Do": [
+      {
+       "Id": "Buff_Nitsa_EnterBattle_ALL"
+      }
+     ]
+    },
+    {
+     "On": "LEAVE_BATTLE",
+     "Do": [
+      {
+       "Id": "Buff_Nitsa_EnterBattle_ALL",
+       "Remove": true
+      }
+     ]
+    }
+   ]
   },
   "Buff_Nitsa_Level4": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_078_Nitsa/Upgrade/Buff_Nitsa_Level4",
@@ -15793,7 +20371,7 @@
    "Seconds": 20.0,
    "Stack": 3,
    "Needs": [
-    "?Con_Nitsa_Level5"
+    "+Buff_Nitsa_Level5"
    ],
    "Mods": [
     {
@@ -15832,7 +20410,7 @@
    "Seconds": 0.3,
    "Stack": 1,
    "Needs": [
-    "?Con_Nitsa_Level6_EX"
+    "+Buff_Nitsa_Level6EX"
    ]
   },
   "Buff_Nitsa_Level6_Ex_Check": {
@@ -15875,7 +20453,7 @@
    "Seconds": 0.3,
    "Stack": 1,
    "Needs": [
-    "?Con_Nitsa_Passive2",
+    "+Buff_Nitsa078_Passive2",
     "?Con_Nitsa_PlayerList"
    ]
   },
@@ -15900,7 +20478,7 @@
    "Seconds": 0.3,
    "Stack": 1,
    "Needs": [
-    "?Con_Nitsa_Level3"
+    "+Buff_Nitsa_Level3"
    ]
   },
   "Buff_Nitsa_SupSkill_into_Stop": {
@@ -15992,7 +20570,7 @@
    "Package": "/Game/Blueprints/Abilities/Player/Ability_078_Nitsa/Buff/Effect/Buff_Nitsa_Super_Melee_BaTi",
    "Stack": 1,
    "Needs": [
-    "?Con_Nitsa_Level5"
+    "+Buff_Nitsa_Level5"
    ]
   },
   "Buff_Nitsa_Super_Skill_AtkUp": {
@@ -16000,7 +20578,7 @@
    "Seconds": 30.0,
    "Stack": 1,
    "Needs": [
-    "?Con_Nitsa_Passive2"
+    "+Buff_Nitsa078_Passive2"
    ],
    "Mods": [
     {
@@ -16053,13 +20631,25 @@
     }
    ],
    "Needs": [
-    "?Con_NotCharactePlayer"
+    "-@main=1046",
+    "-@main=1051"
    ]
   },
   "Buff_Oneiroi075_Level1": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_075_Oneiroi/Upgrade/Buff_Oneiroi075_Level1",
    "Stack": 1,
-   "KeepTime": true
+   "KeepTime": true,
+   "Events": [
+    {
+     "On": "ENTER_BATTLE",
+     "Do": [
+      {
+       "Id": "Buff_Oneiroi075_Level1_MoonMax"
+      }
+     ]
+    }
+   ],
+   "Period": 0.5
   },
   "Buff_Oneiroi075_Level1_Moon": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_075_Oneiroi/Upgrade/Buff_Oneiroi075_Level1_Moon",
@@ -16174,6 +20764,20 @@
      "Id": "Buff_Oneiroi075_Passive2_LV4_DamUP",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "TREATMENT",
+     "Do": [
+      {
+       "Id": "Buff_Oneiroi075_Passive2_DamUP",
+       "Stack": 1
+      },
+      {
+       "Id": "Buff_Oneiroi075_Passive2_LV4_DamUP"
+      }
+     ]
+    }
    ]
   },
   "Buff_Oneiroi075_Passive2_DamUP": {
@@ -16192,7 +20796,7 @@
    "Seconds": 20.0,
    "Stack": 1,
    "Needs": [
-    "?Con_1075_LV5"
+    "+Buff_Oneiroi075_Level5"
    ],
    "Mods": [
     {
@@ -16570,7 +21174,7 @@
     }
    ],
    "Needs": [
-    "?Con_ft_1046_Character"
+    "@main=ft_character_1046"
    ]
   },
   "Buff_Player046_ChangeUltraSkill_boss34": {
@@ -16596,7 +21200,7 @@
     }
    ],
    "Needs": [
-    "?Con_ft_1051_Character"
+    "@main=ft_character_1051"
    ]
   },
   "Buff_Player051_ChangeUltraSkill_boss34": {
@@ -16629,10 +21233,7 @@
   },
   "Buff_PlayerRadio072_BattleState": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_072_Radio/Effect/Buff_PlayerRadio072_BattleState",
-   "Stack": 1,
-   "Needs": [
-    "?Con_1072_Show"
-   ]
+   "Stack": 1
   },
   "Buff_PlayerRadio072_Display": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_072_Radio/Effect/Buff_PlayerRadio072_Display",
@@ -16683,7 +21284,7 @@
    "Seconds": 15.0,
    "Stack": 1,
    "Needs": [
-    "?Con_1072_Level5_Not"
+    "-Buff_Radio072_Level5"
    ]
   },
   "Buff_PlayerRadio072_Skill_Player_level5_1": {
@@ -16691,7 +21292,7 @@
    "Seconds": 15.0,
    "Stack": 1,
    "Needs": [
-    "?Con_1072_Level5"
+    "+Buff_Radio072_Level5"
    ]
   },
   "Buff_PlayerRadio072_Skill_Player_level5_2": {
@@ -16699,7 +21300,8 @@
    "Seconds": 0.3,
    "Stack": 1,
    "Needs": [
-    "?Con_1072_Level5_2"
+    "@playing",
+    "+Buff_Radio072_Level5"
    ]
   },
   "Buff_PlayerRadio072_Skill_Player_level5_3": {
@@ -16715,13 +21317,18 @@
      "Id": "Buff_PlayerRadio072_UltralSkill",
      "Remove": true
     }
+   ],
+   "Needs": [
+    "-Buff_Radio072_LevelExtra2"
    ]
   },
   "Buff_PlayerRadio072_UltraDelayDelete_Extra2": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_072_Radio/Upgrade/LevelExtra/Buff_PlayerRadio072_UltraDelayDelete_Extra2",
    "Seconds": 13.0,
    "Needs": [
-    "?Con_1072_Extra2"
+    "@playing",
+    "+Buff_Radio072_LevelExtra2",
+    "+Buff_PlayerRadio072_UltralSkill"
    ],
    "Finish": [
     {
@@ -16822,10 +21429,7 @@
   "Buff_PlayerRadio072_xiaozhenDisplay": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_072_Radio/Effect/Buff_PlayerRadio072_xiaozhenDisplay",
    "Stack": 1,
-   "KeepTime": true,
-   "Needs": [
-    "?Con_1072_Show"
-   ]
+   "KeepTime": true
   },
   "Buff_PlayerTransform": {
    "Package": "/Game/Blueprints/Abilities/Buff/common/Player/Buff_PlayerTransform",
@@ -17272,7 +21876,7 @@
    "Seconds": 0.1,
    "Stack": 1,
    "Needs": [
-    "?Con_Buff_Accessory_15"
+    "-Buff_Accessory_15_suit"
    ]
   },
   "Buff_Potion_Energy_Lv2": {
@@ -17280,7 +21884,7 @@
    "Seconds": 0.1,
    "Stack": 1,
    "Needs": [
-    "?Con_Buff_Accessory_15_not"
+    "+Buff_Accessory_15_suit"
    ]
   },
   "Buff_Prison_HPRecover": {
@@ -17345,7 +21949,7 @@
    "Seconds": 1.0,
    "Stack": 1,
    "Needs": [
-    "?Con_Radio072_isNotAwake_CantAddpower"
+    "1072-Buff_Radio072_Level6"
    ]
   },
   "Buff_Radio072_CantAddPower_E_ignore": {
@@ -17358,7 +21962,8 @@
    "Seconds": 2.0,
    "Stack": 1,
    "Needs": [
-    "?Con_Radio072_isQDomainDuration"
+    "-Buff_PlayerRadio072_UltraDelayDelete",
+    "-Buff_PlayerRadio072_UltraDelayDelete_Extra2"
    ]
   },
   "Buff_Radio072_CantAddPower_Q_Trigger": {
@@ -17366,7 +21971,7 @@
    "Seconds": 1.0,
    "Stack": 1,
    "Needs": [
-    "?Con_Radio072_isNotAwake_CantAddpower"
+    "1072-Buff_Radio072_Level6"
    ]
   },
   "Buff_Radio072_CritUp": {
@@ -17374,7 +21979,7 @@
    "Seconds": 30.0,
    "Stack": 1,
    "Needs": [
-    "?Con_Radio072_isAwake_CritUp"
+    "+Buff_Radio072_Level6"
    ]
   },
   "Buff_Radio072_Daffodill": {
@@ -17383,7 +21988,18 @@
   },
   "Buff_Radio072_ExtraXiaozenMark": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_072_Radio/PassiveEffect/Passive2/Buff_Radio072_ExtraXiaozenMark",
-   "Stack": 1
+   "Stack": 1,
+   "Events": [
+    {
+     "On": "CHANGE_ROLE_OUT",
+     "Do": [
+      {
+       "Id": "Buff_Radio072_ExtraXiaozenMark",
+       "Remove": true
+      }
+     ]
+    }
+   ]
   },
   "Buff_Radio072_Level1": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_072_Radio/Upgrade/Level1/Buff_Radio072_Level1",
@@ -17404,7 +22020,7 @@
    "Package": "/Game/Blueprints/Abilities/Player/Ability_072_Radio/Upgrade/Level3/Buff_Radio072_Level3_1",
    "Seconds": 0.5,
    "Needs": [
-    "?Con_1072_Level3"
+    "+Buff_Radio072_Level3"
    ]
   },
   "Buff_Radio072_Level4": {
@@ -17449,7 +22065,9 @@
    "Seconds": 30.0,
    "Stack": 1,
    "Needs": [
-    "?Con_1072_Extra2"
+    "@playing",
+    "+Buff_Radio072_LevelExtra2",
+    "+Buff_PlayerRadio072_UltralSkill"
    ],
    "Mods": [
     {
@@ -17476,7 +22094,68 @@
   "Buff_Radio072_Passive2": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_072_Radio/PassiveEffect/Passive2/Buff_Radio072_Passive2",
    "Stack": 1,
-   "KeepTime": true
+   "KeepTime": true,
+   "Events": [
+    {
+     "On": "ENTER_BATTLE",
+     "Needs": [
+      "1072-Buff_Radio072_Level1"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Radio072_Passive2_1"
+      }
+     ]
+    },
+    {
+     "On": "LEAVE_BATTLE",
+     "Do": [
+      {
+       "Id": "Buff_Radio072_Passive2_1",
+       "Remove": true
+      },
+      {
+       "Id": "Buff_Radio072_Passive2_2_Awake_A",
+       "Remove": true
+      }
+     ]
+    },
+    {
+     "On": "ENTER_BATTLE",
+     "Needs": [
+      "1072+Buff_Radio072_Level1"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Radio072_Passive2_2_Awake_A"
+      }
+     ]
+    },
+    {
+     "On": "RELIVE",
+     "Needs": [
+      "@fight",
+      "1072-Buff_Radio072_Level1"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Radio072_Passive2_1"
+      }
+     ]
+    },
+    {
+     "On": "RELIVE",
+     "Needs": [
+      "@fight",
+      "1072+Buff_Radio072_Level1"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Radio072_Passive2_2_Awake_A"
+      }
+     ]
+    }
+   ]
   },
   "Buff_Radio072_Passive2_1": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_072_Radio/PassiveEffect/Passive2/Buff_Radio072_Passive2_1",
@@ -17486,7 +22165,21 @@
      "Ability": "/Game/Blueprints/Abilities/Player/Ability_072_Radio/PassiveEffect/Passive2/GA_Radio072_Pas2_BuffVersion",
      "Input": -1
     }
-   ]
+   ],
+   "Events": [
+    {
+     "On": "PERIODIC",
+     "Needs": [
+      "@main=1072"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Radio072_ExtraXiaozenMark"
+      }
+     ]
+    }
+   ],
+   "Period": 8.0
   },
   "Buff_Radio072_Passive2_2_Awake_A": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_072_Radio/PassiveEffect/Passive2/Buff_Radio072_Passive2_2_Awake_A",
@@ -17500,7 +22193,21 @@
      "Ability": "/Game/Blueprints/Abilities/Player/Ability_072_Radio/PassiveEffect/Passive2/GA_Radio072_Pas2_BuffVersion",
      "Input": -1
     }
-   ]
+   ],
+   "Events": [
+    {
+     "On": "PERIODIC",
+     "Needs": [
+      "@main=1072"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Radio072_ExtraXiaozenMark"
+      }
+     ]
+    }
+   ],
+   "Period": 6.0
   },
   "Buff_Radio072_Passive3": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_072_Radio/PassiveEffect/Passive3/Buff_Radio072_Passive3",
@@ -17511,7 +22218,7 @@
    "Package": "/Game/Blueprints/Abilities/Player/Ability_072_Radio/PassiveEffect/Passive3/Buff_Radio072_Passive3_1",
    "Seconds": 0.3,
    "Needs": [
-    "?Con_1072_Pas3"
+    "1072+Buff_Radio072_Passive3"
    ]
   },
   "Buff_Radio072_Passive3_an": {
@@ -17552,7 +22259,7 @@
    "Seconds": 12.0,
    "Stack": 1,
    "Needs": [
-    "?Con_1072_Pas3"
+    "1072+Buff_Radio072_Passive3"
    ],
    "Mods": [
     {
@@ -18659,6 +23366,17 @@
      "Id": "Buff_Sagiri003_Level3_1",
      "Remove": true
     }
+   ],
+   "Events": [
+    {
+     "On": "LEAVE_BATTLE",
+     "Do": [
+      {
+       "Id": "Buff_Sagiri003_Level3_1",
+       "Remove": true
+      }
+     ]
+    }
    ]
   },
   "Buff_Sagiri003_Level3_1": {
@@ -18896,7 +23614,21 @@
   "Buff_Shinku076_Level2": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_076_Shinku/Upgrade/Buff_Shinku076_Level2",
    "Stack": 1,
-   "KeepTime": true
+   "KeepTime": true,
+   "Events": [
+    {
+     "On": "SKILL_AFTER_HIT",
+     "Target": true,
+     "Needs": [
+      "@ultimate"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Shinku_DmgResistDownCosmo"
+      }
+     ]
+    }
+   ]
   },
   "Buff_Shinku076_Level3": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_076_Shinku/Upgrade/Buff_Shinku076_Level3",
@@ -19028,7 +23760,7 @@
    "Seconds": 10.0,
    "Stack": 1,
    "Needs": [
-    "?Con_Shinku_Passive2"
+    "+Buff_Shinku076_Passive2"
    ]
   },
   "Buff_Shinku_EvadeAtk_slomo": {
@@ -19134,7 +23866,8 @@
    "Package": "/Game/Blueprints/Abilities/Player/Ability_076_Shinku/Buff/Buff_Shinku_RageMove",
    "Stack": 1,
    "Needs": [
-    "?Con_Shinku_NoCantQ"
+    "-Buff_Shinku_CantQ",
+    "-Buff_FT_Shinku_CantQ"
    ],
    "Mods": [
     {
@@ -19270,7 +24003,7 @@
    "Stack": 16,
    "KeepTime": true,
    "Needs": [
-    "?Con_Shinku_Watch",
+    "+Buff_Shinku076_Level3|@playing",
     "?Con_Shinku_AddWatch"
    ]
   },
@@ -20301,7 +25034,17 @@
   "Buff_Zankou_Level1": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_036_Zankou/Upgrade/Level1/Buff_Zankou_Level1",
    "Stack": 1,
-   "KeepTime": true
+   "KeepTime": true,
+   "Events": [
+    {
+     "On": "RELIVE",
+     "Do": [
+      {
+       "Id": "Buff_Zankou_MagicDotDamCritUp"
+      }
+     ]
+    }
+   ]
   },
   "Buff_Zankou_Level2": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_036_Zankou/Upgrade/Level2/Buff_Zankou_Level2",
@@ -20331,6 +25074,16 @@
     {
      "Id": "Buff_Zankou_Lv5UnbalUp",
      "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "RELIVE",
+     "Do": [
+      {
+       "Id": "Buff_Zankou_Lv5UnbalUp"
+      }
+     ]
     }
    ]
   },
@@ -20364,7 +25117,7 @@
    "Seconds": 20.0,
    "Stack": 1,
    "Needs": [
-    "?Con_Zankou_LvExtraAtkUp"
+    "+Buff_Zankou_LevelExtra"
    ],
    "Mods": [
     {
@@ -20378,7 +25131,7 @@
    "Seconds": 20.0,
    "Stack": 1,
    "Needs": [
-    "?Con_Zankou_LvExtra"
+    "+Buff_Zankou_LevelExtra"
    ]
   },
   "Buff_Zankou_LevelExtra_Update": {
@@ -20386,12 +25139,31 @@
    "Seconds": 60.0,
    "Stack": 1,
    "Needs": [
-    "?Con_Zankou_LvExtra_Update"
+    "+Buff_Zankou_LevelExtra"
    ]
   },
   "Buff_Zankou_ListenBattle": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_036_Zankou/Buff/Buff_Zankou_ListenBattle",
-   "Stack": 1
+   "Stack": 1,
+   "Events": [
+    {
+     "On": "ENTER_BATTLE",
+     "Do": [
+      {
+       "Id": "Buff_Zankou_RefuseGSkill"
+      }
+     ]
+    },
+    {
+     "On": "LEAVE_BATTLE",
+     "Do": [
+      {
+       "Id": "Buff_Zankou_RefuseGSkill",
+       "Remove": true
+      }
+     ]
+    }
+   ]
   },
   "Buff_Zankou_Lv1": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_036_Zankou/Upgrade/Level1/Buff_Zankou_Lv1",
@@ -20402,14 +25174,14 @@
    "Package": "/Game/Blueprints/Abilities/Player/Ability_036_Zankou/Upgrade/Level2/Buff_Zankou_Lv2UltraDamUp",
    "Stack": 1,
    "Needs": [
-    "?Con_Zankou_Lv2"
+    "+Buff_Zankou_Level2"
    ]
   },
   "Buff_Zankou_Lv2_ReactionCnt": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_036_Zankou/Upgrade/Level2/Buff_Zankou_Lv2_ReactionCnt",
    "Stack": 1,
    "Needs": [
-    "?Con_Zankou_Lv2"
+    "+Buff_Zankou_Level2"
    ]
   },
   "Buff_Zankou_Lv3Magic": {
@@ -20442,7 +25214,8 @@
    "KeepTime": true,
    "Needs": [
     "?Con_SourceIsZankou"
-   ]
+   ],
+   "Period": 1.0
   },
   "Buff_Zankou_MagicDur": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_036_Zankou/Buff/Buff_Zankou_MagicDur",
@@ -21034,21 +25807,23 @@
    "Package": "/Game/Blueprints/Abilities/Player/Ability_004_Lacrimosa/Upgrade/Level5/GE_Lacrimosa004_Level5Cure_Back",
    "Seconds": 0.1,
    "Needs": [
-    "?Con_Lacrimosa_Lv5_Cure"
-   ]
+    "+Buff_Lacrimosa004_Level5"
+   ],
+   "Period": 10000.0
   },
   "GE_Lacrimosa004_Level5Cure_Front": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_004_Lacrimosa/Upgrade/Level5/GE_Lacrimosa004_Level5Cure_Front",
    "Seconds": 0.1,
    "Needs": [
-    "?Con_Lacrimosa_Lv5_Cure"
-   ]
+    "+Buff_Lacrimosa004_Level5"
+   ],
+   "Period": 10000.0
   },
   "GE_Lacrimosa004_SettleRemainingDam_Lv3": {
    "Package": "/Game/Blueprints/Abilities/Player/Ability_004_Lacrimosa/Upgrade/Level3/GE_Lacrimosa004_SettleRemainingDam_Lv3",
    "Seconds": 0.01,
    "Needs": [
-    "?Con_Lacrimosa_Lv3"
+    "+Buff_Lacrimosa004_Level3"
    ]
   },
   "GE_Lacrimosa_GrantChangeAvatarSkill": {
@@ -21152,6 +25927,9 @@
      "Id": "GE_Player_Adler_Skill_Shield_Display",
      "Remove": true
     }
+   ],
+   "Needs": [
+    "-Buff_Adler033_Level6"
    ]
   },
   "GE_Player_Adler_Skill_Shield_Display": {
@@ -21163,7 +25941,7 @@
    "Seconds": 12.0,
    "Stack": 1,
    "Needs": [
-    "?Con_Adler_Lv6"
+    "+Buff_Adler033_Level6"
    ],
    "Begin": [
     {
@@ -21421,14 +26199,14 @@
    "Package": "/Game/Blueprints/Abilities/Buff/common/GE_Swimming_CanUseEvade",
    "Stack": 1,
    "Needs": [
-    "?Con_IsNotMitsuki"
+    "-@main=1070"
    ]
   },
   "GE_Swimming_CanUseJumpMitsuki": {
    "Package": "/Game/Blueprints/Abilities/Buff/common/GE_Swimming_CanUseJumpMitsuki",
    "Stack": 1,
    "Needs": [
-    "?Con_IsMitsuki"
+    "@main=1070"
    ]
   },
   "GE_VehicleCombatVisual_RPG_Incantation": {
@@ -21606,13 +26384,13 @@
   "GE_Player_Lacrimosa_Blood_Damage": {
    "Instant": true,
    "Needs": [
-    "?Con_Lacrimosa_NotLv6"
+    "-Buff_Lacrimosa004_Level6"
    ]
   },
   "GE_Player_Lacrimosa_Blood_Damage_LV6": {
    "Instant": true,
    "Needs": [
-    "?Con_Lacrimosa_Lv6"
+    "+Buff_Lacrimosa004_Level6"
    ]
   },
   "Buff_Thorns_Effect": {
@@ -21696,7 +26474,7 @@
   "Buff_Potion_CritDmgUp_Lv1": {
    "Instant": true,
    "Needs": [
-    "?Con_Buff_Accessory_15"
+    "-Buff_Accessory_15_suit"
    ],
    "Begin": [
     {
@@ -21724,7 +26502,7 @@
   "Buff_Potion_CritDmgUp_Lv2": {
    "Instant": true,
    "Needs": [
-    "?Con_Buff_Accessory_15_not"
+    "+Buff_Accessory_15_suit"
    ],
    "Begin": [
     {
@@ -21752,7 +26530,7 @@
   "Buff_Potion_CritDmgUp_Lv3": {
    "Instant": true,
    "Needs": [
-    "?Con_Buff_Accessory_15"
+    "-Buff_Accessory_15_suit"
    ],
    "Begin": [
     {
@@ -21780,7 +26558,7 @@
   "Buff_Potion_CritDmgUp_Lv4": {
    "Instant": true,
    "Needs": [
-    "?Con_Buff_Accessory_15_not"
+    "+Buff_Accessory_15_suit"
    ],
    "Begin": [
     {
@@ -21808,7 +26586,7 @@
   "Buff_Potion_CritDmgUp_Lv5": {
    "Instant": true,
    "Needs": [
-    "?Con_Buff_Accessory_15"
+    "-Buff_Accessory_15_suit"
    ],
    "Begin": [
     {
@@ -21836,7 +26614,7 @@
   "Buff_Potion_CritDmgUp_Lv6": {
    "Instant": true,
    "Needs": [
-    "?Con_Buff_Accessory_15_not"
+    "+Buff_Accessory_15_suit"
    ],
    "Begin": [
     {
@@ -21864,7 +26642,7 @@
   "Buff_Potion_DmgUp_Lv1": {
    "Instant": true,
    "Needs": [
-    "?Con_Buff_Accessory_15"
+    "-Buff_Accessory_15_suit"
    ],
    "Begin": [
     {
@@ -21892,7 +26670,7 @@
   "Buff_Potion_DmgUp_Lv2": {
    "Instant": true,
    "Needs": [
-    "?Con_Buff_Accessory_15_not"
+    "+Buff_Accessory_15_suit"
    ],
    "Begin": [
     {
@@ -21920,7 +26698,7 @@
   "Buff_Potion_DmgUp_Lv3": {
    "Instant": true,
    "Needs": [
-    "?Con_Buff_Accessory_15"
+    "-Buff_Accessory_15_suit"
    ],
    "Begin": [
     {
@@ -21948,7 +26726,7 @@
   "Buff_Potion_DmgUp_Lv4": {
    "Instant": true,
    "Needs": [
-    "?Con_Buff_Accessory_15_not"
+    "+Buff_Accessory_15_suit"
    ],
    "Begin": [
     {
@@ -21976,7 +26754,7 @@
   "Buff_Potion_DmgUp_Lv5": {
    "Instant": true,
    "Needs": [
-    "?Con_Buff_Accessory_15"
+    "-Buff_Accessory_15_suit"
    ],
    "Begin": [
     {
@@ -22004,7 +26782,7 @@
   "Buff_Potion_DmgUp_Lv6": {
    "Instant": true,
    "Needs": [
-    "?Con_Buff_Accessory_15_not"
+    "+Buff_Accessory_15_suit"
    ],
    "Begin": [
     {
@@ -22032,7 +26810,7 @@
   "Buff_Potion_DefUp_Lv1": {
    "Instant": true,
    "Needs": [
-    "?Con_Buff_Accessory_15"
+    "-Buff_Accessory_15_suit"
    ],
    "Begin": [
     {
@@ -22060,7 +26838,7 @@
   "Buff_Potion_DefUp_Lv2": {
    "Instant": true,
    "Needs": [
-    "?Con_Buff_Accessory_15_not"
+    "+Buff_Accessory_15_suit"
    ],
    "Begin": [
     {
@@ -22088,7 +26866,7 @@
   "Buff_Potion_DefUp_Lv3": {
    "Instant": true,
    "Needs": [
-    "?Con_Buff_Accessory_15"
+    "-Buff_Accessory_15_suit"
    ],
    "Begin": [
     {
@@ -22116,7 +26894,7 @@
   "Buff_Potion_DefUp_Lv4": {
    "Instant": true,
    "Needs": [
-    "?Con_Buff_Accessory_15_not"
+    "+Buff_Accessory_15_suit"
    ],
    "Begin": [
     {
@@ -22144,7 +26922,7 @@
   "Buff_Potion_DefUp_Lv5": {
    "Instant": true,
    "Needs": [
-    "?Con_Buff_Accessory_15"
+    "-Buff_Accessory_15_suit"
    ],
    "Begin": [
     {
@@ -22172,7 +26950,7 @@
   "Buff_Potion_DefUp_Lv6": {
    "Instant": true,
    "Needs": [
-    "?Con_Buff_Accessory_15_not"
+    "+Buff_Accessory_15_suit"
    ],
    "Begin": [
     {
@@ -22200,7 +26978,7 @@
   "Buff_Potion_HPUp_Lv1": {
    "Instant": true,
    "Needs": [
-    "?Con_Buff_Accessory_15"
+    "-Buff_Accessory_15_suit"
    ],
    "Begin": [
     {
@@ -22228,7 +27006,7 @@
   "Buff_Potion_HPUp_Lv2": {
    "Instant": true,
    "Needs": [
-    "?Con_Buff_Accessory_15_not"
+    "+Buff_Accessory_15_suit"
    ],
    "Begin": [
     {
@@ -22256,7 +27034,7 @@
   "Buff_Potion_HPUp_Lv3": {
    "Instant": true,
    "Needs": [
-    "?Con_Buff_Accessory_15"
+    "-Buff_Accessory_15_suit"
    ],
    "Begin": [
     {
@@ -22284,7 +27062,7 @@
   "Buff_Potion_HPUp_Lv4": {
    "Instant": true,
    "Needs": [
-    "?Con_Buff_Accessory_15_not"
+    "+Buff_Accessory_15_suit"
    ],
    "Begin": [
     {
@@ -22312,7 +27090,7 @@
   "Buff_Potion_HPUp_Lv5": {
    "Instant": true,
    "Needs": [
-    "?Con_Buff_Accessory_15"
+    "-Buff_Accessory_15_suit"
    ],
    "Begin": [
     {
@@ -22340,7 +27118,7 @@
   "Buff_Potion_HPUp_Lv6": {
    "Instant": true,
    "Needs": [
-    "?Con_Buff_Accessory_15_not"
+    "+Buff_Accessory_15_suit"
    ],
    "Begin": [
     {
@@ -22368,7 +27146,7 @@
   "Buff_Potion_Resist_Lv1": {
    "Instant": true,
    "Needs": [
-    "?Con_Buff_Accessory_15"
+    "-Buff_Accessory_15_suit"
    ],
    "Begin": [
     {
@@ -22396,7 +27174,7 @@
   "Buff_Potion_Resist_Lv2": {
    "Instant": true,
    "Needs": [
-    "?Con_Buff_Accessory_15_not"
+    "+Buff_Accessory_15_suit"
    ],
    "Begin": [
     {
@@ -22424,7 +27202,7 @@
   "Buff_Potion_Resist_Lv3": {
    "Instant": true,
    "Needs": [
-    "?Con_Buff_Accessory_15"
+    "-Buff_Accessory_15_suit"
    ],
    "Begin": [
     {
@@ -22452,7 +27230,7 @@
   "Buff_Potion_Resist_Lv4": {
    "Instant": true,
    "Needs": [
-    "?Con_Buff_Accessory_15_not"
+    "+Buff_Accessory_15_suit"
    ],
    "Begin": [
     {
@@ -22480,7 +27258,7 @@
   "Buff_Potion_Resist_Lv5": {
    "Instant": true,
    "Needs": [
-    "?Con_Buff_Accessory_15"
+    "-Buff_Accessory_15_suit"
    ],
    "Begin": [
     {
@@ -22508,7 +27286,7 @@
   "Buff_Potion_Resist_Lv6": {
    "Instant": true,
    "Needs": [
-    "?Con_Buff_Accessory_15_not"
+    "+Buff_Accessory_15_suit"
    ],
    "Begin": [
     {
@@ -22536,7 +27314,7 @@
   "Buff_Potion_Unbal_Lv1": {
    "Instant": true,
    "Needs": [
-    "?Con_Buff_Accessory_15"
+    "-Buff_Accessory_15_suit"
    ],
    "Begin": [
     {
@@ -22564,7 +27342,7 @@
   "Buff_Potion_Unbal_Lv2": {
    "Instant": true,
    "Needs": [
-    "?Con_Buff_Accessory_15_not"
+    "+Buff_Accessory_15_suit"
    ],
    "Begin": [
     {
@@ -22592,7 +27370,7 @@
   "Buff_Potion_Unbal_Lv3": {
    "Instant": true,
    "Needs": [
-    "?Con_Buff_Accessory_15"
+    "-Buff_Accessory_15_suit"
    ],
    "Begin": [
     {
@@ -22620,7 +27398,7 @@
   "Buff_Potion_Unbal_Lv4": {
    "Instant": true,
    "Needs": [
-    "?Con_Buff_Accessory_15_not"
+    "+Buff_Accessory_15_suit"
    ],
    "Begin": [
     {
@@ -22648,7 +27426,7 @@
   "Buff_Potion_Unbal_Lv5": {
    "Instant": true,
    "Needs": [
-    "?Con_Buff_Accessory_15"
+    "-Buff_Accessory_15_suit"
    ],
    "Begin": [
     {
@@ -22676,7 +27454,7 @@
   "Buff_Potion_Unbal_Lv6": {
    "Instant": true,
    "Needs": [
-    "?Con_Buff_Accessory_15_not"
+    "+Buff_Accessory_15_suit"
    ],
    "Begin": [
     {
@@ -22742,6 +27520,1115 @@
   },
   "Buff_strife_05_2B": {
    "Instant": true
+  },
+  "Buff_Fork_Prism_Lv5": {
+   "Package": "/Game/Blueprints/Abilities/Calculation/Fork/Fork_Prism/Buff_Fork_Prism_Lv5",
+   "Stack": 1,
+   "KeepTime": true,
+   "Begin": [
+    {
+     "Id": "Buff_Fork_Prism_Effect_DamageUp1"
+    }
+   ],
+   "Finish": [
+    {
+     "Id": "Buff_Fork_Prism_Effect_DamageUp1",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_Fork_Prism_Effect_DamageUp2",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_Fork_Prism_Effect_LakshanaUp",
+     "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "E_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Prism_Effect_DamageUp2"
+      }
+     ]
+    }
+   ]
+  },
+  "Buff_Fork_Prism_Effect_DamageUp1": {
+   "Package": "/Game/Blueprints/Abilities/Calculation/Fork/Fork_Prism/Buff_Fork_Prism_Effect_DamageUp1"
+  },
+  "Buff_Fork_Prism_Effect_DamageUp2": {
+   "Package": "/Game/Blueprints/Abilities/Calculation/Fork/Fork_Prism/Buff_Fork_Prism_Effect_DamageUp2"
+  },
+  "Buff_Fork_Prism_Lv4": {
+   "Package": "/Game/Blueprints/Abilities/Calculation/Fork/Fork_Prism/Buff_Fork_Prism_Lv4",
+   "Stack": 1,
+   "KeepTime": true,
+   "Begin": [
+    {
+     "Id": "Buff_Fork_Prism_Effect_DamageUp1"
+    }
+   ],
+   "Finish": [
+    {
+     "Id": "Buff_Fork_Prism_Effect_DamageUp1",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_Fork_Prism_Effect_DamageUp2",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_Fork_Prism_Effect_LakshanaUp",
+     "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "E_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Prism_Effect_DamageUp2"
+      }
+     ]
+    }
+   ]
+  },
+  "Buff_Fork_Prism_Lv3": {
+   "Package": "/Game/Blueprints/Abilities/Calculation/Fork/Fork_Prism/Buff_Fork_Prism_Lv3",
+   "Stack": 1,
+   "KeepTime": true,
+   "Begin": [
+    {
+     "Id": "Buff_Fork_Prism_Effect_DamageUp1"
+    }
+   ],
+   "Finish": [
+    {
+     "Id": "Buff_Fork_Prism_Effect_DamageUp1",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_Fork_Prism_Effect_DamageUp2",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_Fork_Prism_Effect_LakshanaUp",
+     "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "E_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Prism_Effect_DamageUp2"
+      }
+     ]
+    }
+   ]
+  },
+  "Buff_Fork_Prism_Lv2": {
+   "Package": "/Game/Blueprints/Abilities/Calculation/Fork/Fork_Prism/Buff_Fork_Prism_Lv2",
+   "Stack": 1,
+   "KeepTime": true,
+   "Begin": [
+    {
+     "Id": "Buff_Fork_Prism_Effect_DamageUp1"
+    }
+   ],
+   "Finish": [
+    {
+     "Id": "Buff_Fork_Prism_Effect_DamageUp1",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_Fork_Prism_Effect_DamageUp2",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_Fork_Prism_Effect_LakshanaUp",
+     "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "E_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Prism_Effect_DamageUp2"
+      }
+     ]
+    }
+   ]
+  },
+  "Buff_Fork_Prism_Lv1": {
+   "Package": "/Game/Blueprints/Abilities/Calculation/Fork/Fork_Prism/Buff_Fork_Prism_Lv1",
+   "Stack": 1,
+   "KeepTime": true,
+   "Begin": [
+    {
+     "Id": "Buff_Fork_Prism_Effect_DamageUp1"
+    }
+   ],
+   "Finish": [
+    {
+     "Id": "Buff_Fork_Prism_Effect_DamageUp1",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_Fork_Prism_Effect_DamageUp2",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_Fork_Prism_Effect_LakshanaUp",
+     "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "E_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_Prism_Effect_DamageUp2"
+      }
+     ]
+    }
+   ]
+  },
+  "Buff_Fork_Rat_Skill_Lv5": {
+   "Package": "/Game/Blueprints/Abilities/Fork/Fork_Rat/Buff_Fork_Rat_Skill_Lv5",
+   "Stack": 1,
+   "KeepTime": true,
+   "Grants": [
+    {
+     "Ability": "/Game/Blueprints/Abilities/Fork/Fork_Rat/GA_ForkTrigger_Rat",
+     "Input": 18
+    }
+   ]
+  },
+  "Buff_Fork_Rat_Skill_Lv4": {
+   "Package": "/Game/Blueprints/Abilities/Fork/Fork_Rat/Buff_Fork_Rat_Skill_Lv4",
+   "Stack": 1,
+   "KeepTime": true,
+   "Grants": [
+    {
+     "Ability": "/Game/Blueprints/Abilities/Fork/Fork_Rat/GA_ForkTrigger_Rat",
+     "Input": 18
+    }
+   ]
+  },
+  "Buff_Fork_Rat_Skill_Lv3": {
+   "Package": "/Game/Blueprints/Abilities/Fork/Fork_Rat/Buff_Fork_Rat_Skill_Lv3",
+   "Stack": 1,
+   "KeepTime": true,
+   "Grants": [
+    {
+     "Ability": "/Game/Blueprints/Abilities/Fork/Fork_Rat/GA_ForkTrigger_Rat",
+     "Input": 18
+    }
+   ]
+  },
+  "Buff_Fork_Rat_Skill_Lv2": {
+   "Package": "/Game/Blueprints/Abilities/Fork/Fork_Rat/Buff_Fork_Rat_Skill_Lv2",
+   "Stack": 1,
+   "KeepTime": true,
+   "Grants": [
+    {
+     "Ability": "/Game/Blueprints/Abilities/Fork/Fork_Rat/GA_ForkTrigger_Rat",
+     "Input": 18
+    }
+   ]
+  },
+  "Buff_Fork_Rat_Skill_Lv1": {
+   "Package": "/Game/Blueprints/Abilities/Fork/Fork_Rat/Buff_Fork_Rat_Skill_Lv1",
+   "Stack": 1,
+   "KeepTime": true,
+   "Grants": [
+    {
+     "Ability": "/Game/Blueprints/Abilities/Fork/Fork_Rat/GA_ForkTrigger_Rat",
+     "Input": 18
+    }
+   ]
+  },
+  "Buff_Fork_BlackBook_Lv5": {
+   "Package": "/Game/Blueprints/Abilities/Fork/Fork_BlackBook/Buff_Fork_BlackBook_Lv5",
+   "Stack": 1,
+   "KeepTime": true,
+   "Grants": [
+    {
+     "Ability": "/Game/Blueprints/Abilities/Fork/Fork_BlackBook/GA_ForkTrigger_BlackBook",
+     "Input": 18
+    }
+   ],
+   "Begin": [
+    {
+     "Id": "Buff_BlackBook_CantUse"
+    }
+   ],
+   "Finish": [
+    {
+     "Id": "Buff_BlackBook_Chains",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_BlackBook_CantUse",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_BlackBook_CantUseInSkill",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_BlackBook_Used",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_BlackBook_UsedReady",
+     "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "QTE_BEGIN_ALL_PLAYER",
+     "Do": [
+      {
+       "Id": "Buff_BlackBook_Chains"
+      }
+     ]
+    }
+   ]
+  },
+  "Buff_BlackBook_Chains": {
+   "Package": "/Game/Blueprints/Abilities/Fork/Fork_BlackBook/Buff_BlackBook_Chains",
+   "Begin": [
+    {
+     "Id": "Buff_BlackBook_UsedReady"
+    }
+   ]
+  },
+  "Buff_BlackBook_UsedReady": {
+   "Package": "/Game/Blueprints/Abilities/Fork/Fork_BlackBook/Buff_BlackBook_UsedReady",
+   "Finish": [
+    {
+     "Id": "Buff_BlackBook_CantUse",
+     "Remove": true
+    }
+   ]
+  },
+  "Buff_BlackBook_CantUse": {
+   "Package": "/Game/Blueprints/Abilities/Fork/Fork_BlackBook/Buff_BlackBook_CantUse"
+  },
+  "Buff_Fork_BlackBook_Lv4": {
+   "Package": "/Game/Blueprints/Abilities/Fork/Fork_BlackBook/Buff_Fork_BlackBook_Lv4",
+   "Stack": 1,
+   "KeepTime": true,
+   "Grants": [
+    {
+     "Ability": "/Game/Blueprints/Abilities/Fork/Fork_BlackBook/GA_ForkTrigger_BlackBook",
+     "Input": 18
+    }
+   ],
+   "Begin": [
+    {
+     "Id": "Buff_BlackBook_CantUse"
+    }
+   ],
+   "Finish": [
+    {
+     "Id": "Buff_BlackBook_Chains",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_BlackBook_CantUse",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_BlackBook_CantUseInSkill",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_BlackBook_Used",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_BlackBook_UsedReady",
+     "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "QTE_BEGIN_ALL_PLAYER",
+     "Do": [
+      {
+       "Id": "Buff_BlackBook_Chains"
+      }
+     ]
+    }
+   ]
+  },
+  "Buff_Fork_BlackBook_Lv3": {
+   "Package": "/Game/Blueprints/Abilities/Fork/Fork_BlackBook/Buff_Fork_BlackBook_Lv3",
+   "Stack": 1,
+   "KeepTime": true,
+   "Grants": [
+    {
+     "Ability": "/Game/Blueprints/Abilities/Fork/Fork_BlackBook/GA_ForkTrigger_BlackBook",
+     "Input": 18
+    }
+   ],
+   "Begin": [
+    {
+     "Id": "Buff_BlackBook_CantUse"
+    }
+   ],
+   "Finish": [
+    {
+     "Id": "Buff_BlackBook_Chains",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_BlackBook_CantUse",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_BlackBook_CantUseInSkill",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_BlackBook_Used",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_BlackBook_UsedReady",
+     "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "QTE_BEGIN_ALL_PLAYER",
+     "Do": [
+      {
+       "Id": "Buff_BlackBook_Chains"
+      }
+     ]
+    }
+   ]
+  },
+  "Buff_Fork_BlackBook_Lv2": {
+   "Package": "/Game/Blueprints/Abilities/Fork/Fork_BlackBook/Buff_Fork_BlackBook_Lv2",
+   "Stack": 1,
+   "KeepTime": true,
+   "Grants": [
+    {
+     "Ability": "/Game/Blueprints/Abilities/Fork/Fork_BlackBook/GA_ForkTrigger_BlackBook",
+     "Input": 18
+    }
+   ],
+   "Begin": [
+    {
+     "Id": "Buff_BlackBook_CantUse"
+    }
+   ],
+   "Finish": [
+    {
+     "Id": "Buff_BlackBook_Chains",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_BlackBook_CantUse",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_BlackBook_CantUseInSkill",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_BlackBook_Used",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_BlackBook_UsedReady",
+     "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "QTE_BEGIN_ALL_PLAYER",
+     "Do": [
+      {
+       "Id": "Buff_BlackBook_Chains"
+      }
+     ]
+    }
+   ]
+  },
+  "Buff_Fork_BlackBook_Lv1": {
+   "Package": "/Game/Blueprints/Abilities/Fork/Fork_BlackBook/Buff_Fork_BlackBook_Lv1",
+   "Stack": 1,
+   "KeepTime": true,
+   "Grants": [
+    {
+     "Ability": "/Game/Blueprints/Abilities/Fork/Fork_BlackBook/GA_ForkTrigger_BlackBook",
+     "Input": 18
+    }
+   ],
+   "Begin": [
+    {
+     "Id": "Buff_BlackBook_CantUse"
+    }
+   ],
+   "Finish": [
+    {
+     "Id": "Buff_BlackBook_Chains",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_BlackBook_CantUse",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_BlackBook_CantUseInSkill",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_BlackBook_Used",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_BlackBook_UsedReady",
+     "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "QTE_BEGIN_ALL_PLAYER",
+     "Do": [
+      {
+       "Id": "Buff_BlackBook_Chains"
+      }
+     ]
+    }
+   ]
+  },
+  "Buff_Fork_TigerTally_Lv5": {
+   "Package": "/Game/Blueprints/Abilities/Fork/Fork_TigerTally/Buff_Fork_TigerTally_Lv5",
+   "Stack": 1,
+   "KeepTime": true,
+   "Grants": [
+    {
+     "Ability": "/Game/Blueprints/Abilities/Fork/Fork_TigerTally/GA_ForkTrigger_TigerTally_empty",
+     "Input": 18
+    }
+   ],
+   "Finish": [
+    {
+     "Id": "Buff_Fork_TigerTally_BossUp",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_Fork_TigerTally_E",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_Fork_TigerTally_Q",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_Fork_TigerTally_Effect",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_Fork_TigerTally_ready",
+     "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Needs": [
+      "-Buff_Fork_TigerTally_ready"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_TigerTally_E"
+      }
+     ]
+    },
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Needs": [
+      "-Buff_Fork_TigerTally_ready"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_TigerTally_Q"
+      }
+     ]
+    },
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_TigerTally_Effect"
+      }
+     ]
+    },
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_TigerTally_Effect"
+      }
+     ]
+    }
+   ]
+  },
+  "Buff_Fork_TigerTally_Effect": {
+   "Package": "/Game/Blueprints/Abilities/Fork/Fork_TigerTally/Buff_Fork_TigerTally_Effect"
+  },
+  "Buff_Fork_TigerTally_Q": {
+   "Package": "/Game/Blueprints/Abilities/Fork/Fork_TigerTally/Buff_Fork_TigerTally_Q",
+   "Grants": [
+    {
+     "Ability": "/Game/Blueprints/Abilities/Fork/Fork_TigerTally/GA_ForkTrigger_TigerTally_right",
+     "Input": 18
+    }
+   ]
+  },
+  "Buff_Fork_TigerTally_E": {
+   "Package": "/Game/Blueprints/Abilities/Fork/Fork_TigerTally/Buff_Fork_TigerTally_E",
+   "Grants": [
+    {
+     "Ability": "/Game/Blueprints/Abilities/Fork/Fork_TigerTally/GA_ForkTrigger_TigerTally_left",
+     "Input": 18
+    }
+   ]
+  },
+  "Buff_Fork_TigerTally_Lv4": {
+   "Package": "/Game/Blueprints/Abilities/Fork/Fork_TigerTally/Buff_Fork_TigerTally_Lv4",
+   "Stack": 1,
+   "KeepTime": true,
+   "Grants": [
+    {
+     "Ability": "/Game/Blueprints/Abilities/Fork/Fork_TigerTally/GA_ForkTrigger_TigerTally_empty",
+     "Input": 18
+    }
+   ],
+   "Finish": [
+    {
+     "Id": "Buff_Fork_TigerTally_BossUp",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_Fork_TigerTally_E",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_Fork_TigerTally_Q",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_Fork_TigerTally_Effect",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_Fork_TigerTally_ready",
+     "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Needs": [
+      "-Buff_Fork_TigerTally_ready"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_TigerTally_E"
+      }
+     ]
+    },
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Needs": [
+      "-Buff_Fork_TigerTally_ready"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_TigerTally_Q"
+      }
+     ]
+    },
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_TigerTally_Effect"
+      }
+     ]
+    },
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_TigerTally_Effect"
+      }
+     ]
+    }
+   ]
+  },
+  "Buff_Fork_TigerTally_Lv3": {
+   "Package": "/Game/Blueprints/Abilities/Fork/Fork_TigerTally/Buff_Fork_TigerTally_Lv3",
+   "Stack": 1,
+   "KeepTime": true,
+   "Grants": [
+    {
+     "Ability": "/Game/Blueprints/Abilities/Fork/Fork_TigerTally/GA_ForkTrigger_TigerTally_empty",
+     "Input": 18
+    }
+   ],
+   "Finish": [
+    {
+     "Id": "Buff_Fork_TigerTally_BossUp",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_Fork_TigerTally_E",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_Fork_TigerTally_Q",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_Fork_TigerTally_Effect",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_Fork_TigerTally_ready",
+     "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Needs": [
+      "-Buff_Fork_TigerTally_ready"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_TigerTally_E"
+      }
+     ]
+    },
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Needs": [
+      "-Buff_Fork_TigerTally_ready"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_TigerTally_Q"
+      }
+     ]
+    },
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_TigerTally_Effect"
+      }
+     ]
+    },
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_TigerTally_Effect"
+      }
+     ]
+    }
+   ]
+  },
+  "Buff_Fork_TigerTally_Lv2": {
+   "Package": "/Game/Blueprints/Abilities/Fork/Fork_TigerTally/Buff_Fork_TigerTally_Lv2",
+   "Stack": 1,
+   "KeepTime": true,
+   "Grants": [
+    {
+     "Ability": "/Game/Blueprints/Abilities/Fork/Fork_TigerTally/GA_ForkTrigger_TigerTally_empty",
+     "Input": 18
+    }
+   ],
+   "Finish": [
+    {
+     "Id": "Buff_Fork_TigerTally_BossUp",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_Fork_TigerTally_E",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_Fork_TigerTally_Q",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_Fork_TigerTally_Effect",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_Fork_TigerTally_ready",
+     "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Needs": [
+      "-Buff_Fork_TigerTally_ready"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_TigerTally_E"
+      }
+     ]
+    },
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Needs": [
+      "-Buff_Fork_TigerTally_ready"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_TigerTally_Q"
+      }
+     ]
+    },
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_TigerTally_Effect"
+      }
+     ]
+    },
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_TigerTally_Effect"
+      }
+     ]
+    }
+   ]
+  },
+  "Buff_Fork_TigerTally_Lv1": {
+   "Package": "/Game/Blueprints/Abilities/Fork/Fork_TigerTally/Buff_Fork_TigerTally_Lv1",
+   "Stack": 1,
+   "KeepTime": true,
+   "Grants": [
+    {
+     "Ability": "/Game/Blueprints/Abilities/Fork/Fork_TigerTally/GA_ForkTrigger_TigerTally_empty",
+     "Input": 18
+    }
+   ],
+   "Finish": [
+    {
+     "Id": "Buff_Fork_TigerTally_BossUp",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_Fork_TigerTally_E",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_Fork_TigerTally_Q",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_Fork_TigerTally_Effect",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_Fork_TigerTally_ready",
+     "Remove": true
+    }
+   ],
+   "Events": [
+    {
+     "On": "SKILL_REALFINISH",
+     "Needs": [
+      "-Buff_Fork_TigerTally_ready"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_TigerTally_E"
+      }
+     ]
+    },
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Needs": [
+      "-Buff_Fork_TigerTally_ready"
+     ],
+     "Do": [
+      {
+       "Id": "Buff_Fork_TigerTally_Q"
+      }
+     ]
+    },
+    {
+     "On": "SKILL_REALFINISH",
+     "Do": [
+      {
+       "Id": "Buff_Fork_TigerTally_Effect"
+      }
+     ]
+    },
+    {
+     "On": "Q_SKILL_BEGIN",
+     "Do": [
+      {
+       "Id": "Buff_Fork_TigerTally_Effect"
+      }
+     ]
+    }
+   ]
+  },
+  "Buff_Fork_rishi1_Skill_Lv5": {
+   "Package": "/Game/Blueprints/Abilities/Fork/Fork_rishi/Buff_Fork_rishi1_Skill_Lv5",
+   "Stack": 514,
+   "KeepTime": true,
+   "Finish": [
+    {
+     "Id": "Buff_Fork_rishi_Skill_1",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_Fork_rishi_Skill_2",
+     "Remove": true
+    },
+    {
+     "Id": "GE_Fork_rishi_GrantRemoveSkill",
+     "Remove": true
+    },
+    {
+     "Id": "GE_Fork_rishi_RemoveSkillCD",
+     "Remove": true
+    }
+   ]
+  },
+  "Buff_Fork_rishi1_Skill_Lv4": {
+   "Package": "/Game/Blueprints/Abilities/Fork/Fork_rishi/Buff_Fork_rishi1_Skill_Lv4",
+   "Stack": 1,
+   "KeepTime": true,
+   "Finish": [
+    {
+     "Id": "Buff_Fork_rishi_Skill_1",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_Fork_rishi_Skill_2",
+     "Remove": true
+    },
+    {
+     "Id": "GE_Fork_rishi_GrantRemoveSkill",
+     "Remove": true
+    },
+    {
+     "Id": "GE_Fork_rishi_RemoveSkillCD",
+     "Remove": true
+    }
+   ]
+  },
+  "Buff_Fork_rishi1_Skill_Lv3": {
+   "Package": "/Game/Blueprints/Abilities/Fork/Fork_rishi/Buff_Fork_rishi1_Skill_Lv3",
+   "Stack": 1,
+   "KeepTime": true,
+   "Finish": [
+    {
+     "Id": "Buff_Fork_rishi_Skill_1",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_Fork_rishi_Skill_2",
+     "Remove": true
+    },
+    {
+     "Id": "GE_Fork_rishi_GrantRemoveSkill",
+     "Remove": true
+    },
+    {
+     "Id": "GE_Fork_rishi_RemoveSkillCD",
+     "Remove": true
+    }
+   ]
+  },
+  "Buff_Fork_rishi1_Skill_Lv2": {
+   "Package": "/Game/Blueprints/Abilities/Fork/Fork_rishi/Buff_Fork_rishi1_Skill_Lv2",
+   "Stack": 1,
+   "KeepTime": true,
+   "Finish": [
+    {
+     "Id": "Buff_Fork_rishi_Skill_1",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_Fork_rishi_Skill_2",
+     "Remove": true
+    },
+    {
+     "Id": "GE_Fork_rishi_GrantRemoveSkill",
+     "Remove": true
+    },
+    {
+     "Id": "GE_Fork_rishi_RemoveSkillCD",
+     "Remove": true
+    }
+   ]
+  },
+  "Buff_Fork_rishi1_Skill": {
+   "Package": "/Game/Blueprints/Abilities/Fork/Fork_rishi/Buff_Fork_rishi1_Skill",
+   "Stack": 1,
+   "KeepTime": true,
+   "Grants": [
+    {
+     "Ability": "/Game/Blueprints/Abilities/Fork/Fork_rishi/GA_ForkTrigger_rishi",
+     "Input": 18
+    }
+   ],
+   "Finish": [
+    {
+     "Id": "Buff_Fork_rishi_Skill_1",
+     "Remove": true
+    },
+    {
+     "Id": "Buff_Fork_rishi_Skill_2",
+     "Remove": true
+    },
+    {
+     "Id": "GE_Fork_rishi_GrantRemoveSkill",
+     "Remove": true
+    },
+    {
+     "Id": "GE_Fork_rishi_RemoveSkillCD",
+     "Remove": true
+    }
+   ]
+  },
+  "Buff_Fork_serenity_EquipSkill5": {
+   "Package": "/Game/Blueprints/Abilities/Fork/Fork_serenity/Buff_Fork_serenity_EquipSkill5",
+   "Stack": 1,
+   "KeepTime": true,
+   "Grants": [
+    {
+     "Ability": "/Game/Blueprints/Abilities/Fork/Fork_serenity/GA_ForkTrigger_Serenity_Skill1",
+     "Input": 18
+    },
+    {
+     "Ability": "/Game/Blueprints/Abilities/Fork/Fork_serenity/GA_ForkTrigger_Serenity_Skill2",
+     "Input": 18
+    }
+   ]
+  },
+  "Buff_Fork_serenity_EquipSkill4": {
+   "Package": "/Game/Blueprints/Abilities/Fork/Fork_serenity/Buff_Fork_serenity_EquipSkill4",
+   "Stack": 1,
+   "KeepTime": true,
+   "Grants": [
+    {
+     "Ability": "/Game/Blueprints/Abilities/Fork/Fork_serenity/GA_ForkTrigger_Serenity_Skill1",
+     "Input": 18
+    },
+    {
+     "Ability": "/Game/Blueprints/Abilities/Fork/Fork_serenity/GA_ForkTrigger_Serenity_Skill2",
+     "Input": 18
+    }
+   ]
+  },
+  "Buff_Fork_serenity_EquipSkill3": {
+   "Package": "/Game/Blueprints/Abilities/Fork/Fork_serenity/Buff_Fork_serenity_EquipSkill3",
+   "Stack": 1,
+   "KeepTime": true,
+   "Grants": [
+    {
+     "Ability": "/Game/Blueprints/Abilities/Fork/Fork_serenity/GA_ForkTrigger_Serenity_Skill1",
+     "Input": 18
+    },
+    {
+     "Ability": "/Game/Blueprints/Abilities/Fork/Fork_serenity/GA_ForkTrigger_Serenity_Skill2",
+     "Input": 18
+    }
+   ]
+  },
+  "Buff_Fork_serenity_EquipSkill2": {
+   "Package": "/Game/Blueprints/Abilities/Fork/Fork_serenity/Buff_Fork_serenity_EquipSkill2",
+   "Stack": 1,
+   "KeepTime": true,
+   "Grants": [
+    {
+     "Ability": "/Game/Blueprints/Abilities/Fork/Fork_serenity/GA_ForkTrigger_Serenity_Skill1",
+     "Input": 18
+    },
+    {
+     "Ability": "/Game/Blueprints/Abilities/Fork/Fork_serenity/GA_ForkTrigger_Serenity_Skill2",
+     "Input": 18
+    }
+   ]
+  },
+  "Buff_Fork_serenity_EquipSkill": {
+   "Package": "/Game/Blueprints/Abilities/Fork/Fork_serenity/Buff_Fork_serenity_EquipSkill",
+   "Stack": 1,
+   "KeepTime": true,
+   "Grants": [
+    {
+     "Ability": "/Game/Blueprints/Abilities/Fork/Fork_serenity/GA_ForkTrigger_Serenity_Skill1",
+     "Input": 18
+    },
+    {
+     "Ability": "/Game/Blueprints/Abilities/Fork/Fork_serenity/GA_ForkTrigger_Serenity_Skill2",
+     "Input": 18
+    }
+   ]
+  },
+  "Buff_GA_Male_WaterPistol": {
+   "Package": "/Game/Blueprints/Abilities/Home/WaterPistol/Buff_GA_Male_WaterPistol",
+   "Grants": [
+    {
+     "Ability": "/Game/Blueprints/Abilities/Home/WaterPistol/GA_Male_WaterPistol",
+     "Input": 0
+    }
+   ]
+  },
+  "Buff_GA_Female_WaterPistol": {
+   "Package": "/Game/Blueprints/Abilities/Home/WaterPistol/Buff_GA_Female_WaterPistol",
+   "Grants": [
+    {
+     "Ability": "/Game/Blueprints/Abilities/Home/WaterPistol/GA_Female_WaterPistol",
+     "Input": 0
+    }
+   ]
+  },
+  "Buff_GA_Male_spray": {
+   "Package": "/Game/Blueprints/Abilities/Home/Spary/Buff_GA_Male_spray",
+   "Grants": [
+    {
+     "Ability": "/Game/Blueprints/Abilities/Home/Spary/GA_Male_spray",
+     "Input": 0
+    }
+   ]
+  },
+  "Buff_GA_Female_spray": {
+   "Package": "/Game/Blueprints/Abilities/Home/Spary/Buff_GA_Female_spray",
+   "Grants": [
+    {
+     "Ability": "/Game/Blueprints/Abilities/Home/Spary/GA_Female_spray",
+     "Input": 0
+    }
+   ]
   }
  },
  "Abilities": {

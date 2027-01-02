@@ -287,7 +287,7 @@ internal static class InventorySystem
         WriteSingle(w, progress.HpMax);  // [5] SaveHPMax
         WriteSingle(w, 100.0f);    // [6] SaveCharge
         WriteSingle(w, 0.0f);      // [7] SaveHeterochrome
-        WriteSingle(w, 100.0f);    // [8] SaveSatiety
+        WriteSingle(w, 0.0f);      // [8] SaveSatiety (E-144)
         w.WriteDouble(0.0);        // [9] SaveSatietyChangeTime
         WriteSingle(w, 100.0f);    // [10] SaveSatietyMaxValue
         w.WriteBit(false);         // [11] SaveIsDead

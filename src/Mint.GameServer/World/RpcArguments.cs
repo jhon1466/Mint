@@ -214,6 +214,16 @@ internal sealed class RpcReader(BitReader reader, int bits)
         return values;
     }
 
+    /// <summary>FTransform: rotation without W, place and scale, in doubles. W is never negative.</summary>
+    public Data.Place Transform()
+    {
+        if (!Present()) return new() { Qw = 1 };
+        Bits(576);
+        var v = new double[9];
+        for (int i = 0; i < 9; i++) v[i] = BitConverter.UInt64BitsToDouble(reader.ReadBits(64));
+        return new() { Qx = v[0], Qy = v[1], Qz = v[2], Qw = Math.Sqrt(Math.Max(0, 1 - v[0] * v[0] - v[1] * v[1] - v[2] * v[2])), X = v[3], Y = v[4], Z = v[5] };
+    }
+
     /// <summary>Unread bits, for formats that belong to one system.</summary>
     public BitReader Raw => reader;
     public int Left => _end - reader.Position;

@@ -240,6 +240,36 @@ internal static class CombatSystem
         return new NetCharacter(w.ToRawBytes(), bits, id, guid, summoned);
     }
 
+    /// <summary>FCharacterForNet of one of the player's characters, in the form of the client.</summary>
+    internal static NetCharacter Named(string id)
+    {
+        var w = new BitWriter();
+        w.WriteBit(true); w.WriteBit(false); w.WriteBit(false);
+        byte[] name = System.Text.Encoding.UTF8.GetBytes(id + "\0");
+        w.WriteBit(false); w.WriteInt32(name.Length); w.WriteBytes(name); w.WriteInt32(0);
+        return new NetCharacter(w.ToRawBytes(), w.Position, id, null);
+    }
+
+    /// <summary>ClientApplyGameplayEffectOnNetTarget and ClientRemoveGameplayEffectOnNetTarget of the controller (F-367).</summary>
+    public const int MarkFn = 113, UnmarkFn = 145;
+
+    /// <summary>The enemies live in the client: the server names one and the effect. The parameters have their presence bit, as in the 192 of the client.</summary>
+    internal static void WriteMark(BitWriter w, NetCharacter target, NetCharacter source, ulong effect, bool remove)
+    {
+        foreach (var who in new[] { target, source }) { w.WriteBit(true); w.WriteBitsFrom(who.Raw, who.Bits); }
+        w.WriteBit(true); w.WritePackedUInt64(effect);
+        w.WriteBit(true);
+        if (remove) { w.WriteInt32(-1); return; }
+        // FBufferData as its constructor leaves it (0x775BDC0): with zeros the client uses the time and the times of the effect.
+        w.WriteBit(true); w.WritePackedUInt32(0); // no name
+        w.WriteBit(true);                         // no tags
+        w.WriteInt32(1);                          // nLevel
+        for (int i = 0; i < 4; i++) w.WriteUInt32(0); // fDuration, ModifyDuration, fPeriod, nStackCount
+        w.WriteUInt32(BitConverter.SingleToUInt32Bits(1)); w.WriteUInt32(0); // fStrengthMult, fStrengthAdd
+        w.WriteUInt64(0);                         // nStartTime
+        w.WriteBit(true);                         // CalcOfflineTime
+    }
+
     /// <summary>ClientSetReplicatedTargetData.</summary>
     internal static void WriteResult(BitWriter w, long index, NetCharacter source, double time, IReadOnlyList<Result> results)
     {

@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Mint.Database;
 using Mint.GameServer.Data;
 
@@ -31,6 +33,42 @@ internal static class AccountSystem
         };
     }
 
+    /// <summary>ServerCharacterSexChange, without arguments. The client closes its session by itself and enters again (E-142).</summary>
+    public const int SexChangeFn = 596;
+    /// <summary>CharacterDataAsset.RoleSexChangeCoolDown, in hours.</summary>
+    static readonly TimeSpan SexChangeWait = TimeSpan.FromHours(24);
+
+    /// <summary>
+    /// The other protagonist takes the place of the current one: same level, gear, teams, outfits, bonds and portrait, with the
+    /// names of DT_RoleSexChangeDataTable. Null while the wait of the last change is not over.
+    /// </summary>
+    public static PlayerProfile? ChangeSex(GameDataManager data, PlayerProfile player, DateTimeOffset now)
+    {
+        var events = player.Events ?? PlayerEvents.Empty;
+        if (data.SexSwaps.Count != 2 || events.SexChanged > 0 && now.UtcTicks - events.SexChanged < SexChangeWait.Ticks) return null;
+        int sex = player.Sex == 1 ? 1 : 0;
+        var (names, portraits) = data.SexSwaps[sex];
+        // Keys such as "1051/Fashion_1051_1" are made of names too.
+        string Name(string s) => s.StartsWith('/') ? s : string.Join('/', s.Split('/').Select(part => names.GetValueOrDefault(part, part)));
+        JsonNode? Walk(JsonNode? node) => node switch
+        {
+            JsonObject o => new JsonObject(o.Select(p => KeyValuePair.Create(Name(p.Key), Walk(p.Value)))),
+            JsonArray a => new JsonArray([.. a.Select(Walk)]),
+            JsonValue v when v.GetValueKind() == JsonValueKind.String => JsonValue.Create(Name(v.GetValue<string>())),
+            _ => node?.DeepClone(),
+        };
+        T? Swap<T>(T? value) where T : class => value is null ? null : Walk(JsonSerializer.SerializeToNode(value)).Deserialize<T>();
+        return player with
+        {
+            Sex = 1 - sex,
+            Characters = Swap(player.Characters), Formation = Swap(player.Formation), Formations = Swap(player.Formations),
+            ActiveCharacterId = player.ActiveCharacterId is { } active ? Name(active) : null,
+            Forks = Swap(player.Forks), Modules = Swap(player.Modules), Likeability = Swap(player.Likeability),
+            Avatar = player.Avatar is { } portrait ? portraits.GetValueOrDefault(portrait, portrait) : null,
+            Events = Swap(events)! with { SexChanged = now.UtcTicks },
+        };
+    }
+
     /// <summary>A character won in the story joins the active team if there is room, as in the official account.</summary>
     static PlayerProfile JoinTeam(PlayerProfile before, PlayerProfile after)
     {
@@ -51,6 +89,7 @@ internal static class AccountSystem
         {
             var messages = outcome.Messages.ToList();
             SceneSystem.Follow(data, before, after, messages, DateTimeOffset.UtcNow);
+            HomeSystem.Follow(data, before, after, messages);
             if (messages.Count > outcome.Messages.Count) outcome = outcome with { Messages = messages };
         }
         return ProgressionSystem.Complete(before, outcome);

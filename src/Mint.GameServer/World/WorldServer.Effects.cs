@@ -19,7 +19,7 @@ public sealed partial class WorldServer
 
     /// <summary>Level of what an effect gives: the one of the ability of the character that uses the same button, or 1.</summary>
     int GrantLevel(string characterId, string effect, int input) =>
-        VehicleSystem.WeaponEffects.Contains(effect) || PukalandSystem.IsTool(effect) ? 1 : _replicationOptions.GameData?.CharacterAbilities.GetValueOrDefault(characterId)?.FirstOrDefault(a => InputTags.Any(t => t.Input == input && t.Tag == a.SkillTag)) is { } ability
+        VehicleSystem.WeaponEffects.Contains(effect) || PukalandSystem.IsTool(effect) || HomeSystem.Tools.Contains(effect) ? 1 : _replicationOptions.GameData?.CharacterAbilities.GetValueOrDefault(characterId)?.FirstOrDefault(a => InputTags.Any(t => t.Input == input && t.Tag == a.SkillTag)) is { } ability
             ? Math.Max(1, _replicationOptions.GetCharacterAbilityLevel(characterId, ability.SkillId)) : 1;
 
     /// <summary>A pawn asks for an effect, or to lose it.</summary>
@@ -113,7 +113,7 @@ public sealed partial class WorldServer
             await state.Gate.WaitAsync();
             try
             {
-                if (kits.Of(name) is not { } kit || !Meets(state, kit)) continue;
+                if (kits.Of(name) is not { } kit || !Meets(state, kit, Around(session, state))) continue;
                 state.Served[kit.Name] = Environment.TickCount64;
                 await GiveEffectAsync(session, component, state, kit, 1, chained: true, 0);
             }
@@ -122,18 +122,13 @@ public sealed partial class WorldServer
         }
     }
 
-    internal static bool Meets(AbilitySystem.State state, CharacterKits.Effect kit) => kit.Needs.All(need => need[0] switch
-    {
-        '+' => state.BuffOf(need[1..]) is not null,
-        '-' => state.BuffOf(need[1..]) is null,
-        '=' => state.CharacterId.Equals(need[1..], StringComparison.OrdinalIgnoreCase),
-        _ => false,
-    });
+    internal static bool Meets(AbilitySystem.State state, CharacterKits.Effect kit, Situation? around = null) => MeetsAll(state, kit.Needs, around ?? Situation.None);
 
     /// <summary>The gate of the pawn is taken. <paramref name="chained"/>: the server also does what the effect begins and ends.</summary>
     async Task GiveEffectAsync(WorldSession session, ulong component, AbilitySystem.State state, CharacterKits.Effect kit, int times, bool chained, int depth)
     {
         if (depth > EffectDepth) return;
+        kit = Figured(state, kit);
         int stack = 1;
         if (!kit.Instant)
         {
@@ -181,7 +176,7 @@ public sealed partial class WorldServer
     {
         if (depth > EffectDepth || state.BuffOf(name) is not { } old) return;
         var kit = _replicationOptions.GameData?.Kits.Of(name);
-        if (times > 0 && old.Stack > times && kit is not null) { await PutEffectAsync(session, component, state, kit, old.Stack - times, old.StartedAt); return; }
+        if (times > 0 && old.Stack > times && kit is not null) { await PutEffectAsync(session, component, state, Figured(state, kit), old.Stack - times, old.StartedAt); return; }
         if (state.Take(name) is not { } write) return;
         TellGauges(session, g => g.Effect(name, false), state.Pawn);
         await SendAbilityFieldsAsync(session, component, state, w => AbilitySystem.WriteEffectsField(w, write));
@@ -195,7 +190,7 @@ public sealed partial class WorldServer
     {
         foreach (var link in links.Where(l => l.At == 0 || l.At == stack))
             if (link.Remove) await RemoveEffectAsync(session, component, state, link.Id, link.Stack > 0 ? link.Stack : -1, timeOut: false, depth + 1);
-            else if (_replicationOptions.GameData?.Kits.Of(link.Id) is { } next && Meets(state, next))
+            else if (_replicationOptions.GameData?.Kits.Of(link.Id) is { } next && Meets(state, next, Around(session, state)))
             {
                 state.Served[next.Name] = Environment.TickCount64;
                 await GiveEffectAsync(session, component, state, next, link.Stack, chained: true, depth + 1);
@@ -230,6 +225,7 @@ public sealed partial class WorldServer
     async Task AfterEffectAsync(WorldSession session, string name, bool given)
     {
         await SendGaugesAsync(session);
+        if (HomeSystem.ToolOf(name) is not null) await FitRoomToolAsync(session);
         if (given && _lesson is { Running: true } run && _replicationOptions.GameData is { } data)
             await ApplyAsync(session, "lesson", player => TeachSystem.Given(data, player, run, name, (long)session.RoleId, ServerClock, Environment.TickCount64, DateTimeOffset.UtcNow, Random.Shared));
     }

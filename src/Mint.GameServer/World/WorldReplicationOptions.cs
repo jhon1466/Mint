@@ -139,8 +139,38 @@ public sealed record WorldReplicationOptions
     /// <summary>What the team has eaten.</summary>
     internal Meals Meals { get; } = new();
 
-    /// <summary>Attributes at the saved level and breakthrough, with weapon and modules (E-25).</summary>
+    /// <summary>Effects that the character is born with: awakenings, passives, weapon and modules (F-368).</summary>
+    internal IReadOnlyList<CharacterKits.Effect> GetBornEffects(string characterId)
+    {
+        if (GameData is not { } data || Progression(characterId) is not { } saved) return [];
+        var progress = InventorySystem.CharacterProgress.From(saved, 0, 0);
+        var fork = GetFork(characterId);
+        string? pack = fork is not null && data.Progression.Forks.TryGetValue(fork.ForkId, out var info) ? $"{info.StarPack}_{fork.Star}" : null;
+        var (suit, pieces) = AttributeSystem.Suit(data, GetTrial()?.Of(characterId) is { } lent ? Gear(lent).Modules : ModuleSystem.Fitted(GetPlayerProfile(), characterId));
+        return data.Kits.Born(characterId, progress.Effects.Where(e => e.Unlocked && e.Id != "None").Select(e => e.Id[^1] - '0'), saved.AwakenLevel,
+            (saved.Abilities ?? []).Where(a => a.Value > 0 && PlayerCharacter.IsPassiveAbility(a.Key)).Select(a => a.Key).Order(StringComparer.OrdinalIgnoreCase), pack, suit, pieces);
+    }
+
+    /// <summary>The totals also count what those effects change; the attributes do not, as in the official server (F-368).</summary>
     public CharacterStats GetCharacterStats(string characterId)
+    {
+        var stats = GetOwnStats(characterId);
+        if (GameData is null) return stats;
+        var added = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
+        int star = GetFork(characterId)?.Star ?? 1;
+        foreach (var mod in GetBornEffects(characterId).SelectMany(e => e.Mods).Where(m => m.By is null && m.Of is null))
+            added[mod.Attribute] = added.GetValueOrDefault(mod.Attribute) + (mod.Curve is { } curve && mod.Value == 0 ? curve[Math.Clamp(star, 1, curve.Count) - 1] : mod.Value);
+        float Get(string name) => added.GetValueOrDefault(name);
+        return stats with
+        {
+            Hp = stats.Hp + stats.BaseHp * Get("HPMaxUp") + Get("HPMaxAdd"),
+            Atk = stats.Atk + stats.BaseAtk * Get("AtkUp") + Get("AtkAdd"),
+            Def = stats.Def + stats.BaseDef * Get("DefUp") + Get("DefAdd"),
+        };
+    }
+
+    /// <summary>Attributes at the saved level and breakthrough, with weapon and modules (E-25).</summary>
+    CharacterStats GetOwnStats(string characterId)
     {
         var saved = Progression(characterId);
         return GameData?.GetCharacterStats(characterId, saved?.Level ?? 60, saved?.BreakthroughLevel ?? 6) is { } own

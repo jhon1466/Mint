@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
@@ -75,7 +76,7 @@ public sealed partial class WorldServer(int port, Action<string> log, WorldRepli
             onLevels: AnswerLevelsAsync,
             onEffect: HandleEffectAsync,
             onGauge: AskGaugeAsync,
-    onVehicleCombat: HandleVehicleCombatAsync, onSelfieDrone: HandleSelfieDroneAsync);
+    onVehicleCombat: HandleVehicleCombatAsync, onSelfieDrone: HandleSelfieDroneAsync, onRoomPairEnd: EndRoomPairAsync);
         log($"world listening on udp :{Port}");
     }
 
@@ -335,6 +336,7 @@ public sealed partial class WorldServer(int port, Action<string> log, WorldRepli
                     (65u, w => w.WriteUInt32(BitConverter.SingleToUInt32Bits(StaminaSystem.Max))), // StrengthCurrent
                     (72u, w => w.WriteInt32(account?.RoleLevel ?? 60)),                                // RoleLevel (int32)
                     (73u, w => w.WriteInt32((int)(account?.RoleExp ?? 0))),                                    // RoleExp (int32)
+                    .. account?.Events is { SexChanged: > 0 and var changed } ? new (uint, Action<BitWriter>)[] { (74u, w => w.WriteUInt64((ulong)ServerTime.Local(changed))) } : [], // RoleSexChangedTime: the client counts the wait from it (E-142)
                     .. claimedLevels.Count == 0 ? new (uint, Action<BitWriter>)[0] : [(75u, w =>                                                      // AwardGetedLevels: account levels already claimed
                     {
                         w.WriteUInt16((ushort)claimedLevels.Count);
@@ -591,6 +593,7 @@ public sealed partial class WorldServer(int port, Action<string> log, WorldRepli
             // The client already asks to hide levels while the first actors are being sent.
             await ReadEarlyPacketsAsync(session);
             await SendOutgoingAsync(session, PlaceState(session), ct);
+            if (_replicationOptions is { GameData: { } homes } && _replicationOptions.GetPlayerProfile() is { } tenant && HomeSystem.Of(tenant).Houses.Count > 0) await SendOutgoingAsync(session, [HomeSystem.Rooms(homes, tenant)], ct);
 
             log($"[{endpoint}] world initial state sent ({5 + benchActors.Count} actors, {1 + initialActiveDataLayers.Length + initialRemovedLoadedDataLayers.Length} DataLayer RPCs, {ownedCharacters.Count} chars, {formationCount}-char formation, {functionIds.Count} functions)");
 
@@ -641,6 +644,7 @@ public sealed partial class WorldServer(int port, Action<string> log, WorldRepli
 
             // The main screen writes this text only when it is made: after the unlocks it came too late (F-308).
             await SendStateRpcAsync(session, NoticeSystem.Beside(), ct);
+            await SendOutgoingAsync(session, [AppearanceSystem.Menus(_replicationOptions.GetUnlockedFunctions())], ct);
 
             // Official login possession (capture 28/11, F-130): ClientSetViewTarget(pawn) and
             // ClientSetCameraMode before ClientRestart. Mint never sent these two.
@@ -671,7 +675,7 @@ public sealed partial class WorldServer(int port, Action<string> log, WorldRepli
                 jitterClockMs: (int)(_uptime.ElapsedMilliseconds & 0x3FF), frameTime: restart2Outgoing.FrameTime);
             await SendReliableAsync(endpoint, state, restart2Outgoing.Sequence, restart2Packet, ct);
 
-            // Official 1.5.5/1.6 capture does not send ClientFunctionUnlock (ch4 fn=300) either; the forced
+            // The official login does not send ClientFunctionUnlock: what is open goes in FunctionUnlockArray (E-141); the forced
             // 93-packet unlock burst is intentionally omitted (see comment at the end of this method).
             session.InitialSyncComplete = true;
             await ReadEarlyPacketsAsync(session);
@@ -679,6 +683,7 @@ public sealed partial class WorldServer(int port, Action<string> log, WorldRepli
             await AnswerLevelsAsync(session, []);
             if (city) _ = RefreshStreetItemsAsync(session);
             _ = SendClockAsync(session);
+            await FitBornEffectsAsync(session);
             await FitStoryEffectsAsync(session);
             await SendHeartbeatResponseAsync(session, ct);
             log($"[{endpoint}] character inventory ({ownedCharacters.Count} chars), abilities & possession sent (Pawn NetGUID={pawnActor.ActorGuid})");
@@ -693,7 +698,7 @@ public sealed partial class WorldServer(int port, Action<string> log, WorldRepli
                     // retry for the current pawn once the client is past map loading. This replaces the old
                     // switch-to-another-character-and-back cycle (F-129): same readiness effect, no visible switch.
                     await Task.Delay(10000, ct);
-                    if (session.Drone is not null) return;
+                    if (session.Drone is not null || session.Spectator is not null) return;
                     await CharacterSystem.SendPossessionAsync(_udp!, session, session.ActivePawnGuid,
                         () => (int)(_uptime.ElapsedMilliseconds & 0x3FF), ct);
                     log($"[{endpoint}] official possession re-sent for active pawn (fn=53/47/42, Pawn NetGUID={session.ActivePawnGuid})");
@@ -701,18 +706,6 @@ public sealed partial class WorldServer(int port, Action<string> log, WorldRepli
                 catch (Exception) { }
             }, CancellationToken.None);
 
-            // Unlock every FunctionUnlockDataTable row (ch4, 1.6.0 fn=309), throttled so the ch4 reliable queue and
-            // the heartbeat keep flowing. The official server relies on the account's quests/level instead; Mint
-            // asserts the unlock itself. It was dropped while chasing "replicated field 60" (F-143), whose real
-            // cause was the 1.5.5 field numbering (F-145).
-            var unlockIds = functionIds;
-            if (unlockIds.Count > 0)
-            {
-                await FunctionUnlockSystem.SendAllUnlocksAsync(_udp!, endpoint, state, psActor.ChannelIndex,
-                    () => session.NextReliableSequence(psActor.ChannelIndex), unlockIds,
-                    () => (int)(_uptime.ElapsedMilliseconds & 0x3FF), ct, delayMs: 100, log);
-                log($"[{endpoint}] {unlockIds.Count} function unlocks sent (fn={FunctionUnlockSystem.ClientFunctionUnlockFn}, throttled)");
-            }
             await SendQuestsAsync(session, ct);
             // The red marks go once the menus they belong to are open: the client drops those it gets before (E-21).
             if (_replicationOptions is { MenusOpened: { } menusOpened, PlayerUid: { } marked }) await menusOpened(marked, ct);
@@ -769,7 +762,7 @@ public sealed partial class WorldServer(int port, Action<string> log, WorldRepli
             (HealthHandle, health),
             (19, stats.Hp),  // MaxHP
             (20, stats.Hp),  // MaxHPTemp
-            (21, 100f),      // SatietyCurrent
+            (21, 0f),        // SatietyCurrent: with an empty stomach. At SatietyMax the client lets nobody eat (E-144)
             (23, stats.Atk), // Atk
             (AbilitySystem.EnergyHandle, energy), // ChargeCurrent
         }.Select(f => (f.Handle, (Action<BitWriter>)(w => w.WriteUInt32(BitConverter.SingleToUInt32Bits(f.Value))))).ToList();
@@ -778,6 +771,9 @@ public sealed partial class WorldServer(int port, Action<string> log, WorldRepli
     IReadOnlyList<(uint Handle, Action<BitWriter> WritePayload)> RingField(WorldSession session, string characterId) =>
         session.Ring.Of(characterId, AbilitySystem.RingMax) is > 0 and var value && _replicationOptions.GameData?.Abilities.Element(characterId) is > 0 and int element
             ? [(AbilitySystem.RingHandle + (uint)element - 1, w => w.WriteUInt32(BitConverter.SingleToUInt32Bits(value)))] : [];
+
+    /// <summary>Bytes of names that fit next to the abilities themselves.</summary>
+    const int LastNames = 560;
 
     /// <summary>Attributes, equipped Fork and abilities of one party pawn (same subobjects as the official server).</summary>
     async Task SendPawnAttributesAsync(WorldSession session, FormationPawnEntry entry, CancellationToken ct)
@@ -790,8 +786,12 @@ public sealed partial class WorldServer(int port, Action<string> log, WorldRepli
         session.PawnSubobjects[entry.ActorGuid] = (attrGuid, ascGuid, htAttrGuid);
         var pawnAbilities = GetCharacterAbilitySpecs(entry.CharacterId);
         var exportsFirstHalf = new List<(ulong ObjectGuid, ulong PackageGuid, string ObjectName, string PackagePath)>();
+        var exportsMiddle = new List<(ulong ObjectGuid, ulong PackageGuid, string ObjectName, string PackagePath)>();
         var exportsSecondHalf = new List<(ulong ObjectGuid, ulong PackageGuid, string ObjectName, string PackagePath)>();
         var abilityGuids = new List<(ulong CdoGuid, int InputId)>();
+        // Up to 13 abilities: each packet of the pawn carries a part of their names, or the last one would not fit (E-135).
+        int last = pawnAbilities.Count;
+        for (int bytes = 0; last > 4 && (bytes += pawnAbilities[last - 1].PackagePath.Length + pawnAbilities[last - 1].ObjectName.Length + 24) <= LastNames;) last--;
         for (int i = 0; i < pawnAbilities.Count; i++)
         {
             ulong cdoGuid = session.AllocateStaticGuid();
@@ -800,6 +800,8 @@ public sealed partial class WorldServer(int port, Action<string> log, WorldRepli
             abilityGuids.Add((cdoGuid, inputId));
             if (i < 4)
                 exportsFirstHalf.Add((cdoGuid, pkgGuid, objName, pkgPath));
+            else if (i < last)
+                exportsMiddle.Add((cdoGuid, pkgGuid, objName, pkgPath));
             else
                 exportsSecondHalf.Add((cdoGuid, pkgGuid, objName, pkgPath));
         }
@@ -840,7 +842,8 @@ public sealed partial class WorldServer(int port, Action<string> log, WorldRepli
             subobjectGuid: htAttrGuid, outerActorGuid: entry.ActorGuid,
             subobjectName: "HTCharacterAttributeSet",
             fields: ForkFields(forkSerial),
-            jitterClockMs: (int)(_uptime.ElapsedMilliseconds & 0x3FF), frameTime: htAttrOut.FrameTime);
+            jitterClockMs: (int)(_uptime.ElapsedMilliseconds & 0x3FF), frameTime: htAttrOut.FrameTime,
+            extraExports: exportsMiddle);
         await SendReliableAsync(endpoint, state, htAttrOut.Sequence, htAttrPacket, ct);
 
         int baseHandle = session.AllocateAbilityHandles(abilityGuids.Count);
@@ -979,12 +982,11 @@ public sealed partial class WorldServer(int port, Action<string> log, WorldRepli
             log($"no ability assets known for character {characterId}");
             return specs;
         }
-        foreach (string ability in assets.Abilities)
+        foreach (string granted in assets.Granted ?? [])
         {
-            if (ability == "Appear")
-                specs.Add(($"{root}/Common/GA_Common_SpawnTimeActor", "Default__GA_Common_SpawnTimeActor_C", 255));
-            int input = ability switch { "Melee" => 0, "Evade" => 1, "Skill" => 2, "UltraSkill" => 3, _ => 255 };
-            specs.Add(($"{root}/{assets.Folder}/{assets.Prefix}_{ability}", $"Default__{assets.Prefix}_{ability}_C", input));
+            int cut = granted.IndexOf('|');
+            string package = granted[..cut];
+            specs.Add(($"{root}/{package}", $"Default__{package[(package.LastIndexOf('/') + 1)..]}_C", int.Parse(granted[(cut + 1)..], CultureInfo.InvariantCulture)));
         }
         return specs;
     }

@@ -281,9 +281,25 @@ internal static class TeachCheck
 
         var (jin, jinWait) = New("1052", 4);
         Near(Value(jin, 1), 120, "time"); jin.Began("GA_Jin_Skill"); Near(Value(jin, 1), 60, "time of a skill"); jinWait(5); Near(Value(jin, 1), 90, "time comes back"); jin.Killed(3); Near(Value(jin, 1), 100, "time of three enemies");
-        jinWait(3); jin.Section("GA_Jin_Melee", "Branch1"); Near(Value(jin, 2), 118, "everything at play"); jinWait(1); jin.Ended("GA_Jin_Melee"); Near(Value(jin, 1), 108, "what was not spent");
+        jinWait(3); jin.Section("GA_Jin_Melee", "Branch1"); jinWait(1); Near(Value(jin, 2), 0, "a plain hit does not stop the time");
+        // E-143: the client stops the time 1.433 s into Branch2 and only if nothing was spent yet; it goes on after the attack until Branch3 or until it runs out.
+        jin.Section("GA_Jin_Melee", "Branch2"); jinWait(1); Near(Value(jin, 2), 0, "the time is not spent before it stops"); Near(Value(jin, 1), 120, "all the time is there");
+        jinWait(0.7); Near(Value(jin, 1), 0, "everything at play"); jin.Ended("GA_Jin_Melee"); jinWait(1); expect(Value(jin, 2) is > 100 and < 120, "the time goes on stopped after the attack");
+        jin.Section("GA_Jin_Melee", "Branch3"); jinWait(1); expect(Value(jin, 2) > 90, "not resumed yet"); jinWait(0.8); Near(Value(jin, 2), 0, "the time resumes"); expect(Value(jin, 1) > 80, "what was not spent comes back");
+        jin.Reset(); jin.Section("GA_Jin_Melee", "Branch2"); jinWait(0.5); jin.Ended("GA_Jin_Melee"); jinWait(1.5); Near(Value(jin, 2), 0, "an interrupted attack stops nothing");
 
         var (shinku, _) = New("1076"); shinku.Charged(18); Near(Value(shinku, 1), 18, "rage"); shinku.Effect("Buff_Shinku_Rage", true); shinku.Charged(18); Near(Value(shinku, 1), 0, "rage begins"); Near(Value(shinku, 2), 12, "charge of the skill"); shinku.Effect("Buff_Shinku_Rage", false); Near(Value(shinku, 2), 0, "rage ends");
+        // The number next to her face: one charge a second while she does not attack, one more for a perfect dodge, and her strong hit spends them (E-135).
+        int Charges(Gauge g) { var w = g.TakeWants(); return w.Any(x => x.Remove) ? -1 : w.Count(x => x is { Effect: "Buff_Shinku_Watch", More: true }); }
+        foreach (var (awaken, most) in new[] { (0, 8), (4, 16) })
+        {
+            var (gaze, calm) = New("1076", awaken); gaze.SetFight(false); gaze.TakeWants();
+            calm(1.5); gaze.Hit("GE_Player_Shinku_Melee1_1_Damage"); calm(1.5); expect(Charges(gaze) == 0, "no charges while she attacks");
+            calm(1); expect(Charges(gaze) == 1, "first charge"); calm(1); gaze.Dodged(); expect(Charges(gaze) == 2, "a charge of time and another of a dodge");
+            for (int i = 0; i < 20; i++) calm(1); expect(Charges(gaze) == most - 3, $"most charges with awakening {awaken}");
+            gaze.Hit("GE_Player_Shinku_Watch_Damage"); expect(Charges(gaze) == -1, "charges spent"); calm(1); expect(Charges(gaze) == 0, "a while without charges"); calm(1.5); expect(Charges(gaze) == 1, "charges again");
+            gaze.SetFight(true); gaze.SetFight(false); expect(Charges(gaze) == 0, "the end of the fight keeps the charges");
+        }
 
         var (nitsa, _) = New("1078"); expect(nitsa.Call("AddOrRemoveCharge", 100), "charge of a lesson"); expect(Whole(nitsa, 2) == 4 && Whole(nitsa, 6) == 1 && nitsa.TakeWants().Any(w => w is { Effect: "Buff_Nitsa_SuperSkill_into", Remove: false }), "full charge");
         nitsa.Hit("GE_Player_Nitsa_PerfectEvadeAttack_Damage"); Near(Value(nitsa, 1), 100, "no more charge"); nitsa.Ended("GA_Nitsa_Super_Skill_Into"); expect(Whole(nitsa, 2) == 1 && nitsa.TakeWants().Any(w => w is { Effect: "Buff_Nitsa_SuperSkill", Remove: false }), "first improved skill");
@@ -291,6 +307,85 @@ internal static class TeachCheck
 
         var (coins, coinsWait) = New("1073", 5); expect(Value(coins, 4) > 500 && Value(coins, 1) == Value(coins, 4), "coins at the start of a fight"); coins.SetFight(false); Near(Value(coins, 1), 0, "coins after it");
         var (poor, poorWait) = New("1073"); poor.Hit("GE_Player_Chiichan073_Melee1_Damage"); float had = Value(poor, 1); expect(had >= 20, $"coins of an attack: {had}"); poor.Effect("Buff_Chiichan073_UltraSkill_BigA", true); poorWait(1); Near(Value(poor, 1), had * 1.21f, "interest");
+
+// What the object of each character gives (E-136).
+        var silent = new Dictionary<string, IReadOnlyList<Gauge.Want>>();
+        bool Gives(Gauge g, string effect, int times = 1, bool take = true) { if (take) silent[g.Row.CharacterId] = g.TakeWants(); return silent[g.Row.CharacterId].Count(w => !w.Remove && w.Effect == effect) == times; }
+        bool Takes(Gauge g, string effect) => silent[g.Row.CharacterId].Any(w => w.Remove && w.Effect == effect);
+        // What the awakenings of each one add (E-143).
+        bool Scars(Gauge g, string effect) => g.TakeWants().Any(w => w.Enemy == "a" && !w.Remove && w.Effect == effect);
+        var (edgar, _) = New("1021", 6); edgar.Is = edgar.Is with { Awaken = 6 }; for (int i = 0; i < 30; i++) edgar.TeamHurt(0.031f); expect(edgar.TakeDeeds().Count == 20, "Edgar's ultimate charges with lost health, up to 20");
+        edgar.Began("GA_Edgar_UltraSkill"); edgar.TeamHurt(0.07f); expect(edgar.TakeDeeds().Count >= 2, "and again after using it");
+        var (loud, _) = New("1020", 4); loud.Reacted(1); expect(loud.TakeWants().Count == 0, "Haniel without her ultimate"); loud.Effect("Buff_Haniel_Skill_UltraSkill", true); loud.Reacted(1); expect(loud.TakeWants() is [{ Effect: "Buff_Haniel020_Level4_DamageUp" }], "Haniel's reaction");
+        var (flower, _) = New("1054", 5); flower.TeamHit("GE_Player_Daffodill_UltraSkill_Damage", "1054", "a"); flower.Unbalanced("a"); expect(Scars(flower, "GE_Player_Daffodill_ExtraUnbalance_Damage"), "Daffodill when it loses its balance"); flower.Unbalanced("b"); expect(!Scars(flower, "GE_Player_Daffodill_ExtraUnbalance_Damage"), "only who she marked");
+        var (ink, _) = New("1023", 4); ink.Effect("Buff_CangUltraSkill_Field", true); for (int i = 0; i < 3; i++) ink.Hit("GE_Player_Cang_Melee1_Damage"); expect(ink.TakeDeeds() is [{ What: Gauge.Good.Health }] && ink.TakeWants().Any(w => w.Effect == "Buff_Cang023_Level2_AtkUP"), "words of Cang");
+        var (ringer, ringRest) = New("1090", 5); expect(ringer.TakeDeeds() is [{ What: Gauge.Good.Ring, Amount: 100 }], "Elyms begins with the ring full"); ringer.SetFight(false); ringer.SetFight(true); expect(ringer.TakeDeeds().Count == 0, "not twice"); ringRest(31); ringer.SetFight(false); ringer.SetFight(true); expect(ringer.TakeDeeds().Count == 1, "again after its rest");
+        var (singer, shineWait) = New("1044", 2); singer.Began("GA_Eri044_UltraSkill"); shineWait(4.3); expect(singer.TakeDeeds() is [{ To: Gauge.To.Team, Amount: 0.02f }, _], "Eri's light heals");
+        var (clock, stopWait) = New("1052", 3); clock.Began("GA_Jin_UltraSkill"); expect(clock.TakeWants().Any(w => w.Effect == "Buff_Jin_GiveUlrSubAbility"), "stopped time"); clock.Ended("GA_Jin_UltraSkill"); Near(Value(clock, 1), 120, "the time comes back"); clock.Began("GA_Jin_UltraSkill"); clock.Ended("GA_Jin_UltraSkill"); expect(Value(clock, 1) < 20, "once a minute");
+        var (echoes, _) = New("1054"); echoes.MateBegan("GA_Jin_Skill"); expect(Gives(echoes, "Buff_Daffodill_SkillCount", 0), "only a support counts"); echoes.MateBegan("GA_Jin_QTE"); echoes.MateBegan("GA_Jin_QTE"); echoes.MateBegan("GA_Jin_QTE");
+        expect(Gives(echoes, "Buff_Daffodill_SkillCount", 3), "supports of the others"); echoes.Began("GA_Daffodill_Skill"); expect(Gives(echoes, "Buff_Daffodill_SkillDamUp", 2) && Takes(echoes, "Buff_Daffodill_SkillCount"), "stronger skill");
+        echoes.Ended("GA_Daffodill_Skill"); expect(Gives(echoes, "Buff_Daffodill_SkillDamUp", 0) && Takes(echoes, "Buff_Daffodill_SkillDamUp"), "the skill is over"); echoes.Began("GA_Daffodill_Skill"); expect(Gives(echoes, "Buff_Daffodill_SkillDamUp", 0), "nothing saved");
+        foreach (int awaken in new[] { 0, 1 }) { var (keys, _) = New("1021", awaken); keys.MateBegan("GA_Jin_QTE"); expect(Gives(keys, "Buff_Edgar_TreatKey", awaken), $"key with awakening {awaken}"); }
+        var (curse, _) = New("1039"); curse.Began("GA_Fadia_UltraSkill"); expect(Gives(curse, "Buff_Fadia_GiveUltraMelee"), "attack of her ultimate"); curse.Began("GA_Fadia_UltraSkill_Melee"); expect(Gives(curse, "Buff_Fadia_GiveUltraMelee", 0) && !Takes(curse, "Buff_Fadia_GiveUltraMelee"), "that attack does not end it"); curse.Began("GA_Fadia_Melee"); expect(Gives(curse, "Buff_Fadia_GiveUltraMelee", 0) && Takes(curse, "Buff_Fadia_GiveUltraMelee"), "another attack ends it");
+        var (words, _) = New("1023"); for (int i = 1; i <= 7; i++) words.Hit($"GE_Player_Cang_Melee{i % 5 + 1}_Damage"); words.Hit("GE_Player_Cang_Skill_Damage"); words.Hit("GE_Player_Cang_Skill_Damage"); expect(Gives(words, "Buff_Cang_SpawnWordMelee", 2), "a word every three blows");
+        foreach (int awaken in new[] { 0, 3 })
+        {
+            var (power, rest) = New("1090", awaken); power.Effect("Buff_Elyms_Authority", true); expect(Gives(power, "Buff_Elyms_PowerE2DamUpCnt"), "first step"); power.Effect("Buff_Elyms_Authority", true); expect(Gives(power, "Buff_Elyms_PowerE2DamUpCnt", awaken), "second step");
+            power.Began("GA_Elyms_Skill"); expect(Gives(power, "Buff_Elyms_PowerE2DamUp", 1 + awaken), "strength spent"); power.Ended("GA_Elyms_UltraSkillB"); expect(Gives(power, "Buff_Elyms_BackendManagement") && Takes(power, "Buff_Elyms_Authority"), "her ultimate ends the authority"); power.Effect("Buff_Elyms_Authority", false);
+            power.Effect("Buff_Elyms_Authority", true); rest(16); power.TakeWants(); power.Began("GA_Elyms_Skill"); expect(Gives(power, "Buff_Elyms_PowerE2DamUp", 0), "strength lost with time");
+        }
+        var (rank, rankWait) = New("1074", 2); rank.Is = rank.Is with { Passive2 = true }; rankWait(0.1); var first = rank.TakeWants(); expect(first.Any(w => w is { Effect: "Buff_Exe_AtkUpL2", Value: 0.1f }) && first.All(w => w.Effect != "Buff_Exe_ChaosDmgUp_L1"), "first rank");
+        for (int i = 0; i < 6; i++) rank.Dodged(); rankWait(0.1); var high = rank.TakeWants(); expect(high.Any(w => w is { Effect: "Buff_Exe_AtkUpL2", Value: 0.2f, More: true }) && high.Any(w => w is { Effect: "Buff_Exe_ChaosDmgUp_L1", Remove: false }), "rank SS"); rankWait(0.1); expect(rank.TakeWants().Count == 0, "the same rank says nothing");
+        for (int i = 0; i < 4; i++) rank.Hit("GE_Player_Exe_CloneAtk_Damage"); expect(Gives(rank, "Buff_Exe_DmgUp_Pas2", 2), "two hits of a clone"); rank.SetFight(false); rankWait(0.1); expect(Gives(rank, "Buff_Exe_DmgUp_Pas2", 0) && Takes(rank, "Buff_Exe_DmgUp_Pas2") && Takes(rank, "Buff_Exe_ChaosDmgUp_L1"), "the fight of Exe is over");
+        var (plain, plainWait) = New("1074"); plainWait(0.2); plain.Hit("GE_Player_Exe_CloneAtk_Damage"); plain.Hit("GE_Player_Exe_CloneAtk_Damage"); expect(plain.TakeWants().All(w => w.Remove), "Exe without awakenings");
+        foreach (int pieces in new[] { 1, 3 })
+        {
+            var (mind, _) = New("1078", 4); expect(Whole(mind, 2) == 4, "first awakening fills her charge"); mind.Ended("GA_Nitsa_Super_Skill_Into"); for (int i = 0; i < pieces; i++) mind.Ended("GA_Nitsa_Super_Skill"); mind.TakeWants();
+            mind.Effect("Buff_Nitsa_ClearBlue", true); expect(Gives(mind, "Buff_Nitsa078_Xinling", pieces) && Gives(mind, "Buff_Nitsa_Level4_DamageUp", pieces, false) && Gives(mind, "Buff_Nitsa_GSkill_AtkUp", 1, false) && Gives(mind, "Buff_Nitsa_GSkill_CritDamageUp", pieces > 1 ? 1 : 0, false) && Gives(mind, "Buff_Nitsa_DamageUpPsychicallyUp", pieces > 2 ? 1 : 0, false), $"{pieces} pieces spent");
+        }
+        var (soul, _) = New("1078"); soul.Call("AddOrRemoveCharge", 100); soul.Ended("GA_Nitsa_Super_Skill_Into"); soul.Ended("GA_Nitsa_Super_Skill"); soul.Ended("GA_Nitsa_Super_Skill"); soul.MateBegan("GA_Jin_QTE"); expect(Gives(soul, "Buff_Nitsa_PsycheUp", 0), "she is the one who plays");
+        soul.Is = soul.Is with { Playing = false }; soul.Swapped(); soul.MateBegan("GA_Jin_QTE"); expect(Gives(soul, "Buff_Nitsa_PsycheUp") && Gives(soul, "Buff_Nitsa078_Hun", 1, false) && Whole(soul, 3) == 1 && Whole(soul, 4) == 0, "last piece first"); soul.MateBegan("GA_Jin_QTE"); soul.MateBegan("GA_Jin_QTE"); expect(Gives(soul, "Buff_Nitsa_PsycheUp") && Whole(soul, 2) == 0, "no pieces left");
+        soul.SetFight(false); expect(Gives(soul, "Buff_Nitsa078_Hun", 0) && Takes(soul, "Buff_Nitsa078_Hun") && Takes(soul, "Buff_Nitsa078_Xinling"), "the fight of Nitsa is over");
+        var (two, twoWait) = New("1036", 2); twoWait(0.1); expect(Gives(two, "Buff_Zankou_RealDamUp"), "strength of Zankou"); two.Effect("Buff_Zankou_MagicDur", true); twoWait(0.1); expect(Gives(two, "Buff_Zankou_MagicDotDamCritUp") && Takes(two, "Buff_Zankou_RealDamUp"), "magic of Zankou"); two.Reacted(1); expect(Gives(two, "Buff_Zankou_Lv2_ReactionCnt"), "reaction of Zankou");
+        var (light, lightWait) = New("1044", 1); light.Is = light.Is with { Current = "1044" }; light.Reacted(1); light.Reacted(1); light.Began("GA_Eri044_UltraSkill"); var lit = light.TakeWants(); expect(lit.Any(w => w is { Effect: "Buff_Player_Eri044_Q_Spotlight", To: Gauge.To.Playing, Value: 75, Seconds: 25 }) && lit.Any(w => w.Effect == "Buff_Player_Eri044_Awaken1_Spotlight_DamageUp"), "spotlight");
+        lightWait(5); expect(light.TakeWants().Count == 0, "the light stays");
+        for (int i = 0; i < 5; i++) { light.Is = light.Is with { Current = i % 2 == 0 ? "1052" : "1044" }; lightWait(0.1); var moved = light.TakeWants(); expect(i < 3 ? moved.Any(w => w is { Remove: true, To: Gauge.To.Team }) && moved.Any(w => w is { Remove: false, Effect: "Buff_Player_Eri044_Q_Spotlight", Seconds: < 21 }) : moved.Count == 0, $"the light moves {i + 1}"); }
+        foreach (int awaken in new[] { 0, 4 }) { var (flock, _) = New("1042", awaken); flock.Hit("GE_Player_BlackBird_Evolve_UltraSkill_Damage"); flock.Hit("GE_Player_BlackBird_Evolve_UltraSkill_Damage"); var all = flock.TakeWants(); expect(all.Count == (awaken == 0 ? 1 : 2) && all.All(w => w.To == Gauge.To.Team && data.Kits.Of(w.Effect) is not null), "Raven strengthens the team"); }
+        // Marks on the enemies (F-367).
+        var marks = new List<Gauge.Want>();
+        List<(string, string?, bool)> Marks(Gauge g) { var all = g.TakeWants().Where(w => w.Enemy is not null).ToList(); marks.AddRange(all); return [.. all.Select(w => (w.Effect, w.Enemy, w.Remove))]; }
+        const string Target = "Buff_BlackBird042_Skill_ChangeTarget", Bird = "Buff_BlackBird042_Skill_Bird", Peck = "GE_Player_BlackBird_SkillAssist_Damage";
+        var (raven, ravenWait) = New("1042", 0, false); raven.TeamHit("GE_Player_BlackBird_Melee1_Damage", "1042", "a"); expect(Marks(raven).Count == 0, "a plain blow does not mark");
+        raven.TeamHit("GE_Player_BlackBird_Skill_Damage", "1042", "a"); expect(Marks(raven).SequenceEqual([(Target, "a", false)]), "mark of Raven");
+        raven.TeamHit("x", "1051", "b"); expect(Marks(raven).Count == 0, "birds only on a marked enemy"); raven.TeamHit("x", "1051", "a"); raven.TeamHit("x", "1051", "a"); expect(Marks(raven).SequenceEqual([(Bird, "a", false), (Peck, "a", false)]), "birds of Raven, every two seconds");
+        raven.TeamHit(Peck, "1042", "a"); expect(Marks(raven).Count == 0, "the birds do not mark"); for (int i = 0; i < 16; i++) ravenWait(1); raven.TeamHit("x", "1051", "a"); expect(Marks(raven).Count == 0, "the mark ends");
+        var (hall, hallWait) = New("1044"); foreach (string e in new[] { "a", "b", "c", "d", "e", "f" }) hall.TeamHit("GE_Player_Eri044_Skill1_Damage", "1044", e);
+        var seats = Marks(hall); expect(seats.Count(s => !s.Item3) == 6 && seats.Where(s => s.Item3).Select(s => s.Item2).SequenceEqual(["a"]), "five in the public of Eri"); for (int i = 0; i < 21; i++) hallWait(1); hall.TeamHit("x", "1051", "b"); expect(Value(hall, 2) == 0, "the public leaves");
+        var (tone, _) = New("1057"); tone.TeamHit("GE_Player_Akane_Skill_Damage", "1057", "a"); tone.TeamHit("GE_Player_Akane_Skill_Damage", "1057", "b"); const string Sound = "Buff_Akane_Skill_SoundMark"; expect(Marks(tone).SequenceEqual([(Sound, "a", false), (Sound, "a", true), (Sound, "b", false)]), "one enemy with the tone of Akane");
+        var (cursed, _) = New("1039"); cursed.TeamHit("GE_Player_Fadia_Skill1_Damage", "1039", "a"); cursed.TeamHit("GE_Player_Fadia_Skill2_Damage", "1039", "a"); cursed.TeamHit("GE_Player_Fadia_UltraSkill1_Damage", "1039", "b"); expect(Marks(cursed).SequenceEqual([("Buff_Fadia_ZhouYin", "a", false)]), "curse of Fadia");
+        foreach (int awaken in new[] { 0, 1 })
+        {
+            var (blue, _) = New("1078", awaken); if (awaken == 0) blue.Call("AddOrRemoveCharge", 100); blue.Ended("GA_Nitsa_Super_Skill_Into"); blue.Ended("GA_Nitsa_Super_Skill"); blue.Is = blue.Is with { Playing = false }; blue.Swapped(); blue.TeamHit("x", "1051", "a"); blue.MateBegan("GA_Jin_QTE");
+            expect(Marks(blue).Select(m => m.Item1).SequenceEqual(awaken == 0 ? ["GE_Player_Nitsa_Blur_1_Damage"] : ["Buff_Nitsa_Level1ResistPsyche", "GE_Player_Nitsa_Blur_1_Damage"]), $"piece of Nitsa with awakening {awaken}");
+        }
+        var (linko, linkoWait) = New("1072", 0, false); linko.TeamHit("GE_Player_Jin_QTE_Damage", "1052", "a"); expect(Marks(linko).Count == 0, "Linko without her skill");
+        linko.Effect("Buff_Player_Radio072_SkillEffect", true); linko.TeamHit("GE_Player_Jin_Melee1_Damage", "1052", "a"); linko.TeamHit("GE_Player_Radio072_QTE_Damage", "1072", "a"); expect(Marks(linko).Count == 0, "only the support of the others");
+        linko.TeamHit("GE_Player_Jin_QTE_Damage", "1052", "a"); linko.TeamHit("GE_Player_Jin_QTE_Damage", "1052", "a"); var tuned = Marks(linko); expect(tuned.Count == 6 && tuned.All(m => m.Item2 == "a") && tuned.Any(m => m.Item1 == "Buff_Player_Radio072_TriggerSkillLTE_AOE"), $"support with the skill of Linko: {tuned.Count}");
+        linko.Effect("Buff_Player_Radio072_SkillEffect", false); linko.Effect("Buff_PlayerRadio072_UltralSkill_UISlot", true); linkoWait(1); linko.TeamHit("GE_Player_Jin_QTE_Damage", "1052", "a"); expect(Marks(linko).Count == 5, "support with the ultimate of Linko");
+        foreach (var w in marks) expect(data.Gauges.PackageOf(w.Effect) is not null, $"{w.Effect} is not in the game");
+        {
+            // The sizes are those of the 192 of the client: 1845 bits = 2 x 228 + 1 + 1088 of the path + 1 + 299 of the data.
+            var enemy = new BitWriter(); enemy.WriteBit(false); enemy.WriteBit(false); enemy.WriteBit(false); for (int i = 0; i < 28; i++) enemy.WriteByte((byte)(i * 7 + 1));
+            var foe = CombatSystem.ReadCharacter(new BitReader(enemy.ToRawBytes())); var she = CombatSystem.Named("1042");
+            expect(foe.Bits == 227 && CombatSystem.ReadCharacter(new BitReader(she.Raw)) is { CharacterId: "1042" } back && back.Bits == she.Bits, "who takes part in a mark");
+            foreach (bool remove in new[] { false, true })
+            {
+                var w = new BitWriter(); CombatSystem.WriteMark(w, foe, she, 300, remove); var r = new BitReader(w.ToRawBytes());
+                expect(r.ReadBit() && CombatSystem.ReadCharacter(r).Key == foe.Key && r.ReadBit() && CombatSystem.ReadCharacter(r).CharacterId == "1042" && r.ReadBit() && r.ReadPackedUInt64() == 300 && r.ReadBit() && w.Position - r.Position == (remove ? 32 : 299), $"message of a mark ({remove})");
+            }
+        }
+        // Every effect named by the rules is in the tables of the game.
+        foreach (var w in silent.Values.SelectMany(l => l).Concat(lit)) expect(data.Kits.Of(w.Effect) is not null, $"{w.Effect} is not in the game");
 
         var (magic, _) = New("1036"); magic.Effect("Buff_Zankou_MagicDur", true); expect(Whole(magic, 2) == 1, "magician");
         var (blood, bloodWait) = New("1004"); blood.Dealt("GE_Player_Lacrimosa_Blood_Damage", 800); blood.Dealt("GE_Player_Lacrimosa_Melee1_Damage", 5); Near(Value(blood, 1), 800, "blood"); bloodWait(3.2); Near(Value(blood, 1), 0, "blood taken back");

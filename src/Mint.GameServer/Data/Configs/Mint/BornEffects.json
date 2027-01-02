@@ -1,0 +1,1624 @@
+{
+ "Characters": {
+  "1003": {
+   "Awaken": [
+    "Buff_Sagiri003_Level1",
+    "Buff_Sagiri003_Level2",
+    "Buff_Sagiri003_Level3",
+    "Buff_Sagiri003_Level4",
+    "Buff_Sagiri003_Level5",
+    "Buff_Sagiri003_Level6"
+   ],
+   "Extra6": [
+    "Buff_Sagiri003_LevelExtra"
+   ]
+  },
+  "1004": {
+   "Awaken": [
+    "Buff_Lacrimosa004_Level6",
+    "Buff_Lacrimosa004_Level2",
+    "Buff_Lacrimosa004_Level3",
+    "Buff_Lacrimosa004_Passive1",
+    "Buff_Lacrimosa004_Level5",
+    "Buff_Lacrimosa004_Level1"
+   ],
+   "Extra3": [
+    "Buff_Lacrimosa004_LevelExtraLv3"
+   ],
+   "Extra6": [
+    "Buff_Lacrimosa004_LevelExtra"
+   ],
+   "Class": [
+    "Buff_Lacrimosa_StealPassive",
+    "Buff_Lacrimosa_MeleeTotal"
+   ]
+  },
+  "1008": {
+   "Awaken": [
+    "Buff_Skia008_Level1",
+    "Buff_Skia008_Level2",
+    "Buff_Skia008_Level3",
+    "Buff_Skia008_Level4",
+    "Buff_Skia008_Level5",
+    "Buff_Skia008_Level6"
+   ],
+   "Extra6": [
+    "Buff_Skia008_LevelExtra"
+   ],
+   "Class": [
+    "Buff_Skia_ShadowPas"
+   ]
+  },
+  "1009": {
+   "Awaken": [
+    "Buff_Female009_Level1",
+    "Buff_Female009_Level2",
+    "Buff_Female009_Level3",
+    "Buff_Female009_Level4",
+    "Buff_Female009_Level5_New",
+    "Buff_Female009_Level6"
+   ],
+   "Extra6": [
+    "Buff_Female009_LevelExtra"
+   ]
+  },
+  "1010": {
+   "Awaken": [
+    "Buff_Nanally010_Passive2",
+    "Buff_Nanally010_Level2",
+    "Buff_Nanally010_Level3",
+    "Buff_Nanally010_Level4",
+    "Buff_Nanally010_Level5",
+    "Buff_Nanally010_Level6"
+   ],
+   "Extra6": [
+    "Buff_Nanally010_LevelExtra"
+   ]
+  },
+  "1020": {
+   "Awaken": [
+    "Buff_Haniel020_Level1",
+    "Buff_Haniel020_Level2",
+    "Buff_Haniel020_Level3",
+    "Buff_Haniel020_Level4",
+    "Buff_Haniel020_Level5",
+    "Buff_Haniel020_Level6"
+   ],
+   "Extra6": [
+    "Buff_haniel_LevelExtra"
+   ]
+  },
+  "1021": {
+   "Awaken": [
+    "Buff_Edgar021_Level1",
+    "Buff_Edgar021_Level2",
+    "Buff_Edgar021_Level3",
+    "Buff_Edgar021_Level4",
+    "Buff_Edgar021_Level5",
+    "Buff_Edgar021_Level6"
+   ],
+   "Extra6": [
+    "Buff_Edgar021_Level6_extra"
+   ]
+  },
+  "1023": {
+   "Awaken": [
+    "Buff_Cang023_Level1",
+    "Buff_Cang023_Level2",
+    "Buff_Cang023_Level3",
+    "Buff_Cang023_Level4",
+    "Buff_Cang023_Level5",
+    "Buff_Cang023_Level6"
+   ],
+   "Extra6": [
+    "Buff_Cang023_Level6_Extra"
+   ],
+   "Class": [
+    "Buff_Cang_MeleePas1"
+   ]
+  },
+  "1025": {
+   "Awaken": [
+    "Buff_Hathor025_Level1",
+    "Buff_Hathor025_Level2",
+    "Buff_Hathor025_Level3",
+    "Buff_Hathor025_Level4",
+    "Buff_Hathor025_Level5",
+    "Buff_Hathor025_Level6"
+   ],
+   "Extra6": [
+    "Buff_Hathor025_Level6_extra"
+   ],
+   "Class": [
+    "Buff_Hathor_BasePas"
+   ]
+  },
+  "1033": {
+   "Awaken": [
+    "Buff_Adler033_Level1",
+    "Buff_Adler033_Level2",
+    "Buff_Adler033_Level3",
+    "Buff_Adler033_Level4",
+    "Buff_Adler033_Level5",
+    "Buff_Adler033_Level6"
+   ],
+   "Extra6": [
+    "Buff_Adler033_Level6_extra"
+   ]
+  },
+  "1036": {
+   "Awaken": [
+    "Buff_Zankou_Level1",
+    "Buff_Zankou_Level2",
+    "Buff_Zankou_Level3",
+    "Buff_Zankou_Level4",
+    "Buff_Zankou_Level5",
+    "Buff_Zankou_Level6"
+   ],
+   "Extra3": [
+    "Buff_Zankou_LevelExtraLv3"
+   ],
+   "Extra6": [
+    "Buff_Zankou_LevelExtra"
+   ],
+   "Class": [
+    "Buff_Zankou_ListenBattle"
+   ]
+  },
+  "1039": {
+   "Awaken": [
+    "Buff_Fadia039_Level1",
+    "Buff_Fadia039_Level2",
+    "Buff_Fadia039_Level3",
+    "Buff_Fadia039_Level4",
+    "Buff_Fadia039_Level5",
+    "Buff_Fadia039_Level6"
+   ],
+   "Extra6": [
+    "Buff_Fadia039_LevelExtra"
+   ],
+   "Class": [
+    "Buff_Fadia_ShareOutTeammatesDamage",
+    "Buff_Fadia_NoDieShareDamage",
+    "Buff_Cang_WorldPas_Fadia"
+   ]
+  },
+  "1040": {
+   "Awaken": [
+    "Buff_Mismo040_Level1",
+    "Buff_Mismo040_Level2",
+    "Buff_Mismo040_Level3",
+    "Buff_Mismo040_Level4",
+    "Buff_Mismo040_Level5",
+    "Buff_Mismo040_Level6"
+   ],
+   "Extra6": [
+    "Buff_Mismo040_Level6_extra"
+   ]
+  },
+  "1042": {
+   "Awaken": [
+    "Buff_BlackBird042_Level1",
+    "Buff_BlackBird042_Level2",
+    "Buff_BlackBird042_Level3",
+    "Buff_BlackBird042_Level4",
+    "Buff_BlackBird042_Level5",
+    "Buff_BlackBird042_Level6"
+   ],
+   "Extra3": [
+    "Buff_BlackBird042_Level3_extra"
+   ],
+   "Extra6": [
+    "Buff_BlackBird042_Level6_extra"
+   ],
+   "Class": [
+    "Buff_BlackBird042_TanFan"
+   ]
+  },
+  "1044": {
+   "Awaken": [
+    "Buff_Ellie044_Level1",
+    "Buff_Ellie044_Level2",
+    "Buff_Ellie044_Level3",
+    "Buff_Ellie044_Level4",
+    "Buff_Ellie044_Level5",
+    "Buff_Ellie044_Level6"
+   ],
+   "Extra3": [
+    "Buff_Ellie044_LevelExtra1"
+   ],
+   "Extra6": [
+    "Buff_Ellie044_LevelExtra2"
+   ],
+   "Class": [
+    "Buff_Eri044_Passive3"
+   ]
+  },
+  "1046": {
+   "Awaken": [
+    "Buff_Female051_Level1",
+    "Buff_Female051_Level2",
+    "Buff_Female051_Level3",
+    "Buff_Female051_Level4",
+    "Buff_Female051_Level5",
+    "Buff_Female051_Level6"
+   ],
+   "Extra6": [
+    "Buff_Female051_LevelExtra"
+   ]
+  },
+  "1051": {
+   "Awaken": [
+    "Buff_Female051_Level1",
+    "Buff_Female051_Level2",
+    "Buff_Female051_Level3",
+    "Buff_Female051_Level4",
+    "Buff_Female051_Level5",
+    "Buff_Female051_Level6"
+   ],
+   "Extra6": [
+    "Buff_Female051_LevelExtra"
+   ]
+  },
+  "1052": {
+   "Awaken": [
+    "Buff_Jin052_Level1",
+    "Buff_Jin052_Level2",
+    "Buff_Jin052_Level3",
+    "Buff_Jin052_Level4",
+    "Buff_Jin052_Level5",
+    "Buff_Jin052_Level6"
+   ],
+   "Extra6": [
+    "Buff_Jin052_LevelExtra"
+   ]
+  },
+  "1054": {
+   "Awaken": [
+    "Buff_Daffodill_Level1",
+    "Buff_Daffodill_Level2",
+    "Buff_Daffodill_Level3",
+    "Buff_Daffodill_Level4",
+    "Buff_Daffodill_Level5",
+    "Buff_Daffodill_Level6"
+   ],
+   "Extra6": [
+    "Buff_Daffodill_LevelExtra"
+   ],
+   "Class": [
+    "Buff_DaffodillUnbalUp",
+    "Buff_Daffodill_ListenParry"
+   ]
+  },
+  "1055": {
+   "Awaken": [
+    "Buff_Kuhara055_Level1",
+    "Buff_Kuhara055_Level2",
+    "Buff_Kuhara055_Level3",
+    "Buff_Kuhara055_Level4",
+    "Buff_Kuhara055_Level5",
+    "Buff_Kuhara055_Level6"
+   ],
+   "Extra6": [
+    "Buff_Kuhara055_Level6_extra"
+   ]
+  },
+  "1057": {
+   "Awaken": [
+    "Buff_Akane057_Level1",
+    "Buff_Akane057_Level2",
+    "Buff_Akane057_Level3",
+    "Buff_Akane057_Level4",
+    "Buff_Akane057_Level5",
+    "Buff_Akane057_Level6"
+   ],
+   "Extra3": [
+    "Buff_Akane057_Level3_extra"
+   ],
+   "Extra6": [
+    "Buff_Akane057_Level6_extra"
+   ],
+   "Class": [
+    "Buff_Akane057_Passive3"
+   ]
+  },
+  "1070": {
+   "Awaken": [
+    "Buff_Mitsuki070_Level1",
+    "Buff_Mitsuki070_Level2",
+    "Buff_Mitsuki070_Level3",
+    "Buff_Mitsuki070_Level4",
+    "Buff_Mitsuki070_Level5",
+    "Buff_Mitsuki070_Level6"
+   ],
+   "Extra6": [
+    "Buff_Mitsuki070_Level6_extra"
+   ],
+   "Class": [
+    "Buff_Mitsuki070_Passive_PerfectEvade"
+   ]
+  },
+  "1071": {
+   "Awaken": [
+    "Buff_Chaos_Level1",
+    "Buff_Chaos_Level2",
+    "Buff_Chaos_Level3",
+    "Buff_Chaos_Level4",
+    "Buff_Chaos_Level5",
+    "Buff_Chaos_Level6"
+   ],
+   "Extra6": [
+    "Buff_Chaos_LevelEX"
+   ]
+  },
+  "1072": {
+   "Awaken": [
+    "Buff_Radio072_Level1",
+    "Buff_Radio072_Level2",
+    "Buff_Radio072_Level3",
+    "Buff_Radio072_Level4",
+    "Buff_Radio072_Level5",
+    "Buff_Radio072_Level6"
+   ],
+   "Extra3": [
+    "Buff_Radio072_LevelExtra1"
+   ],
+   "Extra6": [
+    "Buff_Radio072_LevelExtra2"
+   ],
+   "Class": [
+    "Buff_Radio072_Passive2"
+   ]
+  },
+  "1073": {
+   "Awaken": [
+    "Buff_Chiichan073_Level1",
+    "Buff_Chiichan073_Level2",
+    "Buff_Chiichan073_Level3",
+    "Buff_Chiichan073_Level4",
+    "Buff_Chiichan073_Level5",
+    "Buff_Chiichan073_Level6"
+   ],
+   "Extra3": [
+    "Buff_Chiichan073_LevelExtra1"
+   ],
+   "Extra6": [
+    "Buff_Chiichan073_LevelExtra2"
+   ]
+  },
+  "1074": {
+   "Awaken": [
+    "Buff_Exe074_Level1",
+    "Buff_Exe074_Level2",
+    "Buff_Exe074_Level3",
+    "Buff_Exe074_Level4",
+    "Buff_Exe074_Level5",
+    "Buff_Exe074_Level6"
+   ],
+   "Extra3": [
+    "Buff_Exe074_Level3_extra"
+   ],
+   "Extra6": [
+    "Buff_Exe074_Level6_extra"
+   ],
+   "Class": [
+    "Buff_Exe_BasePas"
+   ]
+  },
+  "1075": {
+   "Awaken": [
+    "Buff_Oneiroi075_Level1",
+    "Buff_Oneiroi075_Level2",
+    "Buff_Oneiroi075_Level3",
+    "Buff_Oneiroi075_Level4",
+    "Buff_Oneiroi075_Level5",
+    "Buff_Oneiroi075_Level6"
+   ],
+   "Extra3": [
+    "Buff_Oneiroi075_Level2_Def"
+   ],
+   "Extra6": [
+    "Buff_Oneiroi075_Level6_extra"
+   ]
+  },
+  "1076": {
+   "Awaken": [
+    "Buff_Shinku076_Level1",
+    "Buff_Shinku076_Level2",
+    "Buff_Shinku076_Level3",
+    "Buff_Shinku076_Level4",
+    "Buff_Shinku076_Level5",
+    "Buff_Shinku076_Level6"
+   ],
+   "Extra3": [
+    "Buff_Shinku076_Level3_extra"
+   ],
+   "Extra6": [
+    "Buff_Shinku076_Level6_extra"
+   ]
+  },
+  "1078": {
+   "Awaken": [
+    "Buff_Nitsa_Level1",
+    "Buff_Nitsa_Level2",
+    "Buff_Nitsa_Level3",
+    "Buff_Nitsa_Level4",
+    "Buff_Nitsa_Level5",
+    "Buff_Nitsa_Level6"
+   ],
+   "Extra3": [
+    "Buff_Nitsa_Level3EX"
+   ],
+   "Extra6": [
+    "Buff_Nitsa_Level6EX"
+   ]
+  },
+  "1090": {
+   "Awaken": [
+    "Buff_Elyms_Level1",
+    "Buff_Elyms_Level2",
+    "Buff_Elyms_Level3",
+    "Buff_Elyms_Level4",
+    "Buff_Elyms_Level5",
+    "Buff_Elyms_Level6"
+   ],
+   "Extra3": [
+    "Buff_Elyms_LevelExtra3"
+   ],
+   "Extra6": [
+    "Buff_Elyms_LevelExtra6"
+   ],
+   "Class": [
+    "Buff_Elyms_SkillCoefModify"
+   ]
+  },
+  "1094": {
+   "Awaken": [
+    "Buff_Nimo094_Level1",
+    "Buff_Nimo094_Level2",
+    "Buff_Nimo094_Level3",
+    "Buff_Nimo094_Level4",
+    "Buff_Nimo094_Level5",
+    "Buff_Nimo094_Level6"
+   ],
+   "Extra3": [
+    "Buff_Nimo094_Level3_extra"
+   ],
+   "Extra6": [
+    "Buff_Nimo094_Level6_extra"
+   ]
+  },
+  "ft_character_1046": {
+   "Awaken": [
+    "Buff_Female051_Level1",
+    "Buff_Female051_Level2",
+    "Buff_Female051_Level3",
+    "Buff_Female051_Level4",
+    "Buff_Female051_Level5",
+    "Buff_Female051_Level6"
+   ],
+   "Extra6": [
+    "Buff_Female051_LevelExtra"
+   ]
+  },
+  "ft_character_1051": {
+   "Awaken": [
+    "Buff_Female051_Level1",
+    "Buff_Female051_Level2",
+    "Buff_Female051_Level3",
+    "Buff_Female051_Level4",
+    "Buff_Female051_Level5",
+    "Buff_Female051_Level6"
+   ],
+   "Extra6": [
+    "Buff_Female051_LevelExtra"
+   ]
+  },
+  "ft_character_1075": {
+   "Awaken": [
+    "Buff_Oneiroi075_Level1",
+    "Buff_Oneiroi075_Level2",
+    "Buff_Oneiroi075_Level3",
+    "Buff_Oneiroi075_Level4",
+    "Buff_Oneiroi075_Level5",
+    "Buff_Oneiroi075_Level6"
+   ],
+   "Extra3": [
+    "Buff_Oneiroi075_Level2_Def"
+   ],
+   "Extra6": [
+    "Buff_Oneiroi075_Level6_extra"
+   ]
+  },
+  "ft_character_1076": {
+   "Awaken": [
+    "Buff_Shinku076_Level1",
+    "Buff_Shinku076_Level2",
+    "Buff_Shinku076_Level3",
+    "Buff_Shinku076_Level4",
+    "Buff_Shinku076_Level5",
+    "Buff_Shinku076_Level6"
+   ],
+   "Extra3": [
+    "Buff_Shinku076_Level3_extra"
+   ],
+   "Extra6": [
+    "Buff_Shinku076_Level6_extra"
+   ]
+  },
+  "ft_character_mint": {
+   "Awaken": [
+    "Buff_Mint019_Level1_New",
+    "Buff_Mint019_Level2",
+    "Buff_Mint019_Level3",
+    "Buff_Mint019_Level4",
+    "Buff_Mint019_Level5",
+    "Buff_Mint019_Level6"
+   ],
+   "Extra6": [
+    "Buff_Mint019_LevelExtra_New"
+   ]
+  },
+  "1999": {
+   "Class": [
+    "Buff_ChangeNpc_CY_001",
+    "Buff_Level_CY_CantChangeSkill"
+   ]
+  }
+ },
+ "Passives": {
+  "GA_Mint_Passive_1": [
+   "Buff_Mint019_Passive1"
+  ],
+  "GA_Mint_Passive_2": [
+   "Buff_Mint019_Passive2_New"
+  ],
+  "GA_Sagiri_Passive_1": [
+   "Buff_Sagiri003_Passive2"
+  ],
+  "GA_Sagiri_Passive_2": [
+   "Buff_Sagiri003_Passive1"
+  ],
+  "GA_Nanally_Passive_1": [
+   "Buff_Nanally010_Passive1"
+  ],
+  "GA_Nanally_Passive_2": [
+   "Buff_Nanally010_Level1"
+  ],
+  "GA_Adler_Passive_1": [
+   "Buff_Adler033_Passive1"
+  ],
+  "GA_Adler_Passive_2": [
+   "Buff_Adler033_Passive2"
+  ],
+  "GA_lacrimosa_Passive_1": [
+   "Buff_Lacrimosa004_Passive2"
+  ],
+  "GA_lacrimosa_Passive_2": [
+   "Buff_Lacrimosa004_Level4"
+  ],
+  "GA_Skia_Passive_1": [
+   "Buff_Skia_Passivity1"
+  ],
+  "GA_Skia_Passive_2": [
+   "Buff_Skia_Passivity2"
+  ],
+  "GA_Fadia_Passive_1": [
+   "Buff_Fadia039_Passive1"
+  ],
+  "GA_Fadia_Passive_2": [
+   "Buff_Fadia039_Passive2"
+  ],
+  "GA_Cang_Passive_1": [
+   "Buff_Cang023_Passive1"
+  ],
+  "GA_Cang_Passive_2": [
+   "Buff_Cang023_Passive2"
+  ],
+  "GA_Hathor_Passive_1": [
+   "Buff_Hathor025_Passive1"
+  ],
+  "GA_Hathor_Passive_2": [
+   "Buff_Hathor025_Passive2"
+  ],
+  "GA_Jin_Passive_1": [
+   "Buff_Jin052_Passive1"
+  ],
+  "GA_Jin_Passive_2": [
+   "Buff_Jin052_Passive2"
+  ],
+  "GA_Female_Passive_1": [
+   "Buff_Female051_Passive1"
+  ],
+  "GA_Female_Passive_2": [
+   "Buff_Female051_Passive2"
+  ],
+  "GA_Edgar_Passive_1": [
+   "Buff_Edgar021_Passive1"
+  ],
+  "GA_Edgar_Passive_2": [
+   "Buff_Edgar021_Passive2"
+  ],
+  "GA_Daffodill_Passive_1": [
+   "Buff_Daffodill054_Passive1"
+  ],
+  "GA_Daffodill_Passive_2": [
+   "Buff_Daffodill054_Passive2"
+  ],
+  "GA_Kuhara_Passive_1": [
+   "Buff_Kuhara055_Passive1"
+  ],
+  "GA_Kuhara_Passive_2": [
+   "Buff_Kuhara055_Passive2"
+  ],
+  "GA_Chiichan073_Passive_1": [
+   "Buff_Chiichan073_Passive1"
+  ],
+  "GA_Chiichan073_Passive_2": [
+   "Buff_Chiichan073_Passive2"
+  ],
+  "GA_Haniel_Passive_2": [
+   "Buff_Haniel020_Passive2"
+  ],
+  "GA_Haniel_Passive_1": [
+   "Buff_Haniel020_Passive1"
+  ],
+  "GA_Oneiroi_Passive_1": [
+   "Buff_Oneiroi075_Passive1"
+  ],
+  "GA_Oneiroi_Passive_2": [
+   "Buff_Oneiroi075_Passive2"
+  ],
+  "GA_Mitsuki_Passive1": [
+   "Buff_Mitsuki070_Passive1"
+  ],
+  "GA_Mitsuki_Passive2": [
+   "Buff_Mitsuki070_Passive2"
+  ],
+  "GA_Zankou_Passive1": [
+   "Buff_Zankou_Passive1"
+  ],
+  "GA_Zankou_Passive2": [
+   "Buff_Zankou_Passive2"
+  ],
+  "GA_Shinku_Passive_1": [
+   "Buff_Shinku076_Passive1"
+  ],
+  "GA_Shinku_Passive_2": [
+   "Buff_Shinku076_Passive2"
+  ],
+  "GA_Chaos_Passive_1": [
+   "Buff_Chaos071_Passive1"
+  ],
+  "GA_Chaos_Passive_2": [
+   "Buff_Chaos_Passvie2"
+  ],
+  "GA_Radio072_Passive_1": [
+   "Buff_Radio072_Passive1"
+  ],
+  "GA_Radio072_Passive_2": [
+   "Buff_Radio072_Passive3"
+  ],
+  "GA_BlackBird_Passive_1": [
+   "Buff_BlackBird042_Passive1"
+  ],
+  "GA_BlackBird_Passive_2": [
+   "Buff_BlackBird042_Passive2"
+  ],
+  "GA_Akane_Passive_1": [
+   "Buff_Akane057_Passive1"
+  ],
+  "GA_Akane_Passive_2": [
+   "Buff_Akane057_Passive2"
+  ],
+  "GA_Elyms_Passive1": [
+   "Buff_Elyms_Passive1"
+  ],
+  "GA_Elyms_Passive2": [
+   "Buff_Elyms_Passive2"
+  ],
+  "GA_Nimo_Passive1": [
+   "Buff_Nimo094_Passive1"
+  ],
+  "GA_Nimo_Passive2": [
+   "Buff_Nimo094_Passive2"
+  ],
+  "GA_Exe_Passive_1": [
+   "Buff_Exe074_Passive1"
+  ],
+  "GA_Exe_Passive_2": [
+   "Buff_Exe074_Passive2"
+  ],
+  "GA_Nitsa_Passive_1": [
+   "Buff_Nitsa078_Passive1"
+  ],
+  "GA_Nitsa_Passive_2": [
+   "Buff_Nitsa078_Passive2"
+  ],
+  "GA_Eri044_Passive1": [
+   "Buff_Eri044_Passive1"
+  ],
+  "GA_Eri044_Passive2": [
+   "Buff_Eri044_Passive2"
+  ]
+ },
+ "Forks": {
+  "upgradestar_pack_fork_yuren_1": [
+   "Buff_Fork_Bowen_1_1"
+  ],
+  "upgradestar_pack_fork_yuren_2": [
+   "Buff_Fork_Bowen_1_2"
+  ],
+  "upgradestar_pack_fork_yuren_3": [
+   "Buff_Fork_Bowen_1_3"
+  ],
+  "upgradestar_pack_fork_yuren_4": [
+   "Buff_Fork_Bowen_1_4"
+  ],
+  "upgradestar_pack_fork_yuren_5": [
+   "Buff_Fork_Bowen_1_5"
+  ],
+  "upgradestar_pack_fork_bopu_1": [
+   "Buff_Fork_Haokewu_1_1"
+  ],
+  "upgradestar_pack_fork_bopu_2": [
+   "Buff_Fork_Haokewu_2_1"
+  ],
+  "upgradestar_pack_fork_bopu_3": [
+   "Buff_Fork_Haokewu_3_1"
+  ],
+  "upgradestar_pack_fork_bopu_4": [
+   "Buff_Fork_Haokewu_4_1"
+  ],
+  "upgradestar_pack_fork_bopu_5": [
+   "Buff_Fork_Haokewu_5_1"
+  ],
+  "upgradestar_pack_fork_mofeikesi_1": [
+   "Buff_Fork_mofeikesi_1_1"
+  ],
+  "upgradestar_pack_fork_mofeikesi_2": [
+   "Buff_Fork_mofeikesi_2"
+  ],
+  "upgradestar_pack_fork_mofeikesi_3": [
+   "Buff_Fork_mofeikesi_3"
+  ],
+  "upgradestar_pack_fork_mofeikesi_4": [
+   "Buff_Fork_mofeikesi_4"
+  ],
+  "upgradestar_pack_fork_mofeikesi_5": [
+   "Buff_Fork_mofeikesi_5"
+  ],
+  "upgradestar_pack_fork_jiaojuan_1": [
+   "Buff_Fork_Quantao1"
+  ],
+  "upgradestar_pack_fork_jiaojuan_2": [
+   "Buff_Fork_Quantao2"
+  ],
+  "upgradestar_pack_fork_jiaojuan_3": [
+   "Buff_Fork_Quantao3"
+  ],
+  "upgradestar_pack_fork_jiaojuan_4": [
+   "Buff_Fork_Quantao4"
+  ],
+  "upgradestar_pack_fork_jiaojuan_5": [
+   "Buff_Fork_Quantao5"
+  ],
+  "upgradestar_pack_fork_wuhuakuang_1": [
+   "Buff_Fork_Dangao1"
+  ],
+  "upgradestar_pack_fork_wuhuakuang_2": [
+   "Buff_Fork_Dangao2"
+  ],
+  "upgradestar_pack_fork_wuhuakuang_3": [
+   "Buff_Fork_Dangao3"
+  ],
+  "upgradestar_pack_fork_wuhuakuang_4": [
+   "Buff_Fork_Dangao4"
+  ],
+  "upgradestar_pack_fork_wuhuakuang_5": [
+   "Buff_Fork_Dangao5"
+  ],
+  "upgradestar_pack_fork_jingmotingyuan_1": [
+   "Buff_Fork_serenity_EquipSkill"
+  ],
+  "upgradestar_pack_fork_jingmotingyuan_2": [
+   "Buff_Fork_serenity_EquipSkill2"
+  ],
+  "upgradestar_pack_fork_jingmotingyuan_3": [
+   "Buff_Fork_serenity_EquipSkill3"
+  ],
+  "upgradestar_pack_fork_jingmotingyuan_4": [
+   "Buff_Fork_serenity_EquipSkill4"
+  ],
+  "upgradestar_pack_fork_jingmotingyuan_5": [
+   "Buff_Fork_serenity_EquipSkill5"
+  ],
+  "upgradestar_pack_fork_oulaquantao_1": [
+   "Buff_Fork_JieTi_1_1"
+  ],
+  "upgradestar_pack_fork_oulaquantao_2": [
+   "Buff_Fork_JieTi_2_1"
+  ],
+  "upgradestar_pack_fork_oulaquantao_3": [
+   "Buff_Fork_JieTi_3_1"
+  ],
+  "upgradestar_pack_fork_oulaquantao_4": [
+   "Buff_Fork_JieTi_4_1"
+  ],
+  "upgradestar_pack_fork_oulaquantao_5": [
+   "Buff_Fork_JieTi_5_1"
+  ],
+  "upgradestar_pack_fork_lingganzhongjiezhe_1": [
+   "Buff_Fork_xiangdao_1_1"
+  ],
+  "upgradestar_pack_fork_lingganzhongjiezhe_2": [
+   "Buff_Fork_xiangdao_2_1"
+  ],
+  "upgradestar_pack_fork_lingganzhongjiezhe_3": [
+   "Buff_Fork_xiangdao_3_1"
+  ],
+  "upgradestar_pack_fork_lingganzhongjiezhe_4": [
+   "Buff_Fork_xiangdao_4_1"
+  ],
+  "upgradestar_pack_fork_lingganzhongjiezhe_5": [
+   "Buff_Fork_xiangdao_5_1"
+  ],
+  "upgradestar_pack_fork_rishi_1": [
+   "Buff_Fork_rishi1_Skill"
+  ],
+  "upgradestar_pack_fork_rishi_2": [
+   "Buff_Fork_rishi1_Skill_Lv2"
+  ],
+  "upgradestar_pack_fork_rishi_3": [
+   "Buff_Fork_rishi1_Skill_Lv3"
+  ],
+  "upgradestar_pack_fork_rishi_4": [
+   "Buff_Fork_rishi1_Skill_Lv4"
+  ],
+  "upgradestar_pack_fork_rishi_5": [
+   "Buff_Fork_rishi1_Skill_Lv5"
+  ],
+  "upgradestar_pack_fork_dustbin_1": [
+   "Buff_Fork_Dustbin_1_1"
+  ],
+  "upgradestar_pack_fork_dustbin_2": [
+   "Buff_Fork_Dustbin_2_1"
+  ],
+  "upgradestar_pack_fork_dustbin_3": [
+   "Buff_Fork_Dustbin_3_1"
+  ],
+  "upgradestar_pack_fork_dustbin_4": [
+   "Buff_Fork_Dustbin_4_1"
+  ],
+  "upgradestar_pack_fork_dustbin_5": [
+   "Buff_Fork_Dustbin_5_1"
+  ],
+  "upgradestar_pack_fork_nonos_1": [
+   "Buff_Fork_nonos_1_1"
+  ],
+  "upgradestar_pack_fork_nonos_2": [
+   "Buff_Fork_nonos_2_1"
+  ],
+  "upgradestar_pack_fork_nonos_3": [
+   "Buff_Fork_nonos_3_1"
+  ],
+  "upgradestar_pack_fork_nonos_4": [
+   "Buff_Fork_nonos_4_1"
+  ],
+  "upgradestar_pack_fork_nonos_5": [
+   "Buff_Fork_nonos_5_1"
+  ],
+  "upgradestar_pack_fork_vine_1": [
+   "Buff_Fork_vine_1_1"
+  ],
+  "upgradestar_pack_fork_vine_2": [
+   "Buff_Fork_vine_2_1"
+  ],
+  "upgradestar_pack_fork_vine_3": [
+   "Buff_Fork_vine_3_1"
+  ],
+  "upgradestar_pack_fork_vine_4": [
+   "Buff_Fork_vine_4_1"
+  ],
+  "upgradestar_pack_fork_vine_5": [
+   "Buff_Fork_vine_5_1"
+  ],
+  "upgradestar_pack_fork_Prokaryon_1": [
+   "Buff_Fork_Prokaryon_1_1"
+  ],
+  "upgradestar_pack_fork_Prokaryon_2": [
+   "Buff_Fork_Prokaryon_2_1"
+  ],
+  "upgradestar_pack_fork_Prokaryon_3": [
+   "Buff_Fork_Prokaryon_3_1"
+  ],
+  "upgradestar_pack_fork_Prokaryon_4": [
+   "Buff_Fork_Prokaryon_4_1"
+  ],
+  "upgradestar_pack_fork_Prokaryon_5": [
+   "Buff_Fork_Prokaryon_5_1"
+  ],
+  "upgradestar_pack_fork_BitterCake_1": [
+   "Buff_Fork_BitterCake_1_1"
+  ],
+  "upgradestar_pack_fork_BitterCake_2": [
+   "Buff_Fork_BitterCake_2_1"
+  ],
+  "upgradestar_pack_fork_BitterCake_3": [
+   "Buff_Fork_BitterCake_3_1"
+  ],
+  "upgradestar_pack_fork_BitterCake_4": [
+   "Buff_Fork_BitterCake_4_1"
+  ],
+  "upgradestar_pack_fork_BitterCake_5": [
+   "Buff_Fork_BitterCake_5_1"
+  ],
+  "upgradestar_pack_fork_appliance_1": [
+   "Buff_Fork_Appliance_1_1"
+  ],
+  "upgradestar_pack_fork_appliance_2": [
+   "Buff_Fork_Appliance_2_1"
+  ],
+  "upgradestar_pack_fork_appliance_3": [
+   "Buff_Fork_Appliance_3_1"
+  ],
+  "upgradestar_pack_fork_appliance_4": [
+   "Buff_Fork_Appliance_4_1"
+  ],
+  "upgradestar_pack_fork_appliance_5": [
+   "Buff_Fork_Appliance_5_1"
+  ],
+  "upgradestar_pack_fork_TigerTally_1": [
+   "Buff_Fork_TigerTally_Lv1"
+  ],
+  "upgradestar_pack_fork_TigerTally_2": [
+   "Buff_Fork_TigerTally_Lv2"
+  ],
+  "upgradestar_pack_fork_TigerTally_3": [
+   "Buff_Fork_TigerTally_Lv3"
+  ],
+  "upgradestar_pack_fork_TigerTally_4": [
+   "Buff_Fork_TigerTally_Lv4"
+  ],
+  "upgradestar_pack_fork_TigerTally_5": [
+   "Buff_Fork_TigerTally_Lv5"
+  ],
+  "upgradestar_pack_fork_BitGame_1": [
+   "Buff_Fork_BitGame2_Lv1"
+  ],
+  "upgradestar_pack_fork_BitGame_2": [
+   "Buff_Fork_BitGame2_Lv2"
+  ],
+  "upgradestar_pack_fork_BitGame_3": [
+   "Buff_Fork_BitGame2_Lv3"
+  ],
+  "upgradestar_pack_fork_BitGame_4": [
+   "Buff_Fork_BitGame2_Lv4"
+  ],
+  "upgradestar_pack_fork_BitGame_5": [
+   "Buff_Fork_BitGame2_Lv5"
+  ],
+  "upgradestar_pack_fork_BlackBook_1": [
+   "Buff_Fork_BlackBook_Lv1"
+  ],
+  "upgradestar_pack_fork_BlackBook_2": [
+   "Buff_Fork_BlackBook_Lv2"
+  ],
+  "upgradestar_pack_fork_BlackBook_3": [
+   "Buff_Fork_BlackBook_Lv3"
+  ],
+  "upgradestar_pack_fork_BlackBook_4": [
+   "Buff_Fork_BlackBook_Lv4"
+  ],
+  "upgradestar_pack_fork_BlackBook_5": [
+   "Buff_Fork_BlackBook_Lv5"
+  ],
+  "upgradestar_pack_fork_mamen_1": [
+   "Buff_Fork_Mamen_Lv1"
+  ],
+  "upgradestar_pack_fork_mamen_2": [
+   "Buff_Fork_Mamen_Lv2"
+  ],
+  "upgradestar_pack_fork_mamen_3": [
+   "Buff_Fork_Mamen_Lv3"
+  ],
+  "upgradestar_pack_fork_mamen_4": [
+   "Buff_Fork_Mamen_Lv4"
+  ],
+  "upgradestar_pack_fork_mamen_5": [
+   "Buff_Fork_Mamen_Lv5"
+  ],
+  "upgradestar_pack_fork_Nakupeda_1": [
+   "Buff_Fork_Nakupeda_Lv1"
+  ],
+  "upgradestar_pack_fork_Nakupeda_2": [
+   "Buff_Fork_Nakupeda_Lv2"
+  ],
+  "upgradestar_pack_fork_Nakupeda_3": [
+   "Buff_Fork_Nakupeda_Lv3"
+  ],
+  "upgradestar_pack_fork_Nakupeda_4": [
+   "Buff_Fork_Nakupeda_Lv4"
+  ],
+  "upgradestar_pack_fork_Nakupeda_5": [
+   "Buff_Fork_Nakupeda_Lv5"
+  ],
+  "upgradestar_pack_Fork_wushoutieyu_1": [
+   "Buff_Fork_wushoutieyu_Lv1"
+  ],
+  "upgradestar_pack_Fork_wushoutieyu_2": [
+   "Buff_Fork_wushoutieyu_Lv2"
+  ],
+  "upgradestar_pack_Fork_wushoutieyu_3": [
+   "Buff_Fork_wushoutieyu_Lv3"
+  ],
+  "upgradestar_pack_Fork_wushoutieyu_4": [
+   "Buff_Fork_wushoutieyu_Lv4"
+  ],
+  "upgradestar_pack_Fork_wushoutieyu_5": [
+   "Buff_Fork_wushoutieyu_Lv5"
+  ],
+  "upgradestar_pack_fork_Arachne_1": [
+   "Buff_Fork_Arachne_Lv1"
+  ],
+  "upgradestar_pack_fork_Arachne_2": [
+   "Buff_Fork_Arachne_Lv2"
+  ],
+  "upgradestar_pack_fork_Arachne_3": [
+   "Buff_Fork_Arachne_Lv3"
+  ],
+  "upgradestar_pack_fork_Arachne_4": [
+   "Buff_Fork_Arachne_Lv4"
+  ],
+  "upgradestar_pack_fork_Arachne_5": [
+   "Buff_Fork_Arachne_Lv5"
+  ],
+  "upgradestar_pack_fork_PoliceRat_1": [
+   "Buff_Fork_Rat_Skill_Lv1"
+  ],
+  "upgradestar_pack_fork_PoliceRat_2": [
+   "Buff_Fork_Rat_Skill_Lv2"
+  ],
+  "upgradestar_pack_fork_PoliceRat_3": [
+   "Buff_Fork_Rat_Skill_Lv3"
+  ],
+  "upgradestar_pack_fork_PoliceRat_4": [
+   "Buff_Fork_Rat_Skill_Lv4"
+  ],
+  "upgradestar_pack_fork_PoliceRat_5": [
+   "Buff_Fork_Rat_Skill_Lv5"
+  ],
+  "upgradestar_pack_fork_tuansanlang_1": [
+   "Buff_Fork_Tuansanlang2_Lv1"
+  ],
+  "upgradestar_pack_fork_tuansanlang_2": [
+   "Buff_Fork_Tuansanlang2_Lv2"
+  ],
+  "upgradestar_pack_fork_tuansanlang_3": [
+   "Buff_Fork_Tuansanlang2_Lv3"
+  ],
+  "upgradestar_pack_fork_tuansanlang_4": [
+   "Buff_Fork_Tuansanlang2_Lv4"
+  ],
+  "upgradestar_pack_fork_tuansanlang_5": [
+   "Buff_Fork_Tuansanlang2_Lv5"
+  ],
+  "upgradestar_pack_fork_Kite_1": [
+   "Buff_Fork_Kite_Lv1"
+  ],
+  "upgradestar_pack_fork_Kite_2": [
+   "Buff_Fork_Kite_Lv2"
+  ],
+  "upgradestar_pack_fork_Kite_3": [
+   "Buff_Fork_Kite_Lv3"
+  ],
+  "upgradestar_pack_fork_Kite_4": [
+   "Buff_Fork_Kite_Lv4"
+  ],
+  "upgradestar_pack_fork_Kite_5": [
+   "Buff_Fork_Kite_Lv5"
+  ],
+  "upgradestar_pack_fork_PaperPlane_1": [
+   "Buff_Fork_PaperPlane_Lv1"
+  ],
+  "upgradestar_pack_fork_PaperPlane_2": [
+   "Buff_Fork_PaperPlane_Lv2"
+  ],
+  "upgradestar_pack_fork_PaperPlane_3": [
+   "Buff_Fork_PaperPlane_Lv3"
+  ],
+  "upgradestar_pack_fork_PaperPlane_4": [
+   "Buff_Fork_PaperPlane_Lv4"
+  ],
+  "upgradestar_pack_fork_PaperPlane_5": [
+   "Buff_Fork_PaperPlane_Lv5"
+  ],
+  "upgradestar_pack_fork_spider_1": [
+   "Buff_Fork_Spider_Lv1"
+  ],
+  "upgradestar_pack_fork_spider_2": [
+   "Buff_Fork_Spider_Lv2"
+  ],
+  "upgradestar_pack_fork_spider_3": [
+   "Buff_Fork_Spider_Lv3"
+  ],
+  "upgradestar_pack_fork_spider_4": [
+   "Buff_Fork_Spider_Lv4"
+  ],
+  "upgradestar_pack_fork_spider_5": [
+   "Buff_Fork_Spider_Lv5"
+  ],
+  "upgradestar_pack_fork_yaodao_1": [
+   "Buff_Fork_yaodao_Lv1"
+  ],
+  "upgradestar_pack_fork_yaodao_2": [
+   "Buff_Fork_yaodao_Lv2"
+  ],
+  "upgradestar_pack_fork_yaodao_3": [
+   "Buff_Fork_yaodao_Lv3"
+  ],
+  "upgradestar_pack_fork_yaodao_4": [
+   "Buff_Fork_yaodao_Lv4"
+  ],
+  "upgradestar_pack_fork_yaodao_5": [
+   "Buff_Fork_yaodao_Lv5"
+  ],
+  "upgradestar_pack_fork_koinobori_1": [
+   "Buff_Fork_Koinobori_Lv1"
+  ],
+  "upgradestar_pack_fork_koinobori_2": [
+   "Buff_Fork_Koinobori_Lv2"
+  ],
+  "upgradestar_pack_fork_koinobori_3": [
+   "Buff_Fork_Koinobori_Lv3"
+  ],
+  "upgradestar_pack_fork_koinobori_4": [
+   "Buff_Fork_Koinobori_Lv4"
+  ],
+  "upgradestar_pack_fork_koinobori_5": [
+   "Buff_Fork_Koinobori_Lv5"
+  ],
+  "upgradestar_pack_fork_snowman_1": [
+   "Buff_Fork_snowman_Lv1"
+  ],
+  "upgradestar_pack_fork_snowman_2": [
+   "Buff_Fork_snowman_Lv2"
+  ],
+  "upgradestar_pack_fork_snowman_3": [
+   "Buff_Fork_snowman_Lv3"
+  ],
+  "upgradestar_pack_fork_snowman_4": [
+   "Buff_Fork_snowman_Lv4"
+  ],
+  "upgradestar_pack_fork_snowman_5": [
+   "Buff_Fork_snowman_Lv5"
+  ],
+  "upgradestar_pack_fork_BoxingCandy_1": [
+   "Buff_Fork_BoxingCandy_Lv1"
+  ],
+  "upgradestar_pack_fork_BoxingCandy_2": [
+   "Buff_Fork_BoxingCandy_Lv2"
+  ],
+  "upgradestar_pack_fork_BoxingCandy_3": [
+   "Buff_Fork_BoxingCandy_Lv3"
+  ],
+  "upgradestar_pack_fork_BoxingCandy_4": [
+   "Buff_Fork_BoxingCandy_Lv4"
+  ],
+  "upgradestar_pack_fork_BoxingCandy_5": [
+   "Buff_Fork_BoxingCandy_Lv5"
+  ],
+  "upgradestar_pack_fork_KnightCandy_1": [
+   "Buff_Fork_KnightCandy_Lv1"
+  ],
+  "upgradestar_pack_fork_KnightCandy_2": [
+   "Buff_Fork_KnightCandy_Lv2"
+  ],
+  "upgradestar_pack_fork_KnightCandy_3": [
+   "Buff_Fork_KnightCandy_Lv3"
+  ],
+  "upgradestar_pack_fork_KnightCandy_4": [
+   "Buff_Fork_KnightCandy_Lv4"
+  ],
+  "upgradestar_pack_fork_KnightCandy_5": [
+   "Buff_Fork_KnightCandy_Lv5"
+  ],
+  "upgradestar_pack_fork_ThiefCandy_1": [
+   "Buff_Fork_ThiefCandy_Lv1"
+  ],
+  "upgradestar_pack_fork_ThiefCandy_2": [
+   "Buff_Fork_ThiefCandy_Lv2"
+  ],
+  "upgradestar_pack_fork_ThiefCandy_3": [
+   "Buff_Fork_ThiefCandy_Lv3"
+  ],
+  "upgradestar_pack_fork_ThiefCandy_4": [
+   "Buff_Fork_ThiefCandy_Lv4"
+  ],
+  "upgradestar_pack_fork_ThiefCandy_5": [
+   "Buff_Fork_ThiefCandy_Lv5"
+  ],
+  "upgradestar_pack_fork_MotorCandy_1": [
+   "Buff_Fork_MotorCandy_Lv1"
+  ],
+  "upgradestar_pack_fork_MotorCandy_2": [
+   "Buff_Fork_MotorCandy_Lv2"
+  ],
+  "upgradestar_pack_fork_MotorCandy_3": [
+   "Buff_Fork_MotorCandy_Lv3"
+  ],
+  "upgradestar_pack_fork_MotorCandy_4": [
+   "Buff_Fork_MotorCandy_Lv4"
+  ],
+  "upgradestar_pack_fork_MotorCandy_5": [
+   "Buff_Fork_MotorCandy_Lv5"
+  ],
+  "upgradestar_pack_fork_BlastCandy_1": [
+   "Buff_Fork_BlastCandy_Lv1"
+  ],
+  "upgradestar_pack_fork_BlastCandy_2": [
+   "Buff_Fork_BlastCandy_Lv2"
+  ],
+  "upgradestar_pack_fork_BlastCandy_3": [
+   "Buff_Fork_BlastCandy_Lv3"
+  ],
+  "upgradestar_pack_fork_BlastCandy_4": [
+   "Buff_Fork_BlastCandy_Lv4"
+  ],
+  "upgradestar_pack_fork_BlastCandy_5": [
+   "Buff_Fork_BlastCandy_Lv5"
+  ],
+  "upgradestar_pack_fork_Crowbar_1": [
+   "Buff_Fork_Crowbar_Lv1"
+  ],
+  "upgradestar_pack_fork_Crowbar_2": [
+   "Buff_Fork_Crowbar_Lv2"
+  ],
+  "upgradestar_pack_fork_Crowbar_3": [
+   "Buff_Fork_Crowbar_Lv3"
+  ],
+  "upgradestar_pack_fork_Crowbar_4": [
+   "Buff_Fork_Crowbar_Lv4"
+  ],
+  "upgradestar_pack_fork_Crowbar_5": [
+   "Buff_Fork_Crowbar_Lv5"
+  ],
+  "upgradestar_pack_fork_Castle_1": [
+   "Buff_Fork_Castle_Lv1"
+  ],
+  "upgradestar_pack_fork_Castle_2": [
+   "Buff_Fork_Castle_Lv2"
+  ],
+  "upgradestar_pack_fork_Castle_3": [
+   "Buff_Fork_Castle_Lv3"
+  ],
+  "upgradestar_pack_fork_Castle_4": [
+   "Buff_Fork_Castle_Lv4"
+  ],
+  "upgradestar_pack_fork_Castle_5": [
+   "Buff_Fork_Castle_Lv5"
+  ],
+  "upgradestar_pack_fork_Butterfly_1": [
+   "Buff_Fork_Butterfly_Lv1"
+  ],
+  "upgradestar_pack_fork_Butterfly_2": [
+   "Buff_Fork_Butterfly_Lv2"
+  ],
+  "upgradestar_pack_fork_Butterfly_3": [
+   "Buff_Fork_Butterfly_Lv3"
+  ],
+  "upgradestar_pack_fork_Butterfly_4": [
+   "Buff_Fork_Butterfly_Lv4"
+  ],
+  "upgradestar_pack_fork_Butterfly_5": [
+   "Buff_Fork_Butterfly_Lv5"
+  ],
+  "upgradestar_pack_fork_NestBird_1": [
+   "Buff_Fork_NestBird_Lv1"
+  ],
+  "upgradestar_pack_fork_NestBird_2": [
+   "Buff_Fork_NestBird_Lv2"
+  ],
+  "upgradestar_pack_fork_NestBird_3": [
+   "Buff_Fork_NestBird_Lv3"
+  ],
+  "upgradestar_pack_fork_NestBird_4": [
+   "Buff_Fork_NestBird_Lv4"
+  ],
+  "upgradestar_pack_fork_NestBird_5": [
+   "Buff_Fork_NestBird_Lv5"
+  ],
+  "upgradestar_pack_fork_Whale_1": [
+   "Buff_Fork_Whale_Lv1"
+  ],
+  "upgradestar_pack_fork_Whale_2": [
+   "Buff_Fork_Whale_Lv2"
+  ],
+  "upgradestar_pack_fork_Whale_3": [
+   "Buff_Fork_Whale_Lv3"
+  ],
+  "upgradestar_pack_fork_Whale_4": [
+   "Buff_Fork_Whale_Lv4"
+  ],
+  "upgradestar_pack_fork_Whale_5": [
+   "Buff_Fork_Whale_Lv5"
+  ],
+  "upgradestar_pack_fork_Time_1": [
+   "Buff_Fork_Time_Lv1"
+  ],
+  "upgradestar_pack_fork_Time_2": [
+   "Buff_Fork_Time_Lv2"
+  ],
+  "upgradestar_pack_fork_Time_3": [
+   "Buff_Fork_Time_Lv3"
+  ],
+  "upgradestar_pack_fork_Time_4": [
+   "Buff_Fork_Time_Lv4"
+  ],
+  "upgradestar_pack_fork_Time_5": [
+   "Buff_Fork_Time_Lv5"
+  ],
+  "upgradestar_pack_fork_Rose_1": [
+   "Buff_Fork_Rose_Lv1"
+  ],
+  "upgradestar_pack_fork_Rose_2": [
+   "Buff_Fork_Rose_Lv2"
+  ],
+  "upgradestar_pack_fork_Rose_3": [
+   "Buff_Fork_Rose_Lv3"
+  ],
+  "upgradestar_pack_fork_Rose_4": [
+   "Buff_Fork_Rose_Lv4"
+  ],
+  "upgradestar_pack_fork_Rose_5": [
+   "Buff_Fork_Rose_Lv5"
+  ],
+  "upgradestar_pack_fork_Worldrain_1": [
+   "Buff_Fork_Worldrain_Lv1"
+  ],
+  "upgradestar_pack_fork_Worldrain_2": [
+   "Buff_Fork_Worldrain_Lv2"
+  ],
+  "upgradestar_pack_fork_Worldrain_3": [
+   "Buff_Fork_Worldrain_Lv3"
+  ],
+  "upgradestar_pack_fork_Worldrain_4": [
+   "Buff_Fork_Worldrain_Lv4"
+  ],
+  "upgradestar_pack_fork_Worldrain_5": [
+   "Buff_Fork_Worldrain_Lv5"
+  ],
+  "upgradestar_pack_fork_moon_1": [
+   "Buff_Fork_Moon_Lv1"
+  ],
+  "upgradestar_pack_fork_moon_2": [
+   "Buff_Fork_Moon_Lv2"
+  ],
+  "upgradestar_pack_fork_moon_3": [
+   "Buff_Fork_Moon_Lv3"
+  ],
+  "upgradestar_pack_fork_moon_4": [
+   "Buff_Fork_Moon_Lv4"
+  ],
+  "upgradestar_pack_fork_moon_5": [
+   "Buff_Fork_Moon_Lv5"
+  ],
+  "upgradestar_pack_fork_GoldWool_1": [
+   "Buff_Fork_GoldWool_Lv1"
+  ],
+  "upgradestar_pack_fork_GoldWool_2": [
+   "Buff_Fork_GoldWool_Lv2"
+  ],
+  "upgradestar_pack_fork_GoldWool_3": [
+   "Buff_Fork_GoldWool_Lv3"
+  ],
+  "upgradestar_pack_fork_GoldWool_4": [
+   "Buff_Fork_GoldWool_Lv4"
+  ],
+  "upgradestar_pack_fork_GoldWool_5": [
+   "Buff_Fork_GoldWool_Lv5"
+  ],
+  "upgradestar_pack_fork_LunarPhase_1": [
+   "Buff_Fork_LunarPhase_Lv1"
+  ],
+  "upgradestar_pack_fork_LunarPhase_2": [
+   "Buff_Fork_LunarPhase_Lv2"
+  ],
+  "upgradestar_pack_fork_LunarPhase_3": [
+   "Buff_Fork_LunarPhase_Lv3"
+  ],
+  "upgradestar_pack_fork_LunarPhase_4": [
+   "Buff_Fork_LunarPhase_Lv4"
+  ],
+  "upgradestar_pack_fork_LunarPhase_5": [
+   "Buff_Fork_LunarPhase_Lv5"
+  ],
+  "upgradestar_pack_fork_Door_1": [
+   "Buff_Fork_Door_Lv1"
+  ],
+  "upgradestar_pack_fork_Door_2": [
+   "Buff_Fork_Door_Lv2"
+  ],
+  "upgradestar_pack_fork_Door_3": [
+   "Buff_Fork_Door_Lv3"
+  ],
+  "upgradestar_pack_fork_Door_4": [
+   "Buff_Fork_Door_Lv4"
+  ],
+  "upgradestar_pack_fork_Door_5": [
+   "Buff_Fork_Door_Lv5"
+  ],
+  "upgradestar_pack_fork_DemonBlade_1": [
+   "Buff_Fork_DemonBlade_Lv1"
+  ],
+  "upgradestar_pack_fork_DemonBlade_2": [
+   "Buff_Fork_DemonBlade_Lv2"
+  ],
+  "upgradestar_pack_fork_DemonBlade_3": [
+   "Buff_Fork_DemonBlade_Lv3"
+  ],
+  "upgradestar_pack_fork_DemonBlade_4": [
+   "Buff_Fork_DemonBlade_Lv4"
+  ],
+  "upgradestar_pack_fork_DemonBlade_5": [
+   "Buff_Fork_DemonBlade_Lv5"
+  ],
+  "upgradestar_pack_fork_GoldRecord_1": [
+   "Buff_Fork_GoldRecord_Lv1"
+  ],
+  "upgradestar_pack_fork_GoldRecord_2": [
+   "Buff_Fork_GoldRecord_Lv2"
+  ],
+  "upgradestar_pack_fork_GoldRecord_3": [
+   "Buff_Fork_GoldRecord_Lv3"
+  ],
+  "upgradestar_pack_fork_GoldRecord_4": [
+   "Buff_Fork_GoldRecord_Lv4"
+  ],
+  "upgradestar_pack_fork_GoldRecord_5": [
+   "Buff_Fork_GoldRecord_Lv5"
+  ],
+  "upgradestar_pack_fork_twinbirds_1": [
+   "Buff_Fork_TwinBirds_Lv1"
+  ],
+  "upgradestar_pack_fork_twinbirds_2": [
+   "Buff_Fork_TwinBirds_Lv2"
+  ],
+  "upgradestar_pack_fork_twinbirds_3": [
+   "Buff_Fork_TwinBirds_Lv3"
+  ],
+  "upgradestar_pack_fork_twinbirds_4": [
+   "Buff_Fork_TwinBirds_Lv4"
+  ],
+  "upgradestar_pack_fork_twinbirds_5": [
+   "Buff_Fork_TwinBirds_Lv5"
+  ],
+  "upgradestar_pack_fork_prism_1": [
+   "Buff_Fork_Prism_Lv1"
+  ],
+  "upgradestar_pack_fork_prism_2": [
+   "Buff_Fork_Prism_Lv2"
+  ],
+  "upgradestar_pack_fork_prism_3": [
+   "Buff_Fork_Prism_Lv3"
+  ],
+  "upgradestar_pack_fork_prism_4": [
+   "Buff_Fork_Prism_Lv4"
+  ],
+  "upgradestar_pack_fork_prism_5": [
+   "Buff_Fork_Prism_Lv5"
+  ],
+  "upgradestar_pack_fork_elyms_1": [
+   "Buff_Fork_Elyms_Lv1"
+  ],
+  "upgradestar_pack_fork_elyms_2": [
+   "Buff_Fork_Elyms_Lv2"
+  ],
+  "upgradestar_pack_fork_elyms_3": [
+   "Buff_Fork_Elyms_Lv3"
+  ],
+  "upgradestar_pack_fork_elyms_4": [
+   "Buff_Fork_Elyms_Lv4"
+  ],
+  "upgradestar_pack_fork_elyms_5": [
+   "Buff_Fork_Elyms_Lv5"
+  ],
+  "upgradestar_pack_fork_exe_1": [
+   "Buff_Fork_Exe_Lv1"
+  ],
+  "upgradestar_pack_fork_exe_2": [
+   "Buff_Fork_Exe_Lv2"
+  ],
+  "upgradestar_pack_fork_exe_3": [
+   "Buff_Fork_Exe_Lv3"
+  ],
+  "upgradestar_pack_fork_exe_4": [
+   "Buff_Fork_Exe_Lv4"
+  ],
+  "upgradestar_pack_fork_exe_5": [
+   "Buff_Fork_Exe_Lv5"
+  ],
+  "upgradestar_pack_fork_nitsa_1": [
+   "Buff_Fork_Nitsa_Lv1"
+  ],
+  "upgradestar_pack_fork_nitsa_2": [
+   "Buff_Fork_Nitsa_Lv2"
+  ],
+  "upgradestar_pack_fork_nitsa_3": [
+   "Buff_Fork_Nitsa_Lv3"
+  ],
+  "upgradestar_pack_fork_nitsa_4": [
+   "Buff_Fork_Nitsa_Lv4"
+  ],
+  "upgradestar_pack_fork_nitsa_5": [
+   "Buff_Fork_Nitsa_Lv5"
+  ],
+  "upgradestar_pack_fork_ellie_1": [
+   "Buff_Fork_Ellie_Lv1"
+  ],
+  "upgradestar_pack_fork_ellie_2": [
+   "Buff_Fork_Ellie_Lv2"
+  ],
+  "upgradestar_pack_fork_ellie_3": [
+   "Buff_Fork_Ellie_Lv3"
+  ],
+  "upgradestar_pack_fork_ellie_4": [
+   "Buff_Fork_Ellie_Lv4"
+  ],
+  "upgradestar_pack_fork_ellie_5": [
+   "Buff_Fork_Ellie_Lv5"
+  ]
+ },
+ "Suits": {
+  "Suit1": {
+   "4": [
+    "Buff_Equipment_Chaos2_4"
+   ]
+  },
+  "Suit2": {
+   "4": [
+    "Buff_Equipment_Nature2_4"
+   ]
+  },
+  "Suit3": {
+   "4": [
+    "Buff_Equipment_Psyche_4"
+   ]
+  },
+  "Suit4": {
+   "4": [
+    "Buff_Equipment_Incantation_4"
+   ]
+  },
+  "Suit5": {
+   "4": [
+    "Buff_Equipment_Lakshana2_4"
+   ]
+  },
+  "Suit6": {
+   "4": [
+    "Buff_Equipment_Cosmos2_4"
+   ]
+  },
+  "Suit8": {
+   "4": [
+    "Buff_Equipment_Atk_4"
+   ]
+  },
+  "Suit10": {
+   "4": [
+    "Buff_Equipment_HPsuit_4"
+   ]
+  },
+  "Suit11": {
+   "4": [
+    "Buff_Equipment_GetEfficiency2_4"
+   ]
+  },
+  "Suit12": {
+   "4": [
+    "Buff_Equipment_Psychically_4"
+   ]
+  }
+ }
+}

@@ -66,6 +66,7 @@ public sealed partial class WorldServer
             var bunches = new Dictionary<(int Channel, int Sequence), string>();
             var sent = new List<(int Channel, string Payload)>();
             var raw = new List<string>(); // packets that open or close a channel
+            var opened = new HashSet<string>();
             async Task<List<(int Channel, string Payload)>> TakeAsync()
             {
                 sent.Clear();
@@ -86,7 +87,8 @@ public sealed partial class WorldServer
                     else
                     {
                         var all = new BitReader(packet);
-                        raw.Add(string.Concat(Enumerable.Range(0, packet.Length * 8).Select(_ => all.ReadBit() ? '1' : '0')));
+                        string bits = string.Concat(Enumerable.Range(0, packet.Length * 8).Select(_ => all.ReadBit() ? '1' : '0'));
+                        if (opened.Add(bits[HeaderBits(packet)..])) raw.Add(bits); // the same one sent again only changes its header
                     }
                 }
                 return sent;
@@ -250,17 +252,17 @@ public sealed partial class WorldServer
             foreach (var (hex, x, y, z, yaw) in OfficialDrones)
             {
                 await server.HandleRequestAsync(session, 3, ChangeToDroneFn, new RpcReader(new BitReader(Convert.FromHexString(hex)), 213));
-                var opened = await TakeAsync();
+                var shown = await TakeAsync();
                 Expect(session.Drone is not null, "no drone");
                 if (session.Drone is not { } drone) break;
                 var place = new BitWriter();
                 place.WriteBit(true); place.WriteBit(false); place.WriteDouble(x); place.WriteDouble(y); place.WriteDouble(z);
                 place.WriteBit(true); place.WriteBit(false); place.WriteBit(true); place.WriteUInt16(yaw); place.WriteBit(false);
                 Expect(raw.Count(b => b.Contains(Bits(place))) == 1, "the drone is not where the client asks");
-                Expect(opened.Count == 3, $"{opened.Count} messages with the drone, not 3");
-                Expect(opened.Contains((3, Restart(drone.ActorGuid))), "the drone is not possessed");
-                Expect(opened.Contains((pawn.ChannelIndex, Fields((19, 0), (20, 0)))), "the character is not let go");
-                Expect(opened.Contains((3, Fields((18, drone.ActorGuid), (30, drone.ActorGuid)))), "the controller does not take the drone");
+                Expect(shown.Count == 3, $"{shown.Count} messages with the drone, not 3");
+                Expect(shown.Contains((3, Restart(drone.ActorGuid))), "the drone is not possessed");
+                Expect(shown.Contains((pawn.ChannelIndex, Fields((19, 0), (20, 0)))), "the character is not let go");
+                Expect(shown.Contains((3, Fields((18, drone.ActorGuid), (30, drone.ActorGuid)))), "the controller does not take the drone");
                 await server.HandleRequestAsync(session, 3, ChangeToDroneFn, new RpcReader(new BitReader(Convert.FromHexString(hex)), 213));
                 Expect((await TakeAsync()).Count == 0 && session.Drone == drone, "a second drone");
                 await server.HandleRequestAsync(session, 3, RestoreFromDroneFn, new RpcReader(new BitReader([]), 0));
@@ -270,28 +272,18 @@ public sealed partial class WorldServer
                 Expect(closed.Contains((pawn.ChannelIndex, Fields((19, Player), (20, Controller)))), "the character is not given back");
                 Expect(closed.Contains((3, Fields((18, pawn.ActorGuid), (30, 0)))), "the controller keeps the drone");
             }
-            // E-124: who lives in the house is there when the player comes in, once, and leaves when it is sent away.
-            var host = new PlayerProfile(1, 1, "0,0,0|0,0,0|1,1,1", "x") { Events = PlayerEvents.Empty with { Home = PlayerHome.Empty with { Houses = ["bigword_L_1"], Guests = [new PlayerGuest("bigword_L_1", "1075", 0)] } } };
-            session.Room = "";
-            await server.ReceiveGuestsAsync(session, host);
-            Expect(session.Guests.Count == 0 && (await TakeAsync()).Count == 0 && raw.Count == 0, "a guest without a house");
-            session.Room = "bigword_L_1";
-            await server.ReceiveGuestsAsync(session, host);
-            await TakeAsync();
-            string body = string.Concat(raw);
-            var words = new BitWriter();
-            foreach (byte letter in System.Text.Encoding.ASCII.GetBytes("BP_CompanionCharacter_028")) words.WriteBits(letter, 8);
-            int Others() => raw.Count(r => !r.Contains(Bits(words))); // a packet that is sent again does not count
-            int lodging = session.Guests.GetValueOrDefault("1075").Channel;
-            Expect(lodging > 0 && Others() == 0 && body.Contains(Bits(words)), $"guest in the house: {raw.Count} packets");
-            await server.ReceiveGuestsAsync(session, host);
-            Expect((await TakeAsync()).Count == 0 && Others() == 0 && session.Guests["1075"].Channel == lodging, "the same guest twice");
-            session.Room = "";
-            await server.ReceiveGuestsAsync(session, host);
-            Expect(session.Guests.Count == 1, "the guest leaves with the player");
-            await server.ReceiveGuestsAsync(session, host with { Events = PlayerEvents.Empty });
-            await TakeAsync();
-            Expect(session.Guests.Count == 0 && Others() == 1, $"the guest that was sent away stays: {session.Guests.Count} there, {raw.Count} packets, {sent.Count} messages");
+            // E-138: the camera of the furniture. The same request opens it and closes it, and the character can walk again.
+            for (int turn = 0; turn < 2; turn++)
+            {
+                await server.HandleRequestAsync(session, 3, ChangeToSpectatorFn, new RpcReader(new BitReader(Convert.FromHexString(OfficialDrones[0].Item1)), 213));
+                var shown = await TakeAsync();
+                Expect(session.Spectator is not null && shown.Count == 3, $"{shown.Count} messages with the camera of the furniture");
+                if (session.Spectator is not { } camera) break;
+                Expect(shown.Contains((3, Restart(camera.ActorGuid))) && shown.Contains((3, Fields((18, camera.ActorGuid), (28, camera.ActorGuid)))), "the camera is not possessed");
+                await server.HandleRequestAsync(session, 3, ChangeToSpectatorFn, new RpcReader(new BitReader(Convert.FromHexString(OfficialDrones[0].Item1)), 213));
+                var closed = await TakeAsync();
+                Expect(session.Spectator is null && closed.Contains((3, Restart(pawn.ActorGuid))) && closed.Contains((3, Fields((18, pawn.ActorGuid), (28, 0)))), "the character does not come back from the camera");
+            }
             await StateAsync(TutorialSystem.BreakStateToServerFn, TutorialSystem.SelfieWalkState);
             Expect((await TakeAsync()).Count == 0, "leaving the selfie sends something");
             // Official requests of 27/12: the car and the way of getting on.
@@ -400,6 +392,19 @@ public sealed partial class WorldServer
     static readonly (string Hex, int Bits)[] OfficialBoarding = [("6B010000C0AE0C2D6D8CAD0C2606060000000000", 157), ("5A000000B02B434B1B632B838981010000000000", 155)];
 
     /// <summary>Channel, number and content of a reliable message of the server. Null for those that open or close a channel.</summary>
+    /// <summary>Bits before the content of a packet: what changes when it is sent again.</summary>
+    static int HeaderBits(byte[] packet)
+    {
+        var r = new BitReader(packet);
+        r.ReadBits(6);
+        int words = (int)(r.ReadUInt32() & 0xF) + 1;
+        int at = 38 + 32 * words + 1;
+        for (int i = 0; i < words; i++) r.ReadUInt32();
+        if (!r.ReadBit()) return at;
+        r.ReadBits(10);
+        return at + 11 + (r.ReadBit() ? 8 : 0);
+    }
+
     static (int Channel, int Sequence, string Payload)? ReadBunch(byte[] packet)
     {
         var r = new BitReader(packet);

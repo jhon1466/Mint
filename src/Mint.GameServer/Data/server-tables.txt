@@ -255,6 +255,7 @@ Character\Trial\DT_TrialCharacterCloneMonsterConfig.json
 Character\Trial\DT_TrialCloneDataTable.json
 Character\DT_CharacterAbilityCityGroupConfig.json
 LacrimosaCollection\DT_LacrimosaCollectionData.json
+Mint\BornEffects.json
 Mint\CharacterKits.json
 Mint\Gauges.json
 Mint\TeachAwards.json

@@ -34,13 +34,13 @@ export default function BondsPanel(props: Props) {
     <Show when={bond()} fallback={<section class="surface-card empty-state"><Heart size={28} /><h2>{t('bond.none')}</h2></section>}>{(b) => (
       <div class="bond-columns">
         <section class="surface-card bond-list"><For each={bonds()}>{(x) => (
-          <button classList={{ 'is-active': x.id === b().id }} aria-pressed={x.id === b().id} data-element={elementOf(x.id)} onClick={() => { setChosen(x.id); setLimit(PAGE); }}>
-            <Face c={person(x.id)} meta={props.meta} size={38} /><span>{displayName(person(x.id))}</span><b><Heart size={12} /> {x.level}</b></button>
+          <button classList={{ 'is-active': x.id === b().id }} aria-pressed={x.id === b().id} data-element={elementOf(x.characterId)} onClick={() => { setChosen(x.id); setLimit(PAGE); }}>
+            <Face c={person(x.characterId)} meta={props.meta} size={38} /><span>{displayName(person(x.characterId))}</span><b><Heart size={12} /> {x.level}</b></button>
         )}</For></section>
-        <section class="surface-card content-card" data-element={elementOf(b().id)}>
+        <section class="surface-card content-card" data-element={elementOf(b().characterId)}>
           <div class="bond-head">
-            <Face c={person(b().id)} meta={props.meta} size={64} />
-            <div><h3>{displayName(person(b().id))}</h3><p>{t('bond.level', { n: b().level, max: b().maxLevel })}<Show when={b().need}> · {formatNumber(b().value)} / {formatNumber(b().need)}</Show></p>
+            <Face c={person(b().characterId)} meta={props.meta} size={64} />
+            <div><h3>{displayName(person(b().characterId))}</h3><p>{t('bond.level', { n: b().level, max: b().maxLevel })}<Show when={b().need}> · {formatNumber(b().value)} / {formatNumber(b().need)}</Show></p>
               <div class="progress-track"><div class="progress-fill" style={{ width: `${b().need ? Math.min(100, (b().value / b().need) * 100) : 100}%` }} /></div>
               <Show when={b().blocked}><p class="bond-note">{t('bond.blocked')}</p></Show></div>
             <form class="bond-points" onSubmit={(e) => { e.preventDefault(); if (validPoints()) void order('bond', { id: b().id, amount: validPoints() }); }}>

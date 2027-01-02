@@ -30,6 +30,9 @@ public sealed class GaugeTables
     public IReadOnlyDictionary<string, Row> All => _rows;
     public Row? Of(string characterId) => _rows.GetValueOrDefault(characterId);
     /// <summary>Name of the effect of an attack: the hits carry its number.</summary>
+    readonly Dictionary<string, string> _paths = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Package of an effect, or null if the game does not have it.</summary>
+    public string? PackageOf(string effect) => _paths.GetValueOrDefault(effect);
     public string Attack(int index) => _attacks.GetValueOrDefault(index, "");
     internal int IndexOf(string attack) => _attacks.FirstOrDefault(a => a.Value.Equals(attack, StringComparison.OrdinalIgnoreCase)).Key;
 
@@ -61,7 +64,11 @@ public sealed class GaugeTables
             }
         if (!File.Exists(effects)) return tables;
         using var names = JsonDocument.Parse(File.ReadAllText(effects));
-        foreach (var row in names.RootElement[0].GetProperty("Rows").EnumerateObject()) tables._attacks[row.Value.GetProperty("UniqueIndex").GetInt32()] = row.Name;
+        foreach (var row in names.RootElement[0].GetProperty("Rows").EnumerateObject())
+        {
+            tables._attacks[row.Value.GetProperty("UniqueIndex").GetInt32()] = row.Name;
+            if (row.Value.GetProperty("GameplayEffectClass").GetProperty("AssetPathName").GetString() is { } asset && asset.LastIndexOf('.') is > 0 and var dot) tables._paths[row.Name] = asset[..dot];
+        }
         return tables;
     }
 }

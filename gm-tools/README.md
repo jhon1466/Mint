@@ -8,6 +8,9 @@ Programa de Windows (Tauri 2, Astro, SolidJS y Tailwind) que instala, enciende y
 - **Resumen:** estado de Mint, cuentas, personaje activo, progreso y accesos rápidos a las acciones más usadas.
 - **Catálogo visual:** personajes y objetos con sus ilustraciones reales, búsqueda, categorías, calidad y filtros; pestañas para objetos, armas, personajes y progreso.
 - **Acciones en lote:** dar todos los personajes, abrir todos los teletransportes, subir la cuenta al máximo, completar todas las misiones en curso y poner un nivel a todos los personajes.
+- **Equipos y builds:** montar una build completa, organizar los equipos, repartir armas, discos y módulos, y calcular los materiales que faltan.
+- **Vínculos y clasificación:** relación con cada personaje y lista propia de personajes.
+- **Idiomas:** español, inglés, chino, japonés y coreano.
 
 Usa las mismas partidas que `scripts/start-mint.ps1` (`%LOCALAPPDATA%\MintServer\data`). No se pueden usar los dos a la vez.
 Las partidas se guardan en SQLite (`players-story.db`, `players-new.db` y `players.db`) dentro de la carpeta del servidor. Al primer arranque, Mint migra automáticamente los `players*.json` antiguos y los conserva como respaldo. Si vienes de una versión anterior con las partidas en `%LOCALAPPDATA%\Mint`, GM Tools las mueve a `MintServer\data` después de guardar una copia en `MintServer\backups\legacy-accounts-*`. Los respaldos de actualización del GM Tool copian los `.db`.

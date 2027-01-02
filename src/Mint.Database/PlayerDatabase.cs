@@ -56,6 +56,7 @@ public sealed record PlayerProfile(
 /// <param name="Guides">Tutorials that already came up, finished or not (F-270).</param>
 /// <param name="Songs">Songs won with records (F-271).</param>
 /// <param name="LikedSongs">Songs of the radio marked by the player (F-271).</param>
+/// <param name="SexChanged">UTC ticks of the last change of protagonist.</param>
 /// <param name="Visions">Anomalies, advanced anomalies, comments, rewards and souls (F-273).</param>
 public sealed record PlayerEvents(IReadOnlyList<int>? Levels = null, int Path = 0, int SignDays = 0, long SignDay = 0, int Signed = 0,
     IReadOnlyList<string>? Forks = null, IReadOnlyList<string>? Submitted = null, IReadOnlyList<int>? Chapters = null, PlayerPass? Pass = null,
@@ -65,7 +66,7 @@ public sealed record PlayerEvents(IReadOnlyList<int>? Levels = null, int Path = 
     IReadOnlyList<int>? Seen = null, PlayerTeach? Teach = null, IReadOnlyList<string>? Guides = null, IReadOnlyList<string>? Songs = null, IReadOnlyList<string>? LikedSongs = null,
     PlayerVisions? Visions = null, bool FirstLevel = false, IReadOnlyList<PlayerDoll>? Claw = null, PlayerAppraisal? Appraisal = null, PlayerPukaland? Pukaland = null,
     PlayerPhone? Phone = null, PlayerCard? Card = null, IReadOnlyDictionary<string, int>? Dyes = null,
-    PlayerGarage? Garage = null, float? DayTime = null)
+    PlayerGarage? Garage = null, float? DayTime = null, long SexChanged = 0)
 {
     public static readonly PlayerEvents Empty = new();
 }

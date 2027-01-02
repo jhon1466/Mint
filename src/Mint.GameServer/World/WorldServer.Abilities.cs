@@ -31,6 +31,9 @@ public sealed partial class WorldServer
                 if (tick % 50 == 49) SavePlace(session);
                 if (tick % 50 == 24) await SendDueChatsAsync(session);
                 if (tick % 10 == 5) await CheckDeliveryAsync(session);
+                if (tick % 10 == 7) await RestNearTeleportAsync(session);
+                // The camera of the furniture stays in the house.
+                if (session.CameraLeft) { session.CameraLeft = false; if (session.Spectator is not null) await CloseSpectatorAsync(session, CancellationToken.None); }
                 if (tick % (60000 / ClockIntervalMs) == 60000 / ClockIntervalMs / 2) await SellAsync(session);
                 bool frozen = Environment.TickCount64 - session.LastInputMs > ClientFrozenMs;
                 if (!frozen) await TickGaugesAsync(session);
@@ -102,6 +105,7 @@ public sealed partial class WorldServer
         var cooldowns = new List<(int Input, int Id, float Seconds)>();
         var exports = new List<(string Package, string Object)>();
         bool ultimate = false;
+        var told = new List<(AbilitySystem.Granted Ability, bool Begins)>();
         void Cool(int input, AbilitySystem.Granted ability, float seconds, string package, string name, IReadOnlyList<string> tags, ushort? key)
         {
             ulong effect = session.PlacedGuid(package + "." + name);
@@ -116,7 +120,9 @@ public sealed partial class WorldServer
             fields.Add(w => AbilitySystem.WriteSucceedField(w, used.Handle, key));
             if (state.Ability(used.Handle) is not { } ability) continue;
             state.Began(ability.Name);
+            told.Add((ability, true));
             TellGauges(session, g => g.Began(ability.Name), state.Pawn);
+            TellMates(session, g => g.MateBegan(ability.Name), state.Pawn);
             if (ability.Input is >= NetFishingSystem.FirstInput and < NetFishingSystem.FirstInput + 3) _ = ThrowAsync(session, ability.Input - NetFishingSystem.FirstInput);
             if (ability.Name.EndsWith("_PerfectEvade", StringComparison.OrdinalIgnoreCase) && state.End(AbilitySystem.PerfectDodge) is { } dodged)
                 fields.Add(w => AbilitySystem.WriteEffectsField(w, dodged));
@@ -144,13 +150,14 @@ public sealed partial class WorldServer
                 var tags = _replicationOptions.GameData.Abilities.CooldownTags(doing.Name, doing.Input);
                 Cool(SlotOf(state, tags), doing, rest * state.RestPart, AbilitySystem.CooldownPackage, AbilitySystem.CooldownObject, tags, null);
             }
+            if (step.Act == TeachSystem.Act.End) told.Add((doing, false));
             TellGauges(session, g => { if (step.Act == TeachSystem.Act.End) g.Ended(doing.Name); else g.Section(doing.Name, step.Section); }, state.Pawn);
             await UsedInLessonAsync(session, step.Act, doing.Name, step.Section);
         }
         ushort[] keys = [.. calls.SelectMany(AbilitySystem.Keys).Distinct()];
         // The new cooldown goes before the keys: they end the one that the client predicted.
         if (keys.Length > 0) { var confirm = state.Confirm(keys); fields.Add(w => AbilitySystem.WriteKeysField(w, confirm)); }
-        if (fields.Count == 0) return;
+        if (fields.Count == 0) { foreach (var (ability, begins) in told) await RaiseAbilityAsync(session, state, ability, begins); return; }
         await SendAbilityFieldsAsync(session, component, state, w => { foreach (var field in fields) field(w); }, exports);
         if (ultimate)
         {
@@ -158,6 +165,7 @@ public sealed partial class WorldServer
             if (_replicationOptions.GameData is { } tasks)
                 await ApplyAsync(session, "ability", p => DailySystem.Used(tasks, p, "Ability.UltraSkill", DateTimeOffset.UtcNow) is var used && ReferenceEquals(used, p) ? null : new Outcome(used, "daily task: ultimate", []));
         }
+        foreach (var (ability, begins) in told) await RaiseAbilityAsync(session, state, ability, begins);
         foreach (var running in cooldowns) _ = EndCooldownAsync(session, component, state, running.Input, running.Id, running.Seconds);
     }
 
@@ -175,6 +183,7 @@ public sealed partial class WorldServer
         await SendAbilityFieldsAsync(session, found.Key, state, w => AbilitySystem.WriteEffectsField(w, write), exports);
         session.Stamina.Refund(StaminaSystem.DodgeCost * DodgePart(), FightMs(session));
         TellGauges(session, g => g.Dodged(), state.Pawn);
+        await RaiseAsync(session, "PERFECT_EVADE", state.Pawn);
         log($"[{session.Endpoint}] perfect dodge of {state.CharacterId}");
         _ = EndCooldownAsync(session, found.Key, state, AbilitySystem.PerfectDodge, id, AbilitySystem.PerfectDodgeSeconds);
     }
@@ -261,6 +270,7 @@ public sealed partial class WorldServer
                     pawn.ChannelIndex, session.NextReliableSequence(pawn.ChannelIndex), AbilitySystem.ReactionFn, CharacterSystem.PawnFunctionCount,
                     w => AbilitySystem.WriteReaction(w, first.Target, tables.Reaction(relay.Leaving, relay.Entering), relay.Leaving), JitterClock(), o.FrameTime, firstPresenceBit: false), CancellationToken.None);
                 TellGauges(session, g => g.Reacted(tables.Reaction(relay.Leaving, relay.Entering)));
+                await RaiseAsync(session, "APPLY_REACTION", pawn.ActorGuid);
                 await ReactedInLessonAsync(session, tables.Reaction(relay.Leaving, relay.Entering));
             }
         }

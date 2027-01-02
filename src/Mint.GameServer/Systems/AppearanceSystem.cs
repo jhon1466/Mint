@@ -48,6 +48,9 @@ internal static class AppearanceSystem
     static StateRpc DecorationList(GameDataManager data, PlayerProfile player) =>
         new(PropertiesFn, w => WriteProperties(w.Raw, CharacterSystem.PlayerStateGuid, [("UnlockDecorationIds", Decorations(data, player))]));
 
+    /// <summary>Menus that are already open, as in the official login. ClientFunctionUnlock is only for the moment something opens: it shows its banner (E-141).</summary>
+    public static StateRpc Menus(IReadOnlyList<string> open) => new(PropertiesFn, w => WriteProperties(w.Raw, CharacterSystem.PlayerStateGuid, [("FunctionUnlockArray", open)]));
+
     /// <summary>SendReplicatedObjectPropertyArrayToClient with what Mint knows of the account: outfits, and contacts of the phone.</summary>
     public static StateRpc Login(GameDataManager data, PlayerProfile player) =>
         new(PropertiesFn, w => WriteProperties(w.Raw, CharacterSystem.PlayerStateGuid, [("UnlockAppearanceIds", Unlocked(data, player)), ("UnlockDecorationIds", Decorations(data, player))],

@@ -22,7 +22,7 @@ export type Guide = {
 };
 export type GiftItem = Named & { points: number; special: Record<string, number>; unlimited: boolean; canGive: boolean };
 export type GearModule = { id: string; serial: number; owner?: string | null; core: boolean; level: number; maxLevel: number; main: GearValue[]; extra: GearValue[] };
-export type Bond = { id: string; level: number; maxLevel: number; value: number; need: number; blocked: boolean };
+export type Bond = { id: string; characterId: string; level: number; maxLevel: number; value: number; need: number; blocked: boolean };
 export type Need = Named & { need: number; owned: number };
 export type Mission = Named & { kind: string; played: boolean; doubts: string[]; reachable: boolean };
 export type Summary = { uid: string; name: string; level: number; characters: number; online: boolean; kind: string; quest: string };

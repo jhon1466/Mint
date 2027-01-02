@@ -92,6 +92,7 @@ public sealed partial class WorldServer
                 await ClosePawnAsync(session, pawn, ct);
             }
             await SendPlayerStateRpcAsync(session, CharacterSystem.ClientCheckAllCharacterChangeFinishFn, null, ct);
+            await FitBornEffectsAsync(session);
             await FitStoryEffectsAsync(session);
             log($"[{session.Endpoint}] party in the world: [{string.Join(", ", party.Select(p => p.CharacterId))}] (+{added.Count} -{removed.Count})");
         }

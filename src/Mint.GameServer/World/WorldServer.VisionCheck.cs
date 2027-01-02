@@ -463,6 +463,7 @@ public sealed partial class WorldServer
             }
             Expect(await Call(4, VisionSystem.EntryGameplayFn, w => w.Name("Anomaly_Door")) >= 1 && session.VisionGameplay?.Id == "Anomaly_Door", "gameplay Anomaly_Door entered");
             Expect(await Call(4, VisionSystem.ExitGameplayFn, w => w.Int32(1).Name("Anomaly_Door")) >= 1 && session.VisionGameplay is null, "gameplay Anomaly_Door left");
+            await Task.Delay(100); await Drain(); // what the previous one left in the background
             Expect(await Call(4, VisionSystem.EntryGameplayFn, w => w.Name("NotAGameplay")) == 0 && session.VisionGameplay is null, "unknown gameplay refused");
 
             // E-77: an object without a system of its own only gets "finished" when a step of the story asks to interact with it.
@@ -724,6 +725,7 @@ public sealed partial class WorldServer
             Expect(oldPlayer.Teleports?.Any(t => t.PointId == "WertheimerTower_001") == true && fresh.Rows.Count == 48 && fresh.Rows.Count(r => r.State == 3) == 47 &&
                 fresh.Rows.First(r => r.Id == "Vision_TuyaGuai_01").State == 1, "an old account gets the 48 rows and keeps its data");
             var boss08Completed = VisionSystem.Complete(data, oldPlayer, "Vision_Boss08", "check", DateTimeOffset.UtcNow, new Random(1));
+            Expect(boss08Completed.Messages.OfType<StateRpc>().Any(m => m.Function == ProgressionSystem.Popup([]).Function), "an anomaly pays without its window (E-145)");
             Expect(boss08Completed.Player is not null && boss08Completed.Player.Forks?.Any(f => f.ForkId == "fork_Butterfly") == true, "Vision_Boss08 completes and pays fork_Butterfly");
             Expect(PlayerRecords.LiveRows("VisionDataRec", oldPlayer, data).Count == 48 && PlayerRecords.LiveRows("AdvVisionDataRec", oldPlayer, data).Count == 78, "an old account has the record tables");
             var furniture = RewardSystem.Apply(data, oldPlayer, [new("Visions_furniture_03_unlock", 1), new("Visions_furniture_05_unlock", 1)]);

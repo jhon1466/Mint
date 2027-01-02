@@ -56,6 +56,50 @@ public sealed partial class WorldServer
         finally { session.ParkGate.Release(); }
     }
 
+    /// <summary>
+    /// The water gun and the spray of a house: with their effect the server changes the weapon and the pose, and gives both back
+    /// without it. Without this the hand is empty and keeps the usual pose (F-372).
+    /// </summary>
+    async Task FitRoomToolAsync(WorldSession session)
+    {
+        await session.ParkGate.WaitAsync();
+        try
+        {
+            var holder = session.Abilities.Values.SelectMany(a => HomeSystem.Tools.Where(t => a.BuffOf(t) is not null).Select(t => ((ulong Pawn, string Effect)?)(a.Pawn, t))).FirstOrDefault();
+            if (holder == session.RoomTool) return;
+            if (session.RoomTool is { } old)
+            {
+                session.RoomTool = null;
+                await HoldAsync(old.Pawn, null, WeaponSystem.HoldState(false), 0);
+            }
+            if (holder is { } now && HomeSystem.ToolOf(now.Effect) is { } tool)
+            {
+                session.RoomTool = now;
+                await HoldAsync(now.Pawn, tool.Weapon, WeaponSystem.HoldState(true), tool.Mode);
+                log($"[{session.Endpoint}] holds {tool.Weapon[(tool.Weapon.LastIndexOf('/') + 1)..]}");
+            }
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException) { log($"[{session.Endpoint}] room tool: {ex.Message}"); }
+        finally { session.ParkGate.Release(); }
+
+        async Task HoldAsync(ulong who, string? weapon, uint hold, uint mode)
+        {
+            if (session.FormationPawns.FirstOrDefault(p => p.ActorGuid == who) is not { } pawn) return;
+            await CloseWeaponAsync(session, pawn, CancellationToken.None);
+            await OpenWeaponAsync(session, pawn, CancellationToken.None, weapon);
+            await SendActorFieldsAsync(session, pawn.ChannelIndex,
+                [(WeaponSystem.HoldStateHandle, w => w.WriteBits(hold, 3)), (HomeSystem.HomeGameModeHandle, w => w.WriteBits(mode, 2))], CancellationToken.None);
+        }
+    }
+
+    /// <summary>An action with a guest is over: nobody keeps its tool, even if the client does not ask to lose the effect.</summary>
+    async Task EndRoomPairAsync(WorldSession session, ulong pawn)
+    {
+        if (session.Abilities.FirstOrDefault(a => a.Value.Pawn == pawn) is not { Value: { } state } || !HomeSystem.Tools.Any(t => state.BuffOf(t) is not null)) return;
+        await ChangeParkEffectsAsync(session, pawn, HomeSystem.Tools, give: false);
+        await FitRoomToolAsync(session);
+    }
+
     async Task ChangeParkEffectsAsync(WorldSession session, ulong pawn, IReadOnlyList<string> names, bool give)
     {
         if (names.Count == 0 || session.Abilities.FirstOrDefault(a => a.Value.Pawn == pawn) is not { Value: { } state } found) return;
@@ -146,6 +190,7 @@ public sealed partial class WorldServer
             else if (change is not null) await SendBalanceAsync(session, change);
             if (!broke) continue;
             log($"[{session.Endpoint}] {change!.Foe.Data.Name} lost its balance");
+            TellGauges(session, g => g.Unbalanced(hit.Target.Key));
             _ = RecoverBalanceAsync(session, change.Foe);
             await BrokeInLessonAsync(session);
         }

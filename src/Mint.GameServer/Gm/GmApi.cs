@@ -436,7 +436,8 @@ internal sealed class GmApi(GameDataManager data, PlayerDatabase database, World
         teams = (p.Formations is { Count: > 0 } teams ? teams : [new PlayerFormation("", [.. p.Formation ?? []])]).Select(f => new { name = f.Name, characters = f.Characters }), activeTeam = p.ActiveFormation,
         bonds = LikeabilitySystem.Roles(data, p).Select(r => (Role: r, Levels: data.Likeability.Roles[r.RoleId].Levels)).Select(b => new
         {
-            id = b.Role.RoleId, level = b.Role.Level, maxLevel = b.Levels.Count, value = b.Role.Value, need = b.Role.Level < b.Levels.Count ? b.Levels[b.Role.Level].Needed : 0,
+            id = b.Role.RoleId, characterId = (p.Characters ?? []).FirstOrDefault(c => data.Likeability.RoleOf(c.CharacterId)?.Id == b.Role.RoleId)?.CharacterId ?? b.Role.RoleId,
+            level = b.Role.Level, maxLevel = b.Levels.Count, value = b.Role.Value, need = b.Role.Level < b.Levels.Count ? b.Levels[b.Role.Level].Needed : 0,
             blocked = b.Role.Level < b.Levels.Count && b.Role.Value >= b.Levels[b.Role.Level].Needed,
         }),
         quests = (p.Quests ?? []).Select(q => new { id = q.QuestId, name = data.World.MissionNames.GetValueOrDefault(data.World.Quests.GetValueOrDefault(q.QuestId)?.Mission ?? "", ""), tracked = q.QuestId.Equals(p.TrackedQuest, StringComparison.OrdinalIgnoreCase) }),

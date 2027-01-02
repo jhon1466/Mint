@@ -124,6 +124,22 @@ public sealed partial class WorldServer
             else if (function == RestoreFromDroneFn) await CloseDroneAsync(session, CancellationToken.None);
             return true;
         }
+        if (channel == 3 && function == ChangeToSpectatorFn)
+        {
+            await ToggleSpectatorAsync(session, args.Vector(), args.Rotator(), CancellationToken.None);
+            return true;
+        }
+        if (channel == PlayerStateChannel && function == AccountSystem.SexChangeFn)
+        {
+            // Not through ApplyAsync: this session still has the old character, and the client is already leaving it.
+            bool changed = false;
+            if (_replicationOptions is { GameData: { } tables, Database: { } accounts, PlayerUid: { } owner })
+                accounts.Update(owner, p => AccountSystem.ChangeSex(tables, p, DateTimeOffset.UtcNow) is { } other && (changed = true) ? other : p);
+            log($"[{session.Endpoint}] protagonist change {(changed ? "saved: seen on the next entry" : "refused: 24 hours between changes")}");
+            return true;
+        }
+        // Server_ChangeSpectatorTransform: the client has already moved its own camera.
+        if (channel == 3 && function == ChangeSpectatorTransformFn) return true;
         if (channel == PlayerStateChannel && function == WorldBossSystem.CommonFn && await ClaimBoxAsync(session, data, args)) return true;
         if (channel == PlayerStateChannel && function == WorldFlagSystem.CommonFn) EndScenes(session, args);
         return await ApplyAsync(session, RpcNames.Describe(channel, function), player =>
@@ -163,6 +179,7 @@ public sealed partial class WorldServer
             ?? Fish(session, data, player, channel, function, args)
             ?? PlayClaw(session, data, player, channel, function, args)
             ?? PlayPark(session, data, player, channel, function, args)
+            ?? (channel == 4 && function == HomeSystem.BesideFn ? HomeSystem.Beside(player, args, session.Room, session.Position is { } here ? (here.X, here.Y, here.Z) : null) : null)
             ?? Inhabit(session, HomeSystem.Handle(data, player, channel, function, args, session.Room, DateTimeOffset.UtcNow, Random.Shared))
             ?? TycoonSystem.Handle(data, player, channel, function, args, Random.Shared)
             ?? MapMarkSystem.Handle(data, player, channel, function, args)
@@ -533,6 +550,7 @@ public sealed partial class WorldServer
     {
         if (step is not { } s) return null;
         session.Room = s.Room;
+        if (s.Room.Length == 0) session.CameraLeft = true;
         return s.Outcome;
     }
 
@@ -579,6 +597,18 @@ public sealed partial class WorldServer
         log($"[{session.Endpoint}] health recovered: {string.Join(", ", healed)}");
     }
 
+    const double HealsNear = 1500, HealsHigh = 800;
+
+    /// <summary>Standing next to an open teleport point also heals, without using it (E-144).</summary>
+    async Task RestNearTeleportAsync(WorldSession session)
+    {
+        if (session.InFight || session.Position is not { } at || session.Map != QuestSystem.BigWorld || _replicationOptions.GameData is not { } data || _replicationOptions.GetPlayerProfile() is not { } player) return;
+        if (session.FormationPawns.All(p => _replicationOptions.GetCharacterStats(p.CharacterId).Hp is var max && session.Battle.HealthOf(p.CharacterId, max) >= max)) return;
+        bool near = (player.Teleports ?? []).Any(t => t.Unlocked != 0 && data.TeleportPoints.GetValueOrDefault(t.PointId) is { } point &&
+            Math.Abs(point.ReliveZ - at.Z) < HealsHigh && Math.Pow(point.ReliveX - at.X, 2) + Math.Pow(point.ReliveY - at.Y, 2) < HealsNear * HealsNear);
+        if (near) await RecoverPartyAsync(session);
+    }
+
     internal static StateRpc HealVoice(IReadOnlyList<string> characterIds) => new(HealVoiceFn, w =>
     {
         w.Raw.WriteBit(true);
@@ -623,9 +653,8 @@ public sealed partial class WorldServer
             : [.. outcome.Messages.OfType<TransferOrder>().Where(o => !Leaves(o))];
         await SendOutgoingAsync(session, after.Count == 0 ? outcome.Messages : [.. outcome.Messages.Where(m => m is not TransferOrder o || !after.Contains(o))], CancellationToken.None);
         if (_replicationOptions.AccountChanged is { } changed) await changed(uid, CancellationToken.None);
-        if (outcome.ChangedCharacter is not null) await RefreshPartyStatsAsync(session, CancellationToken.None);
+        if (outcome.ChangedCharacter is not null) { await RefreshPartyStatsAsync(session, CancellationToken.None); await FitBornEffectsAsync(session); }
         await WelcomeCharactersAsync(session, outcome.Player);
-        await ReceiveGuestsAsync(session, outcome.Player);
         await FollowStoryAsync(session);
         await SendOutgoingAsync(session, after, CancellationToken.None);
         if (session.AbyssTeamChange is { } rest)
@@ -691,6 +720,7 @@ public sealed partial class WorldServer
         await AddEnergyAsync(session, attack.Hits);
         await AddRingAsync(session, attack.Hits);
         await AddGaugeAsync(session, attack.Hits, results);
+        await RaiseHitsAsync(session, attack.Hits, results);
         if (Stolen(session, attack.Hits) is { } steal) await StealAsync(session, steal);
         int dead = results.Count(r => r.DeadState == 2);
         if (dead == 0) return;
@@ -936,9 +966,9 @@ public sealed partial class WorldServer
             }
             else if (message is StateField field)
             {
-                var o = session.Control.ReserveActorPacket();
-                await SendReliableAsync(session.Endpoint, session.Control, o.Sequence, ActorPropertyPacket.Create(session.Control.BasisPacket, o.Sequence, o.ClientAck, o.ClientHistory,
-                    PlayerStateChannel, session.NextReliableSequence(PlayerStateChannel), [(field.Handle, field.Write)], JitterClock(), o.FrameTime), ct);
+                var block = new BitWriter();
+                ActorPropertyPacket.WriteActorContentBlock(block, [(field.Handle, field.Write)]);
+                await SendStateBlockAsync(session, block, ct);
             }
             else if (message is ObjectRpc named)
             {
@@ -1037,7 +1067,11 @@ public sealed partial class WorldServer
 
     async Task SendStateRpcAsync(WorldSession session, StateRpc rpc, CancellationToken ct)
     {
-        var block = ActorRpcPacket.Block(rpc.Function, CharacterSystem.PlayerStateFunctionCount, w => rpc.Args(new RpcWriter(w)));
+        await SendStateBlockAsync(session, ActorRpcPacket.Block(rpc.Function, CharacterSystem.PlayerStateFunctionCount, w => rpc.Args(new RpcWriter(w))), ct);
+    }
+
+    async Task SendStateBlockAsync(WorldSession session, BitWriter block, CancellationToken ct)
+    {
         int parts = ActorRpcPacket.Parts(block), sequence = session.NextReliableSequence(PlayerStateChannel, parts);
         for (int part = 0; part < parts; part++)
         {
@@ -1070,7 +1104,13 @@ public sealed partial class WorldServer
         if (!order.Silent) await SendTransferOrderAsync(session, order, ct);
         session.Transferred(leaving);
         if (_replicationOptions is not { Database: { } database, PlayerUid: { } uid }) return;
-        if (!leaving) { database.SaveTransform(uid, order.Point.Transform); return; }
+        if (!leaving)
+        {
+            database.SaveTransform(uid, order.Point.Transform);
+            // A trip from the map ends at a teleport point, and those heal (E-144).
+            if (order.LoadingType == TutorialSystem.MapTravelLoading) await RecoverPartyAsync(session);
+            return;
+        }
         database.SaveMap(uid, order.Point.Level.Equals(QuestSystem.BigWorld, StringComparison.OrdinalIgnoreCase) ? null : order.Point.Level, order.Point.Transform);
         log($"[{session.Endpoint}] changing map: {session.Map} -> {order.Point.Level}");
         if (_replicationOptions.ChangeMap is not { } change) return;

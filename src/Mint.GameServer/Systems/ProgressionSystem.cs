@@ -181,7 +181,7 @@ internal static class ProgressionSystem
     }
 
     const int DiscardReason = 0x81D;
-    static Outcome UpgradeCharacter(ProgressionTables t, PlayerProfile player, PlayerCharacter c, (uint, uint) id,
+    internal static Outcome UpgradeCharacter(ProgressionTables t, PlayerProfile player, PlayerCharacter c, (uint, uint) id,
         List<((uint Solt, uint Serial) Id, long Amount)> materials)
     {
         if (!t.Characters.TryGetValue(c.CharacterId, out var info) ||
@@ -198,7 +198,8 @@ internal static class ProgressionSystem
         };
         AddStacks(messages, player, paid, UpgradeReason);
         if (r.Level != c.Level) messages.Add(new ItemNotice(CharacterLevel, updated, Wrapper.Int32(r.Level)));
-        if (r.Exp != c.Exp) messages.Add(new ItemNotice(CharacterExp, updated, Wrapper.Int32((int)r.Exp)));
+        // The official server sends the experience after the level even when it stays at 0: the screen redraws with it (E-140).
+        if (r.Level != c.Level || r.Exp != c.Exp) messages.Add(new ItemNotice(CharacterExp, updated, Wrapper.Int32((int)r.Exp)));
         return new Outcome(With(paid, updated), $"{c.CharacterId} level {c.Level} -> {r.Level}", messages, c.CharacterId);
     }
 
@@ -499,7 +500,7 @@ internal static class ProgressionSystem
         };
         AddStacks(messages, player, paid, UpgradeReason);
         if (r.Level != f.Level) messages.Add(new ItemNotice(ForkLevel, updated, Wrapper.Int32(r.Level)));
-        if (r.Exp != f.Exp) messages.Add(new ItemNotice(ForkExp, updated, Wrapper.Int32((int)r.Exp)));
+        if (r.Level != f.Level || r.Exp != f.Exp) messages.Add(new ItemNotice(ForkExp, updated, Wrapper.Int32((int)r.Exp)));
         messages.Add(new ItemNotice(StrengthenFinished, null));
         return new Outcome(With(paid, updated), $"{f.ForkId} level {f.Level} -> {r.Level}", messages, f.CharacterId);
     }

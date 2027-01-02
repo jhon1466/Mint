@@ -126,55 +126,6 @@ internal static class FunctionUnlockSystem
     }
 
     /// <summary>
-    /// Sends one AHTPlayerState::ClientFunctionUnlock (fn=300) per FunctionUnlockDataTable row.
-    /// The official backend does not need it (its quest/level state satisfies every row), but Mint's
-    /// world state is synthetic, so the server asserts the unlock authoritatively. Packets are
-    /// throttled (150 ms) because a dense ch4 reliable burst stalls the channel and the client's
-    /// heartbeat times out; sequences are allocated per packet so the heartbeat can interleave.
-    /// </summary>
-    public static async Task<int> SendAllUnlocksAsync(
-        UdpClient udp,
-        IPEndPoint endpoint,
-        ControlSessionState state,
-        int playerStateChannel,
-        Func<int> nextReliableSequence,
-        IReadOnlyList<string> functionIds,
-        Func<int> getJitterClockMs,
-        CancellationToken ct,
-        int delayMs = 150,
-        Action<string>? log = null)
-    {
-        int sent = 0;
-        int lastSeq = 0;
-        foreach (string functionId in functionIds)
-        {
-            if (string.IsNullOrWhiteSpace(functionId)) continue;
-            var outgoing = state.ReserveActorPacket();
-            lastSeq = nextReliableSequence();
-            var packet = ActorRpcPacket.Create(
-                state.BasisPacket,
-                outgoing.Sequence,
-                outgoing.ClientAck,
-                outgoing.ClientHistory,
-                playerStateChannel,
-                lastSeq,
-                functionIndex: ClientFunctionUnlockFn,
-                functionCount: PlayerStateFunctionCount,
-                writeArgs: w => WriteFName(w, functionId),
-                jitterClockMs: getJitterClockMs(),
-                frameTime: outgoing.FrameTime);
-            state.TrackReliablePacket(outgoing.Sequence, packet, Environment.TickCount64);
-            await udp.SendAsync(packet, endpoint, ct);
-            sent++;
-            if (log is not null && sent % 25 == 0)
-                log($"function unlocks: {sent}/{functionIds.Count}");
-            if (delayMs > 0)
-                await Task.Delay(delayMs, ct);
-        }
-        return (lastSeq + 1) & 0x3FF;
-    }
-
-    /// <summary>
     /// Quests a new account counts as done: the skipped prologue (q1000xx and q1100xx, F-49), out of the
     /// quests that unlock something.
     /// </summary>

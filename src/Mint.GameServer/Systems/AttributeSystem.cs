@@ -18,6 +18,14 @@ internal static class AttributeSystem
         (203, "DefUp", 0), (205, "DefAdd", 0), (287, "UnbalIntensityBase", 0), (303, "HealUp", 0),
     ];
 
+    /// <summary>Suit of the cartridge and how many pieces of the board count for it.</summary>
+    public static (string? Suit, int Pieces) Suit(GameDataManager data, IReadOnlyList<PlayerModule> modules)
+    {
+        var fitted = modules.Select(m => data.Equipment.Modules.GetValueOrDefault(m.ItemId)).Where(m => m is not null).ToList();
+        return fitted.FirstOrDefault(m => m!.Core) is { } core && data.Equipment.Suits.TryGetValue(core.Suit, out var suit)
+            ? (core.Suit, fitted.Count(m => !m!.Core && suit.Shapes.Contains(m.Shape, StringComparer.OrdinalIgnoreCase))) : (null, 0);
+    }
+
     public static CharacterStats Total(GameDataManager data, string characterId, CharacterStats own, PlayerFork? fork, IReadOnlyList<PlayerModule> modules, IEnumerable<string>? home = null)
     {
         var t = data.Equipment;

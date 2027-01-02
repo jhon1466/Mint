@@ -168,6 +168,21 @@ internal static class LikeabilityCheck
         Expect(Many(fresh, ["SpecialGift_ticket"], [51]).Player is null && Many(fresh, ["SpecialGift_ticket", "SpecialGift_ticket"], [30, 30]).Player is null &&
             Many(fresh, ["SpecialGift_ticket"], [-1]).Player is null && Many(fresh, [], []).Player is null && Many(fresh, ["Annulith"], [1]).Player is null, "gifts not owned or wrong");
         while (Gift(gifts, "SpecialGift_ticket", later).Player is { } more) gifts = more;
+        // Every reward of every character: taken once. The tables have none for 1043, not released, nor for the contacts that are not characters (E-148).
+        foreach (var info in data.Likeability.Roles.Values.Where(r => r.Id != "1043" && r.Id.All(char.IsAsciiDigit)))
+        {
+            var all = gifts with { Characters = [.. (gifts.Characters ?? []).Where(c => c.CharacterId != info.Id), (gifts.Characters ?? [])[0] with { CharacterId = info.Id }],
+                Likeability = new PlayerLikeability(Roles: [new LikeabilityRole(info.Id, 0, info.Levels.Count)]) };
+            for (int level = 1; level <= info.Levels.Count; level++)
+            {
+                if (info.Levels[level - 1].DropId is null) continue;
+                var won = Ask(all, 11, later, Wrapper.Name(info.Id), Wrapper.Int32(level));
+                if (won.Player is null) { Expect(false, $"reward {level} of {info.Id}: {won.Description}"); continue; }
+                Expect(won.Messages.Count > 1, $"reward {level} of {info.Id} gives nothing");
+                Expect(Ask(won.Player, 11, later, Wrapper.Name(info.Id), Wrapper.Int32(level)).Player is null, $"reward {level} of {info.Id} taken twice");
+                all = won.Player;
+            }
+        }
         Expect(LikeabilitySystem.Roles(data, gifts).Single(r => r.RoleId == "1033").Level <= 10, "last level");
         Expect(Ask(player, 9, story, Wrapper.Name("1019_2_1")).Player is null && Ask(player, 8, story, Wrapper.Name("1033_2_1"), Wrapper.Int32(0)).Player is null, "sentences out of order");
 
@@ -252,6 +267,9 @@ internal static class LikeabilityCheck
             Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             foreach (string part in new[] { file, file + "-wal", file + "-shm" }) if (File.Exists(part)) File.Delete(part);
         }
+
+        foreach (var (character, role) in new[] { ("1052", "1029"), ("1054", "1005"), ("1055", "1014") })
+            Expect(data.Likeability.RoleOf(character)?.Id == role, $"bond of {character}: {data.Likeability.RoleOf(character)?.Id}"); // E-139
 
         // What real accounts find in their phone; always on a copy.
         if (accountsCopy is not null)

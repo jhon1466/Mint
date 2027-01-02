@@ -51,20 +51,34 @@ Private server for **NTE: Neverness To Everness** to play solo on your own PC (g
 
 ---
 
+## What you can do
+
+- **Play the story** from the prologue, with its cutscenes, trial characters and map changes, plus side and character quests. 233 quests have all their steps implemented.
+- **Use 29 characters**, with up to 6 teams, awakenings, weapons, modules, outfits, and bonds with gifts.
+- **Explore the city**: towers and phone booths for fast travel, chests, map pickups, anomalies and world bosses.
+- **Drive**: buy cars and motorbikes, call them on the street, repair them and enter races.
+- **Live in the city**: buy a house, place furniture and invite characters. There is also an amusement park, shops and the Tycoon level.
+- **Earn rewards**: gacha, mail, achievements, daily tasks, the guide and the free pass.
+- **Go at your own pace**: start from zero, or use GM Tools to give yourself characters, items and levels.
+
+Everything is saved on your PC. Some parts still have bugs: [Status](#status) lists what has been seen working and what has not.
+
+---
+
 ## Recommended setup: Mint GM Tools
 
-You do not need .NET, Rust or Node, and there is nothing to compile. The app is in Spanish.
+You do not need .NET, Rust or Node, and there is nothing to compile. The app is available in Spanish, English, Chinese, Japanese and Korean.
 
 1. Download `Mint-GM-Tools.exe` from the [latest release](https://github.com/jhon1466/Mint/releases/latest) and open it. It asks for administrator rights because it needs the `hosts` file and port 443.
-2. In **Servidor**, press **Buscar actualizaciones** to install the server.
-3. Check the **game folder**, choose a **save** (*Partida*) and press **Iniciar Mint**.
-4. Press **Abrir el juego**, and the official launcher will open. Choose the **HD** edition, log in with your usual account (for example, with Google) and enter.
+2. In **Server**, press **Check for updates** to install the server.
+3. Check the **game folder**, choose a **save** and press **Start Mint**.
+4. Press **Launch game**, and the official launcher will open. Choose the **HD** edition, log in with your usual account (for example, with Google) and enter.
 
 | Save | How it starts |
 |---|---|
-| Historia | From the prologue |
-| Cuenta nueva sin prólogo | Level 1, no prologue |
-| La de siempre | Everything unlocked |
+| Story | From the prologue |
+| New account without prologue | Level 1, no prologue |
+| Classic | Everything unlocked |
 
 Mint **does not modify game files**. While it runs, it adds a few lines marked `# Mint` to the Windows `hosts` file and removes them when stopped. To go back to the official server, stop Mint and open the game normally.
 
@@ -87,6 +101,9 @@ Mint **does not modify game files**. While it runs, it adds a few lines marked `
 - **Server**: installs, updates, starts and stops Mint, opens the game and shows the logs. Accounts are backed up before updating.
 - **Give and upgrade**: characters, weapons, items, outfits and vehicles, with search and icons. If you are playing, they arrive right away.
 - **Progress**: account level, character level, breakthrough and awakening, and teleports.
+- **Teams and builds**: set up a full build, organise teams, assign weapons and modules, and work out which materials you still need.
+- **Bonds and tier list**: check your bond with each character and make your own ranking.
+- **Languages**: Spanish, English, Chinese, Japanese and Korean. The server and GM Tools update themselves.
 - **Accounts**: inventory, stuck quests, and account deletion with a backup.
 
 ---
@@ -104,26 +121,45 @@ Mint **does not modify game files**. While it runs, it adds a few lines marked `
 
 ## Status
 
-### Seen working in the game
-- [x] Entering the world and moving
-- [x] Team of 4 and switching characters with keys 1-4
-- [x] Prologue and first story quests
-- [x] Basic combat and skill cooldowns
+Mint changes almost every day. Each version passes 26 groups of automatic checks before it is published.
 
-### Implemented, not yet confirmed in the game
+### Seen working in the game
+
+- [x] Entering the world, moving and switching characters with keys 1-4
+- [x] Prologue, first story chapters and map changes
+- [x] Combat, skill cooldowns and ultimates
+- [x] Several teams, and choosing or changing awakenings
+- [x] Gacha and its board
+- [x] Travelling from the map to towers and phone booths
+- [x] Guarded chests and anomalies with their rewards
+- [x] World boss: the whale, with its reward
+- [x] Motorbikes and cars: calling and driving them
+- [x] Pukaland park: haunted house, shooting range and carousel
+- [x] Gifts to characters, selfie mode and drone
+- [x] GM Tools: items you are given count as earned by playing
+
+### Implemented, not yet fully confirmed in the game
+
+- [ ] Houses: furniture, comfort, guests and their actions; aquarium
 - [ ] Character, weapon and module upgrades
-- [ ] Gacha, shops, mail, achievements, dailies, guide and free pass
-- [ ] Vehicles, taxi, deliveries and races
-- [ ] Houses, aquarium, fishing and your own shop
-- [ ] Dungeons, weekly bosses and the abyss
+- [ ] Shops, mail, achievements, dailies, guide and free pass
+- [ ] Races, taxi, deliveries, repairs and garage
+- [ ] Tycoon, your own shop and fishing
+- [ ] Dungeons, weekly bosses, the abyss and the other world bosses
+- [ ] The other Pukaland rides and the claw machine
 - [ ] Character lessons and limited-time events
 
 ### Not working yet
-- [ ] Final tower, anomaly domains, divination, bank robbery, volleyball and auctions
+
+- [ ] Final tower, divination, bank robbery, volleyball and auctions
 - [ ] Many city minigames and seasonal events
-- [ ] Some enemies are invisible and some quests may get stuck
+- [ ] Some unique skills of 10 characters, such as Nanally's aimed shot
+- [ ] Showing vehicles at home
+- [ ] Some enemies may be invisible and some quests may get stuck
 - [ ] Multiplayer: Mint is for one person
 - [ ] Real-money purchases and the paid pass: these will not be added
+
+Found a bug? Tell us on [Discord](https://discord.gg/sfPVdxpv98): many fixes come from what players report.
 
 ---
 

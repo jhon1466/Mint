@@ -71,17 +71,33 @@ internal static class HomeCheck
         // Placing, moving and storing a bed.
         var here = HomeSystem.Transform(new Place(0, 0, 0, 1, 100, 200, 300));
         var there = HomeSystem.Transform(new Place(0, 0, 0, 1, 150, 200, 300));
-        Wrapper[] Lay(string item, Wrapper from, Wrapper to) => [Wrapper.Name(item), from, to, to, Wrapper.Name("None"), Wrapper.Name("None"), Wrapper.Bool(false), Wrapper.Name(House)];
+        // The order in which the game reads them (0xA0F3280): piece, where it was, where it goes, the same again, house, and two more that Mint does not need (E-146).
+        Wrapper[] Lay(string item, Wrapper from, Wrapper to) => [Wrapper.Name(item), from, to, to, Wrapper.Name(House), Wrapper.Int32(0), Wrapper.Bool(false)];
         Expect(Ask(owner, HomeSystem.PlaceItem, Lay(BedItem, here, here)).Player is null, "furniture outside of the house");
         Ask(owner, HomeSystem.EnterRoom, Wrapper.Name(House));
         Expect(room == House, $"in room {room}");
         var laid = Ask(owner, HomeSystem.PlaceItem, Lay(BedItem, here, here));
         var with = laid.Player ?? owner;
         Expect(Has(with, BedItem) == 1 && Rows(with, "FurnitureLayoutDataRec") == Rows(owner, "FurnitureLayoutDataRec") + 1 && HomeSystem.Of(with).Comfort == HomeSystem.Of(owner).Comfort + t.Attributes[BedItem].Comfort, $"bed: {laid.Description}");
+        // What the screen of the house reads: written as the official server does (F-370).
+        string Bits(StateField field) { var w = new BitWriter(); field.Write(w); var raw = w.ToRawBytes(); return string.Concat(Enumerable.Range(0, w.Position).Select(i => raw[i / 8] >> (i % 8) & 1)); }
+        PlayerProfile Furnished(params string[] items) => owner with { Events = (owner.Events ?? PlayerEvents.Empty) with { Home = HomeSystem.Of(owner) with { Houses = [House], Placed = [.. items.Select(i => new PlacedFurniture(House, i, [0, 0, 0, 1, 0, 0, 0, 1, 1, 1]))] } } };
+        if (File.Exists("temp/room_official.txt"))
+        {
+            string official = File.ReadAllText("temp/room_official.txt"), ours = Bits(HomeSystem.Rooms(data, Furnished("SF_0010", "Furniture_cabinet_0012", "Furniture_teapoy_006", "Furniture_Ornament_051_TV", "SF_0018", "SF_0001",
+                "Furniture_Chair_001", "Furniture_Bed_001", "SF_0016", "SF_0012", "SF_0003", "SF_0002")));
+            // The saved evidence lacks the piece that was split between two packets: all the rest has to be equal around that gap.
+            int head = official.Zip(ours).TakeWhile(p => p.First == p.Second).Count(), tail = official.Reverse().Zip(ours.Reverse()).TakeWhile(p => p.First == p.Second).Count();
+            Expect(ours.Length - official.Length == 257 && head + tail >= official.Length, $"rooms: {ours.Length} bits, official {official.Length}, equal {head} and {tail}");
+        }
+        var told = new List<Outgoing>();
+        HomeSystem.Follow(data, owner, with, told);
+        Expect(told is [StateField { Handle: HomeSystem.RoomsHandle } news] && Bits(news) != Bits(HomeSystem.Rooms(data, owner)), "comfort of the house after placing a piece");
         Expect(Ask(with, HomeSystem.PlaceItem, Lay(BedItem, here, here)).Player is null or { Items: not null } && Has(Ask(with, HomeSystem.PlaceItem, Lay(BedItem, here, here)).Player ?? with, BedItem) == 1, "the same bed again takes nothing");
         var moved = Ask(with, HomeSystem.PlaceItem, Lay(BedItem, here, there));
         Expect(Has(moved.Player, BedItem) == 1 && HomeSystem.Of(moved.Player ?? with).Placed.Count(p => p.Item == BedItem) == 1 && HomeSystem.Of(moved.Player ?? with).Placed.Any(p => p.At[4] == 150), $"move: {moved.Description}");
-        var stored = Ask(moved.Player ?? with, HomeSystem.StoreItem, Wrapper.Name(BedItem), there, Wrapper.Name("None"));
+        var stored = Ask(moved.Player ?? with, HomeSystem.StoreItem, Wrapper.Name(BedItem), there, Wrapper.Name(House));
+        Expect(Ask(with, HomeSystem.PlaceItem, Wrapper.Name(BedItem), here, there, there, Wrapper.Name("bigword_LL_1"), Wrapper.Int32(0), Wrapper.Bool(false)).Player is null, "furniture for another house");
         Expect(Has(stored.Player, BedItem) == 2 && Replied(stored, HomeSystem.RoomReplyFn) && HomeSystem.Of(stored.Player ?? with).Comfort == HomeSystem.Of(with).Comfort, $"store: {stored.Description}");
         Expect((stored.Player?.Obtained?.GetValueOrDefault(BedItem.ToLowerInvariant()) ?? 0) == 2, "stored furniture counts as new");
         Expect(Ask(owner, HomeSystem.PlaceItem, Lay("gold", here, here)).Player is null && Ask(owner, HomeSystem.PlaceItem, Lay("Furniture_Bed_002", here, here)).Player is null, "furniture that is not in the bag");
@@ -230,12 +246,24 @@ internal static class HomeCheck
         Expect(HomeSystem.Of(Ask(settled, HomeSystem.Invite, Move("bigword_LL_1", "1019", 0)).Player ?? settled).Guests.Count == 2, "two guests in a house for two");
         Expect(Ask(lodged, HomeSystem.SendAway, Wrapper.Name("bigword_LL_1"), Wrapper.Name("1075")).Player is null
             && HomeSystem.Of(Ask(lodged, HomeSystem.SendAway, Wrapper.Name(House), Wrapper.Name("1075")).Player ?? lodged).Guests.Count == 0, "guest sent away");
-        Expect(HomeSystem.Spot(data, new PlayerGuest(House, "1075", 0), arriving: true) is { } door && Math.Abs(door.X + 174046.89) < 0.1 && HomeSystem.Spot(data, new PlayerGuest(House, "1075", 0), arriving: false) != door, "place of the guest");
-        // The feet of a guest touch the floor in every house (E-127).
-        double At(string house, int index, bool arriving) => HomeSystem.Spot(data, new PlayerGuest(house, "1075", index), arriving) is { } spot ? spot.Z : double.NaN;
-        Expect(Math.Abs(At(House, 0, true) - At(House, 0, false)) < 3 && Math.Abs(At("bigword_LL_1", 0, true) - At("bigword_LL_1", 0, false)) < 3 && Math.Abs(At("bigword_LL_1", 0, true) - 11548) < 3
-            && Math.Abs(At("bigword_LL_2", 0, false) - 20510) < 3 && Math.Abs(At("bigword_LLL_1", 0, true) - At("bigword_LLL_1", 0, false)) < 3 && Math.Abs(At("bigword_LL_3", 3, true) - 23672) < 4, "floor of the guests");
-        Expect(t.Guests.Values.All(g => g.Body.Contains("ompanion")) && HomeSystem.HalfHeight(t.Guests["1075"].Body) == 76 && HomeSystem.HalfHeight("BP_CompanionCharacter_003_C") == 88, "height of the guests");
+        // The answer goes before the new list, or the client does not find who has to leave (E-147).
+        foreach (var answer in new[] { guest, changed, Ask(lodged, HomeSystem.SendAway, Wrapper.Name(House), Wrapper.Name("1075")) })
+            Expect(answer.Messages.Count >= 2 && answer.Messages[0] is StateRpc { Function: HomeSystem.RoomReplyFn } && answer.Messages.Skip(1).Any(m => m is StateRpc), "the answer about a guest goes first");
+        // Beside the guest: the bits of a request of the client of 02/01 (F-371).
+        var ask = new BitWriter();
+        new RpcWriter(ask).Text(QuestSystem.BigWorld);
+        ask.WriteBit(true);
+        foreach (double v in new[] { 0, 0, 0.6241039427780505, -172803.38141101153, 118600, 10837, 1, 1, 1 }) ask.WriteUInt64(BitConverter.DoubleToUInt64Bits(v));
+        new RpcWriter(ask).VarList(1);
+        Expect(ask.Position == 851, $"request to go beside the guest: {ask.Position} bits");
+        Outcome Beside(string room, double x) => HomeSystem.Beside(owner, new RpcReader(new BitReader(ask.ToRawBytes()), ask.Position), room, (x, 118600, 10837));
+        Expect(Beside(House, -172700).Messages is [TransferOrder { LoadingType: 1, Silent: false } go] && go.Point.Transform.StartsWith("-172803.381411,118600.000000,10837.000000|0.000000,77.2", StringComparison.Ordinal), "beside the guest");
+        Expect(Beside("", -172700).Player is null && Beside(House, -160000).Player is null, "moved outside of the house");
+        Expect(HomeSystem.Tools.All(e => data.Kits.Of(e) is { Grants.Count: 1, Seconds: < 0 }), "water gun and spray");
+        // The game opens and removes the body of a guest by itself (0xA10B640, 0xA0F6A90): one from the server would be a second one that stays (E-147).
+        foreach (var answer in new[] { guest, changed, Ask(lodged, HomeSystem.SendAway, Wrapper.Name(House), Wrapper.Name("1075")) })
+            Expect(answer.Messages.All(m => m is StateRpc or StateField), $"only data for the guests: {string.Join(" ", answer.Messages.Select(m => m.GetType().Name))}");
+        Expect(typeof(Mint.GameServer.World.WorldServer).GetMethods(System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).All(m => !m.Name.Contains("Guest")), "the server opens bodies for the guests");
         var page = Ask(owner, HomeSystem.ScreenClosed);
         Expect(Replied(page, HomeSystem.ManualFn) && Ask(page.Player ?? owner, HomeSystem.ScreenClosed) is { Player: not null, Messages.Count: 0 }, $"page of the manual once: {page.Description}");
 
@@ -262,7 +290,7 @@ internal static class HomeCheck
         sea = AquariumSystem.Complete(data, Catch(Catch(Catch(sea, kept, 900001, true), choosy, 900002, true), kept, 900003, false));
         Expect(sea.Items!.First(i => i.Serial == 900001).Life is { Food: 1, Health: > 500 }, "health of a fish");
         var spot = new Place(0, 0, 0, 1, 50, 60, 70);
-        var basin = Ask(sea, HomeSystem.PlaceItem, Wrapper.Name("Furniture_Fishtank_001"), HomeSystem.Transform(spot), HomeSystem.Transform(spot), Wrapper.Bool(false), Wrapper.Name("None"));
+        var basin = Ask(sea, HomeSystem.PlaceItem, Wrapper.Name("Furniture_Fishtank_001"), HomeSystem.Transform(spot), HomeSystem.Transform(spot), HomeSystem.Transform(spot), Wrapper.Name(House));
         Expect(basin.Player is not null, $"aquarium: {basin.Description}");
         Wrapper Fish(uint serial) => new(14, Wrapper.Name($"{InventorySystem.StackSolt}-{serial}").Data);
         Wrapper Tank = Wrapper.Name("Furniture_Fishtank_001"), There = HomeSystem.Transform(spot);
@@ -291,7 +319,7 @@ internal static class HomeCheck
         Expect(Ask(two, AquariumSystem.TakeOut, Tank, There, Fish(900001)).Player is { } dry && !AquariumSystem.Swims(Of(dry, 900001)) && HomeSystem.Of(dry).Tanks![0].Fish.Count == 1, "fish out");
         Expect(Ask(two, AquariumSystem.ChangeStyle, Tank, There, Wrapper.Int32(1)).Player is { } other && HomeSystem.Of(other).Tanks![0] is { Style: 1, Fish.Count: 0 }, "style");
         var next = new Place(0, 0, 0, 1, 90, 60, 70);
-        var carried = Ask(two, HomeSystem.PlaceItem, Tank, There, HomeSystem.Transform(next), Wrapper.Bool(false), Wrapper.Name("None")).Player ?? two;
+        var carried = Ask(two, HomeSystem.PlaceItem, Tank, There, HomeSystem.Transform(next), HomeSystem.Transform(next), Wrapper.Name(House)).Player ?? two;
         Expect(HomeSystem.Of(carried).Tanks![0].At[4] == 90 && Of(carried, 900001).Life!.At![4] == 90, "aquarium moved");
         var emptied = Ask(two, HomeSystem.StoreItem, Tank, There).Player ?? two;
         Expect(HomeSystem.Of(emptied).Tanks!.Count == 0 && !AquariumSystem.Swims(Of(emptied, 900001)), "aquarium put away");

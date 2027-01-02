@@ -151,28 +151,6 @@ internal static class HomeSystem
         w.WriteUInt16((ushort)(Of(player).Decorator ? 1 : 0));
         if (Of(player).Decorator) RpcWriter.RawName(w, DecorationPage);
     });
-    /// <summary>Where a guest stands: one point for each place of the house.</summary>
-    internal static Place? Spot(GameDataManager data, PlayerGuest guest, bool arriving)
-    {
-        if (!data.Homes.Guests.ContainsKey(guest.Character) || !data.Homes.Houses.TryGetValue(guest.Room, out var house)) return null;
-        var points = arriving ? house.Arrive : house.Stay;
-        return points.Count > 0 && data.Homes.Points.TryGetValue(points[guest.Index % points.Count], out var at) ? at with { Z = Floor(data, guest.Room, at.Z) } : null;
-    }
-
-    /// <summary>
-    /// The floor under a point (E-127). Some points are on it and others up to one metre above, depending on the house; the official
-    /// server lets the body fall. It is the level, just below the point, on which most of the furniture that comes with the house stands.
-    /// </summary>
-    internal static double Floor(GameDataManager data, string room, double z)
-    {
-        var levels = (data.Homes.Spots.GetValueOrDefault(room) ?? []).Select(s => s.At.Z).Where(l => l - z is >= -115 and <= 4).ToList();
-        return levels.Count == 0 ? z : levels.OrderByDescending(l => levels.Count(o => Math.Abs(o - l) <= 3)).ThenByDescending(l => l).First();
-    }
-
-    /// <summary>Half of the height of a body: CollisionCylinder of its BP_CompanionCharacter; those that do not say it have that of the base.</summary>
-    internal static double HalfHeight(string body) =>
-        new[] { ("BP_NPC_011_companion_base", 74d), ("BP_Companion_Character_031", 83), ("BP_CompanionCharacter_001", 80), ("BP_CompanionCharacter_004", 76), ("BP_CompanionCharacter_009", 87), ("BP_CompanionCharacter_024", 92), ("BP_CompanionCharacter_026", 82), ("BP_CompanionCharacter_027", 75), ("BP_CompanionCharacter_028", 76) }
-            .Where(h => body.Contains(h.Item1, StringComparison.OrdinalIgnoreCase)).Select(h => h.Item2).FirstOrDefault(88);
     /// <summary>State of every special piece that the account knows about: FFurnitureActivateState.</summary>
     static (string, Action<BitWriter>) States(GameDataManager data, PlayerProfile player) => ("FurnitureActivateStates", w =>
     {
@@ -236,11 +214,76 @@ internal static class HomeSystem
     internal static PlayerProfile Placed(GameDataManager data, PlayerProfile player, IReadOnlyList<PlacedFurniture> placed)
     {
         var home = Of(player) with { Placed = placed };
-        int comfort = placed.Sum(p => data.Homes.Attributes.GetValueOrDefault(p.Item).Comfort);
+        int comfort = placed.GroupBy(p => p.Room, StringComparer.OrdinalIgnoreCase).Select(r => ComfortOf(data, r)).DefaultIfEmpty(0).Max();
         player = With(player, home with { Comfort = Math.Max(home.Comfort, comfort) });
         if (data.Homes.Of(Bed) is { } bed && !Piece(player, bed.Id).Met && placed.Any(p => data.Homes.Furniture.GetValueOrDefault(p.Item)?.Kind is "EBed"))
             player = With(player, Piece(player, bed.Id) with { Met = true });
         return player;
+    }
+
+    static int ComfortOf(GameDataManager data, IEnumerable<PlacedFurniture> pieces) => pieces.Sum(p => data.Homes.Attributes.GetValueOrDefault(p.Item).Comfort);
+
+    /// <summary>PlayerState.RoomDetailArray: number of the field in the capture of 27/12 (F-370).</summary>
+    public const uint RoomsHandle = 146;
+
+    /// <summary>
+    /// Each house with its comfort now and its pieces. The screens of the house read the comfort only from here (0xA0E5260);
+    /// MaxComfort is the best that there has been. The official server leaves out the places of the pieces.
+    /// </summary>
+    internal static StateField Rooms(GameDataManager data, PlayerProfile player) => new(RoomsHandle, w =>
+    {
+        var houses = Of(player).Houses;
+        w.WriteUInt16((ushort)houses.Count);
+        uint handle = 0;
+        foreach (string house in houses)
+        {
+            var pieces = Of(player).Placed.Where(p => Same(p.Room, house)).ToList();
+            w.WritePackedUInt32(++handle);
+            RpcWriter.RawName(w, house);
+            w.WritePackedUInt32(++handle);
+            w.WriteInt32(ComfortOf(data, pieces));
+            w.WritePackedUInt32(++handle);
+            w.WriteUInt16((ushort)pieces.Count);
+            for (int i = 0; i < pieces.Count; i++)
+            {
+                w.WritePackedUInt32((uint)i + 1);
+                RpcWriter.RawName(w, pieces[i].Item);
+            }
+            w.WritePackedUInt32(0);
+            handle++; // FurnitureTransformList
+        }
+        w.WritePackedUInt32(0);
+    });
+
+    /// <summary>Every change of a house or of its pieces, whatever did it.</summary>
+    public static void Follow(GameDataManager data, PlayerProfile before, PlayerProfile after, List<Outgoing> messages)
+    {
+        if (!ReferenceEquals(Of(before).Placed, Of(after).Placed) || !ReferenceEquals(Of(before).Houses, Of(after).Houses)) messages.Add(Rooms(data, after));
+    }
+
+    /// <summary>ServerPlayerRequestTransfer: [level][transform][loading screen].</summary>
+    public const int BesideFn = 729;
+    const double BesideReach = 3000;
+    /// <summary>Effects with which the player holds the water gun or the spray; they give their ability at level 1.</summary>
+    internal static readonly string[] Tools = ["Buff_GA_Male_WaterPistol", "Buff_GA_Female_WaterPistol", "Buff_GA_Male_spray", "Buff_GA_Female_spray"];
+    /// <summary>HomeGameMode of the pawn (EHTHomeGameMode): how it holds the tool.</summary>
+    public const uint HomeGameModeHandle = 136;
+    /// <summary>What the server puts in the hand with an effect, the same for both sexes (GC_Buff_Weapon_Home_Spary and _WaterPistol, F-372).</summary>
+    internal static (string Weapon, uint Mode)? ToolOf(string effect) => !Tools.Contains(effect) ? null
+        : effect.EndsWith("spray", StringComparison.Ordinal) ? (WeaponSystem.Folder + "Weapon_Female051_Home_Spary", 2u) : (WeaponSystem.Folder + "Weapon_Female051_Home_WaterPistol", 1u);
+
+    /// <summary>Some actions with a guest begin with the player in front of it: the official server only does it inside a house (0x8597070, F-371).</summary>
+    public static Outcome Beside(PlayerProfile player, RpcReader args, string room, (double X, double Y, double Z)? from)
+    {
+        string level = args.Text();
+        var place = args.Transform();
+        int loading = args.VarList() is [int type, ..] ? type : 0;
+        if (room.Length == 0 || !Same(level, QuestSystem.MapOf(player))) return Outcome.Refuse("nobody is moved outside of a house");
+        if (!new[] { place.X, place.Y, place.Z, place.Qx, place.Qy, place.Qz, place.Qw }.All(double.IsFinite)
+            || from is { } at && Math.Sqrt(Math.Pow(at.X - place.X, 2) + Math.Pow(at.Y - place.Y, 2) + Math.Pow(at.Z - place.Z, 2)) > BesideReach) return Outcome.Refuse($"the place is not in {room}");
+        double yaw = Math.Atan2(2 * (place.Qw * place.Qz + place.Qx * place.Qy), 1 - 2 * (place.Qy * place.Qy + place.Qz * place.Qz)) * 180 / Math.PI;
+        string transform = FormattableString.Invariant($"{place.X:F6},{place.Y:F6},{place.Z:F6}|0.000000,{yaw:F6},0.000000|1.000000,1.000000,1.000000");
+        return new Outcome(player, $"beside the guest in {room} (loading type {loading})", [new TransferOrder("None", loading, new TransferPoint(level, transform))]);
     }
 
     internal static StateRpc State(GameDataManager data, PlayerProfile player) => EventSystem.Property(ComfortValue(player), States(data, player));
@@ -383,7 +426,8 @@ internal static class HomeSystem
             }
             case PutFigure: return own ? Figures(data, player, room, first, Doubles(values, 1, 3), [(GachaSystem.Int(values, 3), Word(values, 2))], values) : Outcome.Refuse("not in an own house");
             case PutFigures: return own ? Figures(data, player, room, first, Doubles(values, 1, 3), Listed(Word(values, 2)), null) : Outcome.Refuse("not in an own house");
-            case PlaceItem: return own ? Lay(data, player, room, first, At(values, 1), At(values, 2), Word(values, 4)) : Outcome.Refuse("not in an own house");
+            // The fifth value is the house, not a covering (0xA0F3280, E-146): coverings are changed with ChangeView.
+            case PlaceItem: return own && Same(Word(values, 4), room) ? Lay(data, player, room, first, At(values, 1), At(values, 2)) : Outcome.Refuse($"{first}: not in the own house {Word(values, 4)}");
             case StoreItem:
             {
                 if (!own) return Outcome.Refuse("not in an own house");
@@ -437,15 +481,15 @@ internal static class HomeSystem
                 bool known = all.Any(g => Same(g.Character, who));
                 var after = With(player, Of(player) with { Guests = [.. rest, new PlayerGuest(house.Id, info.Id, index)] });
                 if (!known) after = TycoonSystem.Add(after, "InviteCharacter");
-                return new Outcome(after, $"{info.Id} moves into {house.Id}", [EventSystem.Property(Guests(data, after)),
-                    Reply(Invite, [values[0], values[1], values[2], Wrapper.Bool(true), .. replaced is null ? Array.Empty<Wrapper>() : [Wrapper.Name(replaced.Character)]])]);
+                return new Outcome(after, $"{info.Id} moves into {house.Id}", [Reply(Invite, [values[0], values[1], values[2], Wrapper.Bool(true), .. replaced is null ? Array.Empty<Wrapper>() : [Wrapper.Name(replaced.Character)]]),
+                    EventSystem.Property(Guests(data, after))]); // the answer first: with it the client looks in its old list for the body that has to go (E-147)
             }
             case SendAway:
             {
                 string who = Word(values, 1);
                 if (Of(player).Guests.FirstOrDefault(g => Same(g.Character, who) && Same(g.Room, first)) is not { } guest) return Outcome.Refuse($"{who} does not live in {first}");
                 var after = With(player, Of(player) with { Guests = [.. Of(player).Guests.Where(g => g != guest)] });
-                return new Outcome(after, $"{who} left {guest.Room}", [EventSystem.Property(Guests(data, after)), Reply(SendAway, values[0], values[1])]);
+                return new Outcome(after, $"{who} left {guest.Room}", [Reply(SendAway, values[0], values[1]), EventSystem.Property(Guests(data, after))]);
             }
             case SetSpecial:
             {
@@ -535,7 +579,7 @@ internal static class HomeSystem
     }
 
     /// <summary>Puts a piece of the bag in the room, or moves one that is there.</summary>
-    static Outcome Lay(GameDataManager data, PlayerProfile player, string room, string item, Place from, Place to, string used)
+    static Outcome Lay(GameDataManager data, PlayerProfile player, string room, string item, Place from, Place to)
     {
         var t = data.Homes;
         if (!t.Furniture.TryGetValue(item, out var info) || !info.Room) return Outcome.Refuse($"{item} cannot be placed");
@@ -547,15 +591,9 @@ internal static class HomeSystem
             if (all.Count >= MaxPlaced || t.MaxCount.TryGetValue(info.Id, out int most) && all.Count(p => Same(p.Item, info.Id)) >= most) return Outcome.Refuse($"no more {info.Id} can be placed");
             cost.Add(new ItemCost(info.Id, 1));
         }
-        var piece = new PlacedFurniture(room, info.Id, List(to), used, moved?.Shelf);
+        var piece = new PlacedFurniture(room, info.Id, List(to), moved?.Used ?? "", moved?.Shelf);
         if (all.Any(p => !ReferenceEquals(p, moved) && Key(p) == Key(piece))) return Outcome.Refuse($"{info.Id} is already there");
-        var back = player;
-        if (!Same(moved?.Used ?? "", used))
-        {
-            if (moved is { Used.Length: > 0 }) back = Return(data, player, [moved.Used]);
-            if (used.Length > 0) cost.Add(new ItemCost(used, 1));
-        }
-        if ((cost.Count == 0 ? back : RewardSystem.Spend(back, ProgressionSystem.Merge(cost))) is not { } paid) return Outcome.Refuse($"{info.Id} is not in the bag");
+        if ((cost.Count == 0 ? player : RewardSystem.Spend(player, ProgressionSystem.Merge(cost))) is not { } paid) return Outcome.Refuse($"{info.Id} is not in the bag");
         var after = Placed(data, paid, moved is null ? [.. all, piece] : [.. all.Select(p => ReferenceEquals(p, moved) ? piece : p)]);
         var messages = new List<Outgoing>();
         if (moved is not null) after = AquariumSystem.Relocate(after, moved, piece.At, messages);

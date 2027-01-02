@@ -10,7 +10,17 @@
    "PerfectEvade"
   ],
   "Folder": "Ability_003_Sagiri",
-  "Prefix": "GA_Sagiri"
+  "Prefix": "GA_Sagiri",
+  "Granted": [
+   "Ability_003_Sagiri/GA_Sagiri_Melee|0",
+   "Ability_003_Sagiri/GA_Sagiri_Evade|1",
+   "Ability_003_Sagiri/GA_Sagiri_Skill|2",
+   "Ability_003_Sagiri/GA_Sagiri_UltraSkill|3",
+   "Ability_003_Sagiri/GA_Sagiri_Appear|255",
+   "Common/GA_Common_SpawnTimeActor|255",
+   "Ability_003_Sagiri/GA_Sagiri_QTE|255",
+   "Ability_003_Sagiri/GA_Sagiri_PerfectEvade|255"
+  ]
  },
  "1004": {
   "Abilities": [
@@ -23,7 +33,18 @@
    "PerfectEvade"
   ],
   "Folder": "Ability_004_Lacrimosa",
-  "Prefix": "GA_Lacrimosa"
+  "Prefix": "GA_Lacrimosa",
+  "Granted": [
+   "Ability_004_Lacrimosa/GA_Lacrimosa_Melee|0",
+   "Ability_004_Lacrimosa/GA_Lacrimosa_Evade|1",
+   "Ability_004_Lacrimosa/GA_Lacrimosa_Skill|2",
+   "Ability_004_Lacrimosa/GA_Lacrimosa_UltraSkill|3",
+   "Ability_004_Lacrimosa/GA_Lacrimosa_SwitchSkill|35",
+   "Common/GA_Common_SpawnTimeActor|255",
+   "Ability_004_Lacrimosa/GA_Lacrimosa_Appear|255",
+   "Ability_004_Lacrimosa/GA_Lacrimosa_QTE|255",
+   "Ability_004_Lacrimosa/GA_Lacrimosa_PerfectEvade|255"
+  ]
  },
  "1008": {
   "Abilities": [
@@ -36,7 +57,20 @@
    "PerfectEvade"
   ],
   "Folder": "Ability_008_Skia",
-  "Prefix": "GA_Skia"
+  "Prefix": "GA_Skia",
+  "Granted": [
+   "Ability_008_Skia/GA_Skia_Melee|0",
+   "Ability_008_Skia/GA_Skia_Evade|1",
+   "Ability_008_Skia/GA_Skia_Skill|2",
+   "Ability_008_Skia/GA_Skia_UltraSkill|3",
+   "Common/GA_Common_SpawnTimeActor|255",
+   "Ability_008_Skia/GA_Skia_Appear|255",
+   "Ability_008_Skia/GA_Skia_ShadowEvadeEnd|255",
+   "Ability_008_Skia/GA_Skia_ShadowEvade|255",
+   "Ability_008_Skia/GA_Skia_ShadowEvadeEnd1|255",
+   "Ability_008_Skia/GA_Skia_QTE|255",
+   "Ability_008_Skia/GA_Skia_PerfectEvade|255"
+  ]
  },
  "1010": {
   "Abilities": [
@@ -49,7 +83,17 @@
    "PerfectEvade"
   ],
   "Folder": "Ability_010_Nanally",
-  "Prefix": "GA_Nanally"
+  "Prefix": "GA_Nanally",
+  "Granted": [
+   "Ability_010_Nanally/GA_Nanally_Melee|0",
+   "Ability_010_Nanally/GA_Nanally_Evade|1",
+   "Ability_010_Nanally/GA_Nanally_Skill|2",
+   "Ability_010_Nanally/GA_Nanally_UltraSkill|3",
+   "Ability_010_Nanally/GA_Nanally_Appear|255",
+   "Common/GA_Common_SpawnTimeActor|255",
+   "Ability_010_Nanally/GA_Nanally_QTE|255",
+   "Ability_010_Nanally/GA_Nanally_PerfectEvade|255"
+  ]
  },
  "1019": {
   "Abilities": [
@@ -62,7 +106,17 @@
    "PerfectEvade"
   ],
   "Folder": "Ability_019_Mint",
-  "Prefix": "GA_Mint019"
+  "Prefix": "GA_Mint019",
+  "Granted": [
+   "Ability_019_Mint/GA_Mint019_Melee|0",
+   "Ability_019_Mint/GA_Mint019_Evade|1",
+   "Ability_019_Mint/GA_Mint019_Skill|2",
+   "Ability_019_Mint/GA_Mint019_UltraSkill|3",
+   "Common/GA_Common_SpawnTimeActor|255",
+   "Ability_019_Mint/GA_Mint019_Appear|255",
+   "Ability_019_Mint/GA_Mint019_QTE|255",
+   "Ability_019_Mint/GA_Mint019_PerfectEvade|255"
+  ]
  },
  "1020": {
   "Abilities": [
@@ -74,7 +128,17 @@
    "QTE"
   ],
   "Folder": "Ability_020_haniel",
-  "Prefix": "GA_Haniel"
+  "Prefix": "GA_Haniel",
+  "Granted": [
+   "Ability_020_haniel/GA_Haniel_Melee|0",
+   "Ability_020_haniel/GA_Haniel_Evade|1",
+   "Ability_020_haniel/GA_Haniel_Skill|2",
+   "Ability_020_haniel/GA_Haniel_UltraSkill|3",
+   "Common/GA_Common_SpawnTimeActor|255",
+   "Ability_020_haniel/GA_Haniel_QTE|255",
+   "Ability_020_haniel/GA_Haniel020_PerfectEvade|255",
+   "Ability_020_haniel/GA_Haniel_Appear|255"
+  ]
  },
  "1021": {
   "Abilities": [
@@ -87,7 +151,17 @@
    "PerfectEvade"
   ],
   "Folder": "Ability_021_Edgar",
-  "Prefix": "GA_Edgar"
+  "Prefix": "GA_Edgar",
+  "Granted": [
+   "Ability_021_Edgar/GA_Edgar_Melee|0",
+   "Ability_021_Edgar/GA_Edgar_Evade|1",
+   "Ability_021_Edgar/GA_Edgar_Skill|2",
+   "Ability_021_Edgar/GA_Edgar_UltraSkill|3",
+   "Ability_021_Edgar/GA_Edgar_QTE|255",
+   "Ability_021_Edgar/GA_Edgar_PerfectEvade|255",
+   "Common/GA_Common_SpawnTimeActor|255",
+   "Ability_021_Edgar/GA_Edgar_Appear|255"
+  ]
  },
  "1023": {
   "Abilities": [
@@ -100,7 +174,22 @@
    "PerfectEvade"
   ],
   "Folder": "Ability_023_Cang",
-  "Prefix": "GA_Cang"
+  "Prefix": "GA_Cang",
+  "Granted": [
+   "Ability_023_Cang/GA_Cang_Melee|0",
+   "Ability_023_Cang/GA_Cang_Evade|1",
+   "Ability_023_Cang/GA_Cang_Skill|2",
+   "Ability_023_Cang/GA_Cang_UltraSkill|3",
+   "Common/GA_Common_SpawnTimeActor|255",
+   "Ability_023_Cang/GA_Cang_Appear|255",
+   "Ability_023_Cang/GA_Cang_QTE|255",
+   "Ability_023_Cang/GA_Cang_WorldPas_Fadia|255",
+   "Ability_023_Cang/GA_Cang_SpawnWordMelee|255",
+   "Ability_023_Cang/GA_Cang_SpawnWordSkillA|255",
+   "Ability_023_Cang/GA_Cang_SpawnWordSkillB|255",
+   "Ability_023_Cang/GA_Cang_PerfectEvade|255",
+   "Ability_023_Cang/GA_Cang_SkillA|2"
+  ]
  },
  "1025": {
   "Abilities": [
@@ -113,7 +202,17 @@
    "PerfectEvade"
   ],
   "Folder": "Ability_025_Hathor",
-  "Prefix": "GA_Hathor"
+  "Prefix": "GA_Hathor",
+  "Granted": [
+   "Ability_025_Hathor/GA_Hathor_Melee|0",
+   "Ability_025_Hathor/GA_Hathor_Evade|1",
+   "Ability_025_Hathor/GA_Hathor_Skill|2",
+   "Ability_025_Hathor/GA_Hathor_UltraSkill|3",
+   "Common/GA_Common_SpawnTimeActor|255",
+   "Ability_025_Hathor/GA_Hathor_Appear|255",
+   "Ability_025_Hathor/GA_Hathor_QTE|255",
+   "Ability_025_Hathor/GA_Hathor_PerfectEvade|255"
+  ]
  },
  "1033": {
   "Abilities": [
@@ -126,7 +225,17 @@
    "PerfectEvade"
   ],
   "Folder": "Ability_033_Adler",
-  "Prefix": "GA_Adler"
+  "Prefix": "GA_Adler",
+  "Granted": [
+   "Ability_033_Adler/GA_Adler_Melee|0",
+   "Ability_033_Adler/GA_Adler_Evade|1",
+   "Ability_033_Adler/GA_Adler_Skill|2",
+   "Ability_033_Adler/GA_Adler_UltraSkill|3",
+   "Common/GA_Common_SpawnTimeActor|255",
+   "Ability_033_Adler/GA_Adler_Appear|255",
+   "Ability_033_Adler/GA_Adler_QTE|255",
+   "Ability_033_Adler/GA_Adler_PerfectEvade|255"
+  ]
  },
  "1036": {
   "Abilities": [
@@ -139,7 +248,18 @@
    "PerfectEvade"
   ],
   "Folder": "Ability_036_Zankou",
-  "Prefix": "GA_Zankou"
+  "Prefix": "GA_Zankou",
+  "Granted": [
+   "Ability_036_Zankou/GA_Zankou_Melee|0",
+   "Ability_036_Zankou/GA_Zankou_Evade|1",
+   "Ability_036_Zankou/GA_Zankou_Skill|2",
+   "Ability_036_Zankou/GA_Zankou_UltraSkill|3",
+   "Ability_036_Zankou/GA_Zankou_InvisibleSkill|35",
+   "Common/GA_Common_SpawnTimeActor|255",
+   "Ability_036_Zankou/GA_Zankou_Appear|255",
+   "Ability_036_Zankou/GA_Zankou_PerfectEvade|255",
+   "Ability_036_Zankou/GA_Zankou_QTE|255"
+  ]
  },
  "1039": {
   "Abilities": [
@@ -152,7 +272,17 @@
    "PerfectEvade"
   ],
   "Folder": "Ability_039_Fadia",
-  "Prefix": "GA_Fadia"
+  "Prefix": "GA_Fadia",
+  "Granted": [
+   "Ability_039_Fadia/GA_Fadia_Melee|0",
+   "Ability_039_Fadia/GA_Fadia_Evade|1",
+   "Ability_039_Fadia/GA_Fadia_Skill|2",
+   "Ability_039_Fadia/GA_Fadia_UltraSkill|3",
+   "Common/GA_Common_SpawnTimeActor|255",
+   "Ability_039_Fadia/GA_Fadia_Appear|255",
+   "Ability_039_Fadia/GA_Fadia_QTE|255",
+   "Ability_039_Fadia/GA_Fadia_PerfectEvade|255"
+  ]
  },
  "1042": {
   "Abilities": [
@@ -165,7 +295,18 @@
    "PerfectEvade"
   ],
   "Folder": "Ability_042_BlackBird",
-  "Prefix": "GA_BlackBird"
+  "Prefix": "GA_BlackBird",
+  "Granted": [
+   "Ability_042_BlackBird/GA_BlackBird_Melee|0",
+   "Ability_042_BlackBird/GA_BlackBird_Evade|1",
+   "Ability_042_BlackBird/GA_BlackBird_Skill|2",
+   "Ability_042_BlackBird/GA_BlackBird_UltraSkill|3",
+   "Ability_042_BlackBird/GA_BlackBird_GSkill|35",
+   "Common/GA_Common_SpawnTimeActor|255",
+   "Ability_042_BlackBird/GA_BlackBird_Appear|255",
+   "Ability_042_BlackBird/GA_BlackBird_PerfectEvade|255",
+   "Ability_042_BlackBird/GA_BlackBird_QTE|255"
+  ]
  },
  "1044": {
   "Abilities": [
@@ -178,7 +319,18 @@
    "PerfectEvade"
   ],
   "Folder": "Ability_044_Eri",
-  "Prefix": "GA_Eri044"
+  "Prefix": "GA_Eri044",
+  "Granted": [
+   "Ability_044_Eri/GA_Eri044_Melee|0",
+   "Ability_044_Eri/GA_Eri044_Evade|1",
+   "Ability_044_Eri/GA_Eri044_Skill|2",
+   "Ability_044_Eri/GA_Eri044_UltraSkill|3",
+   "Ability_044_Eri/GA_Eri044_GSkill|35",
+   "Common/GA_Common_SpawnTimeActor|255",
+   "Ability_044_Eri/GA_Eri044_Appear|255",
+   "Ability_044_Eri/GA_Eri044_QTE|255",
+   "Ability_044_Eri/GA_Eri044_PerfectEvade|255"
+  ]
  },
  "1046": {
   "Abilities": [
@@ -191,7 +343,17 @@
    "PerfectEvade"
   ],
   "Folder": "Ability_046_Male",
-  "Prefix": "GA_Female046"
+  "Prefix": "GA_Female046",
+  "Granted": [
+   "Ability_046_Male/GA_Female046_Melee|0",
+   "Ability_046_Male/GA_Female046_Evade|1",
+   "Ability_046_Male/GA_Female046_Skill|2",
+   "Ability_046_Male/GA_Female046_UltraSkill|3",
+   "Common/GA_Common_SpawnTimeActor|255",
+   "Ability_046_Male/GA_Female046_Appear|255",
+   "Ability_046_Male/GA_Female046_QTE|255",
+   "Ability_046_Male/GA_Female046_PerfectEvade|255"
+  ]
  },
  "1051": {
   "Abilities": [
@@ -204,7 +366,17 @@
    "PerfectEvade"
   ],
   "Folder": "Ability_051_Female",
-  "Prefix": "GA_Female051"
+  "Prefix": "GA_Female051",
+  "Granted": [
+   "Ability_051_Female/GA_Female051_Melee|0",
+   "Ability_051_Female/GA_Female051_Evade|1",
+   "Ability_051_Female/GA_Female051_Skill|2",
+   "Ability_051_Female/GA_Female051_UltraSkill|3",
+   "Common/GA_Common_SpawnTimeActor|255",
+   "Ability_051_Female/GA_Female051_Appear|255",
+   "Ability_051_Female/GA_Female051_QTE|255",
+   "Ability_051_Female/GA_Female051_PerfectEvade|255"
+  ]
  },
  "1052": {
   "Abilities": [
@@ -217,7 +389,17 @@
    "PerfectEvade"
   ],
   "Folder": "Ability_052_Jin",
-  "Prefix": "GA_Jin"
+  "Prefix": "GA_Jin",
+  "Granted": [
+   "Ability_052_Jin/GA_Jin_Melee|0",
+   "Ability_052_Jin/GA_Jin_Evade|1",
+   "Ability_052_Jin/GA_Jin_Skill|2",
+   "Ability_052_Jin/GA_Jin_UltraSkill|3",
+   "Common/GA_Common_SpawnTimeActor|255",
+   "Ability_052_Jin/GA_Jin_Appear|255",
+   "Ability_052_Jin/GA_Jin_QTE|255",
+   "Ability_052_Jin/GA_Jin_PerfectEvade|255"
+  ]
  },
  "1054": {
   "Abilities": [
@@ -230,7 +412,17 @@
    "PerfectEvade"
   ],
   "Folder": "Ability_054_daffodill",
-  "Prefix": "GA_Daffodill"
+  "Prefix": "GA_Daffodill",
+  "Granted": [
+   "Ability_054_daffodill/GA_Daffodill_Melee|0",
+   "Ability_054_daffodill/GA_Daffodill_Evade|1",
+   "Ability_054_daffodill/GA_Daffodill_Skill|2",
+   "Ability_054_daffodill/GA_Daffodill_UltraSkill|3",
+   "Common/GA_Common_SpawnTimeActor|255",
+   "Ability_054_daffodill/GA_Daffodill_Appear|255",
+   "Ability_054_daffodill/GA_Daffodill_PerfectEvade|255",
+   "Ability_054_daffodill/GA_Daffodill_QTE|255"
+  ]
  },
  "1055": {
   "Abilities": [
@@ -243,7 +435,17 @@
    "PerfectEvade"
   ],
   "Folder": "Ability_055_Kuhara",
-  "Prefix": "GA_Kuhara"
+  "Prefix": "GA_Kuhara",
+  "Granted": [
+   "Ability_055_Kuhara/GA_Kuhara_Melee|0",
+   "Ability_055_Kuhara/GA_Kuhara_Evade|1",
+   "Ability_055_Kuhara/GA_Kuhara_Skill|2",
+   "Ability_055_Kuhara/GA_Kuhara_UltraSkill|3",
+   "Common/GA_Common_SpawnTimeActor|255",
+   "Ability_055_Kuhara/GA_Kuhara_Appear|255",
+   "Ability_055_Kuhara/GA_Kuhara_QTE|255",
+   "Ability_055_Kuhara/GA_Kuhara_PerfectEvade|255"
+  ]
  },
  "1057": {
   "Abilities": [
@@ -256,7 +458,19 @@
    "PerfectEvade"
   ],
   "Folder": "Ability_057_Akane",
-  "Prefix": "GA_Akane"
+  "Prefix": "GA_Akane",
+  "Granted": [
+   "Ability_057_Akane/GA_Akane_Melee|0",
+   "Ability_057_Akane/GA_Akane_Evade|1",
+   "Ability_057_Akane/GA_Akane_Skill|2",
+   "Ability_057_Akane/GA_Akane_UltraSkill|3",
+   "Ability_057_Akane/GA_Akane_Skill_Gitar|35",
+   "Ability_057_Akane/GA_Akane_Skill_instead_PlayMontage|255",
+   "Common/GA_Common_SpawnTimeActor|255",
+   "Ability_057_Akane/GA_Akane_QTE|255",
+   "Ability_057_Akane/GA_Akane_PerfectEvade|255",
+   "Ability_057_Akane/GA_Akane_Appear|255"
+  ]
  },
  "1070": {
   "Abilities": [
@@ -269,7 +483,20 @@
    "PerfectEvade"
   ],
   "Folder": "Ability_070_Mitsuki",
-  "Prefix": "GA_Mitsuki"
+  "Prefix": "GA_Mitsuki",
+  "Granted": [
+   "Ability_070_Mitsuki/GA_Mitsuki_Melee|0",
+   "Ability_070_Mitsuki/GA_Mitsuki_Evade|1",
+   "Ability_070_Mitsuki/GA_Mitsuki_Skill|2",
+   "Ability_070_Mitsuki/GA_Mitsuki_UltraSkill|3",
+   "Ability_070_Mitsuki/GA_Mitsuki_SwimJump|41",
+   "Common/GA_Common_SpawnTimeActor|255",
+   "Ability_070_Mitsuki/GA_Mitsuki_Appear|255",
+   "Ability_070_Mitsuki/GA_Mitsuki_QTE|255",
+   "Ability_070_Mitsuki/GA_Mitsuki_PerfectEvade|255",
+   "Ability_070_Mitsuki/GA_Mitsuki_PerfectEvadeAtkBullet|255",
+   "Ability_070_Mitsuki/GA_Mitsuki_PerfectEvadeAtkBullet_Power|255"
+  ]
  },
  "1071": {
   "Abilities": [
@@ -281,7 +508,19 @@
    "PerfectEvade"
   ],
   "Folder": "Ability_071_Chaos",
-  "Prefix": "GA_Chaos071"
+  "Prefix": "GA_Chaos071",
+  "Granted": [
+   "Ability_071_Chaos/GA_Chaos071_Melee|0",
+   "Ability_071_Chaos/GA_Chaos_Evade|1",
+   "Ability_071_Chaos/GA_Chaos071_Skill|2",
+   "Ability_071_Chaos/GA_Chaos071_UltraSkill|3",
+   "Ability_071_Chaos/GA_Chaos071_WorldTransport|35",
+   "Common/GA_Common_SpawnTimeActor|255",
+   "Ability_071_Chaos/GA_Chaos071_Appear|255",
+   "Ability_071_Chaos/GA_Chaos071_QTE|255",
+   "Ability_071_Chaos/GA_Chaos071_PerfectEvade|255",
+   "Ability_071_Chaos/GA_Chaos071_WorldTransport_Person|255"
+  ]
  },
  "1072": {
   "Abilities": [
@@ -294,7 +533,22 @@
    "PerfectEvade"
   ],
   "Folder": "Ability_072_Radio",
-  "Prefix": "GA_Radio072"
+  "Prefix": "GA_Radio072",
+  "Granted": [
+   "Ability_072_Radio/GA_Radio072_Melee|0",
+   "Ability_072_Radio/GA_Radio072_Evade|1",
+   "Ability_072_Radio/GA_Radio072_Skill|2",
+   "Ability_072_Radio/GA_Radio072_UltraSkill|3",
+   "Common/GA_Common_SpawnTimeActor|255",
+   "Ability_072_Radio/GA_Radio072_Appear|255",
+   "Ability_072_Radio/GA_Radio072_QTE|255",
+   "Ability_072_Radio/GA_Radio072_PerfectEvade|255",
+   "Ability_072_Radio/GA_Radio072_UltraSkillLTE_AOE|255",
+   "Ability_072_Radio/Upgrade/Level4/GA_Radio072_UltraSkillLTE_AOE_Level4|255",
+   "Ability_072_Radio/GA_Radio072_QTE_BackToLTE|255",
+   "Ability_072_Radio/GA_Radio072_QTE_FrontToLTE|255",
+   "Ability_072_Radio/GA_Radio072_Skill_Throw_XiaoZhen|255"
+  ]
  },
  "1073": {
   "Abilities": [
@@ -307,7 +561,18 @@
    "PerfectEvade"
   ],
   "Folder": "Ability_073_Chiichan",
-  "Prefix": "GA_Chiichan073"
+  "Prefix": "GA_Chiichan073",
+  "Granted": [
+   "Ability_073_Chiichan/GA_Chiichan073_Melee|0",
+   "Ability_073_Chiichan/GA_Chiichan073_Evade|1",
+   "Ability_073_Chiichan/GA_Chiichan073_Skill|2",
+   "Ability_073_Chiichan/GA_Chiichan073_UltraSkill|3",
+   "Common/GA_Common_SpawnTimeActor|255",
+   "Ability_073_Chiichan/GA_Chiichan073_Appear|255",
+   "Ability_073_Chiichan/GA_Chiichan073_QTE|255",
+   "Ability_073_Chiichan/GA_Chiichan073_PerfectEvade|255",
+   "Ability_073_Chiichan/Buff/GA_Chiichan073_SpawnTimeActor|255"
+  ]
  },
  "1074": {
   "Abilities": [
@@ -320,7 +585,17 @@
    "PerfectEvade"
   ],
   "Folder": "Ability_074_Exe",
-  "Prefix": "GA_Exe"
+  "Prefix": "GA_Exe",
+  "Granted": [
+   "Ability_074_Exe/GA_Exe_Melee|0",
+   "Ability_074_Exe/GA_Exe_Evade|1",
+   "Ability_074_Exe/GA_Exe_Skill|2",
+   "Ability_074_Exe/GA_Exe_UltraSkill|3",
+   "Common/GA_Common_SpawnTimeActor|255",
+   "Ability_074_Exe/GA_Exe_Appear|255",
+   "Ability_074_Exe/GA_Exe_QTE|255",
+   "Ability_074_Exe/GA_Exe_PerfectEvade|255"
+  ]
  },
  "1075": {
   "Abilities": [
@@ -333,7 +608,21 @@
    "PerfectEvade"
   ],
   "Folder": "Ability_075_Oneiroi",
-  "Prefix": "GA_Oneiroi"
+  "Prefix": "GA_Oneiroi",
+  "Granted": [
+   "Ability_075_Oneiroi/GA_Oneiroi_Melee|0",
+   "Ability_075_Oneiroi/GA_Oneiroi_Evade|1",
+   "Ability_075_Oneiroi/GA_Oneiroi_Skill|2",
+   "Ability_075_Oneiroi/GA_Oneiroi_UltraSkill|3",
+   "Common/GA_Common_SpawnTimeActor|255",
+   "Ability_075_Oneiroi/GA_Oneiroi_Appear|255",
+   "Ability_075_Oneiroi/GA_Oneiroi_QTE|255",
+   "Ability_075_Oneiroi/GA_Oneiroi_PerfectEvade|255",
+   "Ability_075_Oneiroi/GA_TriggerSheep_Branch|255",
+   "Ability_075_Oneiroi/GA_TriggerSheep_Gun_Awaken2|255",
+   "Ability_075_Oneiroi/GA_TriggerSheep_Syringe_Awaken2|255",
+   "Ability_075_Oneiroi/GA_TriggerSheep_Trumpet_Awaken2|255"
+  ]
  },
  "1076": {
   "Abilities": [
@@ -346,7 +635,18 @@
    "PerfectEvade"
   ],
   "Folder": "Ability_076_Shinku",
-  "Prefix": "GA_Shinku"
+  "Prefix": "GA_Shinku",
+  "Granted": [
+   "Ability_076_Shinku/GA_Shinku_Melee|0",
+   "Ability_076_Shinku/GA_Shinku_Evade|1",
+   "Ability_076_Shinku/GA_Shinku_Skill|2",
+   "Ability_076_Shinku/GA_Shinku_UltraSkill|3",
+   "Common/GA_Common_SpawnTimeActor|255",
+   "Ability_076_Shinku/GA_Shinku_Appear|255",
+   "Ability_076_Shinku/GA_Shinku_QTE|255",
+   "Ability_076_Shinku/GA_Shinku_PerfectEvade|255",
+   "Ability_076_Shinku/GA_Shinku_RageMove|255"
+  ]
  },
  "1078": {
   "Abilities": [
@@ -359,7 +659,18 @@
    "PerfectEvade"
   ],
   "Folder": "Ability_078_Nitsa",
-  "Prefix": "GA_Nitsa"
+  "Prefix": "GA_Nitsa",
+  "Granted": [
+   "Ability_078_Nitsa/GA_Nitsa_Melee|0",
+   "Ability_078_Nitsa/GA_Nitsa_Evade|1",
+   "Ability_078_Nitsa/GA_Nitsa_Skill|2",
+   "Ability_078_Nitsa/GA_Nitsa_UltraSkill|3",
+   "Ability_078_Nitsa/GA_Nitsa_GSkill|35",
+   "Common/GA_Common_SpawnTimeActor|255",
+   "Ability_078_Nitsa/GA_Nitsa_Appear|255",
+   "Ability_078_Nitsa/GA_Nitsa_PerfectEvade|255",
+   "Ability_078_Nitsa/GA_Nitsa_QTE|255"
+  ]
  },
  "1090": {
   "Abilities": [
@@ -372,11 +683,30 @@
    "PerfectEvade"
   ],
   "Folder": "Ability_090_Elyms",
-  "Prefix": "GA_Elyms"
+  "Prefix": "GA_Elyms",
+  "Granted": [
+   "Ability_090_Elyms/GA_Elyms_Melee|0",
+   "Ability_090_Elyms/GA_Elyms_Evade|1",
+   "Ability_090_Elyms/GA_Elyms_Skill|2",
+   "Ability_090_Elyms/GA_Elyms_UltraSkill|3",
+   "Common/GA_Common_SpawnTimeActor|255",
+   "Ability_090_Elyms/GA_Elyms_Appear|255",
+   "Ability_090_Elyms/GA_Elyms_PerfectEvade|255",
+   "Ability_090_Elyms/GA_Elyms_QTE|255",
+   "Ability_090_Elyms/GA_Elyms_XieTongSkillA|255"
+  ]
  },
  "1091": {
   "Abilities": [],
   "Folder": "Ability_091_Radio",
-  "Prefix": "GA_Radio091"
+  "Prefix": "GA_Radio091",
+  "Granted": [
+   "Ability_072_Radio/GA_Radio072_Evade|1",
+   "Ability_091_Radio/GA_Radio091_Shoot|3",
+   "Common/GA_Common_SpawnTimeActor|255",
+   "Ability_073_Chiichan/GA_Chiichan073_Appear|255",
+   "Ability_073_Chiichan/GA_Chiichan073_QTE|255",
+   "Ability_073_Chiichan/GA_Chiichan073_PerfectEvade|255"
+  ]
  }
 }

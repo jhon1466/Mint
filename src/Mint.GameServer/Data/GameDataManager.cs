@@ -33,7 +33,8 @@ public sealed record CharacterConfig(
     string BlueprintPath);
 
 /// <summary>Where a character's gameplay abilities live under /Game/Blueprints/Abilities/Player (asset names of the installed game).</summary>
-public sealed record CharacterAbilityAssets(string Folder, string Prefix, IReadOnlyList<string> Abilities);
+/// <param name="Granted">All the abilities of its sheet in its order, as "package|key" (255: no key).</param>
+public sealed record CharacterAbilityAssets(string Folder, string Prefix, IReadOnlyList<string> Abilities, IReadOnlyList<string>? Granted = null);
 
 public sealed record CharacterSkillConfig(
     string SkillId,
@@ -101,6 +102,8 @@ public sealed class GameDataManager
     public IReadOnlyList<CharacterConfig> PlayableCharacters { get; }
     /// <summary>Protagonist of each ERoleSex value: [0] Female, [1] Male (DT_RoleSex).</summary>
     public IReadOnlyList<string> Protagonists { get; private init; } = [];
+    /// <summary>What changes its name when the protagonist stops being [0] female or [1] male: character, outfits and abilities; and the portraits.</summary>
+    public IReadOnlyList<(IReadOnlyDictionary<string, string> Names, IReadOnlyDictionary<string, string> Portraits)> SexSwaps { get; private init; } = [];
     /// <summary>Female -> male name of the protagonist's abilities (DT_RoleSexChangeDataTable).</summary>
     public IReadOnlyDictionary<string, string> MaleAbilities { get; private init; } = new Dictionary<string, string>();
     public EventTables Events { get; private init; } = new();
@@ -275,6 +278,7 @@ public sealed class GameDataManager
             Spawners = EnemySpawners.Load(configDir),
             Weapons = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(Path.Combine(configDir, "Mint", "CharacterWeapons.json"))) ?? [],
             Protagonists = protagonists,
+            SexSwaps = LoadSexSwaps(Path.Combine(configDir, "DT_RoleSexChangeDataTable.json"), protagonists),
             MaleAbilities = LoadMaleAbilities(Path.Combine(configDir, "DT_RoleSexChangeDataTable.json")),
             StatRows = LoadStatRows(Path.Combine(configDir, "PackData")),
             DropGroups = LoadDropGroups(Path.Combine(configDir, "Drop", "Client")),
@@ -398,6 +402,26 @@ public sealed class GameDataManager
         using (doc)
             return rows.TryGetProperty(characterId, out var row) && row.TryGetProperty("ElementData", out var data) &&
                 data.TryGetProperty("CharacterActorClass", out var actor) ? GetString(actor, "AssetPathName") : null;
+    }
+
+    static List<(IReadOnlyDictionary<string, string>, IReadOnlyDictionary<string, string>)> LoadSexSwaps(string path, IReadOnlyList<string> protagonists)
+    {
+        if (protagonists.Count != 2 || !TryReadRows(path, out var doc, out var rows)) return [];
+        using (doc)
+            return [.. new[] { "Female", "Male" }.Select((row, i) =>
+            {
+                Dictionary<string, string> Read(params string[] maps)
+                {
+                    var found = new Dictionary<string, string>(StringComparer.Ordinal);
+                    foreach (string map in maps)
+                        if (rows.GetProperty(row).TryGetProperty(map, out var pairs))
+                            foreach (var pair in pairs.EnumerateArray()) found[GetString(pair, "Key")] = GetString(pair, "Value");
+                    return found;
+                }
+                var names = Read("AppearanceMap", "AbilityMap", "PassiveAbilityMap");
+                names[protagonists[i]] = protagonists[1 - i];
+                return ((IReadOnlyDictionary<string, string>)names, (IReadOnlyDictionary<string, string>)Read("AvatarMap"));
+            })];
     }
 
     static Dictionary<string, string> LoadMaleAbilities(string path)

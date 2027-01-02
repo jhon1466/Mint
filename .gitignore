@@ -319,6 +319,7 @@ aes*.txt
 !/src/Mint.GameServer/Data/Configs/Character/DT_CharacterAbilityCityGroupConfig.json
 !/src/Mint.GameServer/Data/Configs/LacrimosaCollection/DT_LacrimosaCollectionData.json
 !/src/Mint.GameServer/Data/Configs/Mint/CharacterKits.json
+!/src/Mint.GameServer/Data/Configs/Mint/BornEffects.json
 !/src/Mint.GameServer/Data/Configs/Mint/Gauges.json
 !/src/Mint.GameServer/Data/Configs/Mint/TeachAwards.json
 !/src/Mint.GameServer/Data/Configs/Mint/TrialLessons.json

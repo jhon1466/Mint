@@ -28,6 +28,9 @@ public sealed class LikeabilityTables
     public Dictionary<string, ChatItem> Items { get; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>Group (contact of the phone) of each chat.</summary>
     public Dictionary<string, string> Groups { get; } = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Bond of each character (LikeabilityID of DT_Character): Hotori is 1052 and her bond is 1029 (E-139).</summary>
+    public Dictionary<string, string> OfCharacter { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public AffinityRole? RoleOf(string characterId) => Roles.GetValueOrDefault(OfCharacter.GetValueOrDefault(characterId, characterId));
     public int GiftsPerRole { get; private set; }
     public int GiftsPerDay { get; private set; }
 
@@ -55,6 +58,11 @@ public sealed class LikeabilityTables
             [.. List(v, "LevelInfo").Select(l => new AffinityLevel((int)ProgressionTables.Number(l, "MaxValue"), Named(l, "AwardId"), Names(l, "Conditions"), Named(l, "ChatItemID")))],
             [.. List(v, "LevelChatInfos").Where(c => Named(c, "ChatItemID") is not null).Select(c =>
                 ((int)ProgressionTables.Number(c, "LikeabilityLevel"), (int)ProgressionTables.Number(c, "LikeabilityValue"), Named(c, "ChatItemID")!))]));
+
+        ProgressionTables.Rows(directory, "Character/DT_Character", (id, v) =>
+        {
+            if (v.TryGetProperty("ElementData", out var element) && element.ValueKind == JsonValueKind.Object && Named(element, "LikeabilityID") is { } bond) t.OfCharacter[id] = bond;
+        });
 
         string chats = Path.Combine(directory, "LikeabilitySystem", "chatitem");
         if (!Directory.Exists(chats)) return t;

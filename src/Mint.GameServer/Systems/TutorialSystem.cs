@@ -18,12 +18,14 @@ internal static class TutorialSystem
     public const int RequestTransferFn = 215;                                              // PlayerController
     public const int ExitLevelFn = 767, UnloadLayerFn = 887;                              // PlayerState
     public const int MapTravelFn = 697;                                                   // PlayerState
-    const int ClientSpecialLoadingFn = 186, MapTravelLoading = 1;
+    const int ClientSpecialLoadingFn = 186;
+    internal const int MapTravelLoading = 1;
     public const int AddGuideFn = 569, GuideDoneFn = 687, NamingFn = 727, SetGaitFn = 827; // PlayerState
     const int ClientAddGuideFn = 219, ClientNamingSuccessFn = 342, ClientFinishedGuideFn = 461, ClientSetGaitFn = 493;
 
     // UHTCharacterStateManagerComponent, a component of every pawn.
     public const string StateComponentName = "StateManagerComponent";
+    public const int RoomPairState = 49; // RoomPairBehavior: an action with a guest
     public const int StateFunctionCount = 8, BreakStateToServerFn = 4, EnterStateToClientFn = 5, EnterStateToServerFn = 6, LevelTransferState = 24, SelfieNormalWalkState = 15, SelfieWalkState = 20, SelfieDroneState = 22, VehicleCombatState = 57;
     const int MaxNameLength = 32;
 

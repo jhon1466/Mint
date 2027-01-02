@@ -123,6 +123,14 @@ internal static class RoleCheck
             Expect(!db.MustChooseRole("old") && after.RoleLevel == 9 && after.CompletedQuests!.Count == 1 && after.Items!.SequenceEqual(before.Items!) &&
                 after.Characters!.Select(c => (c.CharacterId, c.Level)).SequenceEqual([(to, 20), ("1019", 5)]) &&
                 after.Characters![0].AbilityLevel(data.MaleAbilities[ability]) == 3 && after.Forks!.All(f => f.CharacterId != from), "progress kept after choosing");
+            // E-142: the sex can be changed later, there and back, a day apart, and nothing is lost.
+            var day = new DateTimeOffset(2027, 1, 1, 0, 0, 0, TimeSpan.Zero);
+            var changed = AccountSystem.ChangeSex(data, after, day);
+            Expect(changed is not null && changed.Sex != after.Sex && changed.Characters![0] is { Level: 20 } other && other.CharacterId == from && changed.Characters!.Count == 2 &&
+                changed.Forks!.Count == after.Forks!.Count && changed.Items!.SequenceEqual(after.Items!) && changed.Events!.SexChanged == day.UtcTicks, "change of sex");
+            Expect(changed is null || AccountSystem.ChangeSex(data, changed, day.AddHours(23)) is null, "changed twice in a day");
+            Expect(changed is null || AccountSystem.ChangeSex(data, changed, day.AddHours(25)) is { } back && back.Sex == after.Sex && back.Characters![0].CharacterId == to &&
+                back.Characters[0].AbilityLevel(data.MaleAbilities[ability]) == 3, "back to the first one");
         }
         finally { File.Delete(oldPath); }
 

@@ -84,6 +84,36 @@ public sealed partial class WorldServer
             static bool Near(float a, float b) => Math.Abs(a - b) < 0.02f;
             string[] fast = ["Buff_ReduceCD_SLY_Infinity"];
 
+            // E-143: what a character is born with, the conditions, and what those effects do when something happens.
+            string[] Names(params int[] on) => [.. data.Kits.Born("1076", on, on.Length, ["GA_Mint_Passive_1"], "upgradestar_pack_fork_yuren_2", "Suit1", 4).Select(e => e.Name)];
+            Expect(Names(1, 2, 4).SequenceEqual(["Buff_Shinku076_Level1", "Buff_Shinku076_Level2", "Buff_Shinku076_Level4", "Buff_Shinku076_Level3_extra", "Buff_Mint019_Passive1", "Buff_Fork_Bowen_1_2", "Buff_Equipment_Chaos2_4"]), $"born with {string.Join(",", Names(1, 2, 4))}");
+            Expect(session.FormationPawns.All(p => options.GetBornEffects(p.CharacterId).All(e => session.Abilities.Values.First(s => s.Pawn == p.ActorGuid).BuffOf(e.Name) is not null)), "somebody lacks what it is born with");
+            var (source, tester) = Active();
+            var around = new Situation(true, "1072", false, (id, effect) => id == "1072" && effect == "X", "GE_Player_Jin_Melee1_Damage");
+            foreach (var (need, met) in new[] { ("@playing", true), ("-@playing", false), ("@main=1072", true), ("@resting", true), ("@fight", false), ("@melee", true), ("@ultimate", false), ("1072+X", true), ("1072-X", false), ("+Nothing|@playing", true), ("?Con_Any", false) })
+                Expect(MeetsAll(tester, [need], around) == met, "condition " + need);
+            await server.GiveEffectAsync(session, source, tester, data.Kits.Of("Buff_Akane057_Passive3")!, 1, chained: true, 0);
+            Expect(tester.BuffOf("Buff_Akane057_BattleState") is not null, "an effect does not begin another one");
+            await server.RaiseAsync(session, "ENTER_BATTLE", null);
+            Expect(tester.BuffOf("Buff_Akane057_BattleState") is null, "the beginning of a fight changes nothing");
+            await server.RaiseAsync(session, "LEAVE_BATTLE", null);
+            Expect(tester.BuffOf("Buff_Akane057_BattleState") is not null, "the end of a fight changes nothing");
+            await server.RemoveEffectAsync(session, source, tester, "Buff_Akane057_Passive3", -1, timeOut: false, 0);
+
+            // E-151: the tool of an action with a guest goes in the hand, and leaves it with the effect or with the action.
+            foreach (string tool in HomeSystem.Tools)
+                foreach (bool asked in new[] { true, false })
+                {
+                    ulong hand = session.ActivePawnGuid, own = session.Weapons.TryGetValue(hand, out var usual) ? usual.ActorGuid : 0;
+                    await server.HandleEffectAsync(session, hand, AbilitySystem.ApplyEffectFn, new(tool, 0, 1));
+                    ulong lent = session.Weapons.TryGetValue(hand, out var held) ? held.ActorGuid : 0;
+                    Expect(session.RoomTool == (hand, tool) && lent != 0 && lent != own, $"{tool}: nothing in the hand");
+                    if (asked) await server.HandleEffectAsync(session, hand, AbilitySystem.RemoveEffectFn, new(tool, 0, -1));
+                    else await server.EndRoomPairAsync(session, hand);
+                    Expect(session.RoomTool is null && tester.BuffOf(tool) is null && session.Weapons.TryGetValue(hand, out var back) && back.ActorGuid != lent, $"{tool}: stays in the hand ({asked})");
+                    tester.Served.TryRemove(tool, out _);
+                }
+
             // The effects are there from the entry, without any change of quest.
             Expect(Active().Value.Story.SetEquals([.. fast, "Buff_AddEnergy_SLY_Infinity_lacrimosa", "Buff_CantUseSkill_SLY_Infinity", "Buff_CantUseUltraSkill_SLY_Infinity"]), $"on entry: {string.Join(",", Active().Value.Story)}");
             await Now("1004", [.. fast, "Buff_AddEnergy_SLY_Infinity_lacrimosa"], "q100002");

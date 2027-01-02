@@ -280,6 +280,7 @@ internal static class VisionSystem
         after = With(after, saved);
         ExplorationSystem.AddRoleExp(data, messages, before, after);
         ProgressionSystem.AddStacks(messages, before, after, RewardReason);
+        messages.Add(ProgressionSystem.Popup(rewards)); // E-145: without it nothing tells the player
         return new Outcome(after, $"{visionId} completed by {via}: {string.Join(", ", rewards.Select(r => $"{r.ItemId} x{r.Amount}"))}", messages);
     }
 
@@ -390,6 +391,7 @@ internal static class VisionSystem
         var messages = new List<Outgoing>();
         ExplorationSystem.AddRoleExp(data, messages, before, after);
         ProgressionSystem.AddStacks(messages, before, after, RewardReason);
+        messages.Add(ProgressionSystem.Popup(rewards)); // E-145: without it nothing tells the player
         return new Outcome(after, $"{id}: reward for {completed} anomalies taken", messages);
     }
 
@@ -416,6 +418,7 @@ internal static class VisionSystem
         var messages = new List<Outgoing> { new StateRpc(SoulReplyFn, w => w.Name(id)) };
         ExplorationSystem.AddRoleExp(data, messages, before, after);
         ProgressionSystem.AddStacks(messages, before, after, RewardReason);
+        messages.Add(ProgressionSystem.Popup(rewards)); // E-145: without it nothing tells the player
         return new Outcome(after, $"{id} taken: {string.Join(", ", rewards.Select(r => $"{r.ItemId} x{r.Amount}"))}", messages);
     }
 
@@ -475,6 +478,7 @@ internal static class VisionSystem
         var messages = new List<Outgoing>();
         ExplorationSystem.AddRoleExp(data, messages, before, after);
         ProgressionSystem.AddStacks(messages, before, after, RewardReason);
+        messages.Add(ProgressionSystem.Popup(rewards)); // E-145: without it nothing tells the player
         return new Outcome(after, $"{advId} {level}: first-clear reward {drop}: {string.Join(", ", rewards.Select(r => $"{r.ItemId} x{r.Amount}"))}", messages);
     }
 

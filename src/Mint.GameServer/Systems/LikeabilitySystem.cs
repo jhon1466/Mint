@@ -33,7 +33,7 @@ internal static class LikeabilitySystem
     internal static IReadOnlyList<LikeabilityRole> Roles(GameDataManager data, PlayerProfile player)
     {
         var saved = State(player).Roles ?? [];
-        return [.. (player.Characters ?? []).Select(c => data.Likeability.Roles.GetValueOrDefault(c.CharacterId)).OfType<AffinityRole>()
+        return [.. (player.Characters ?? []).Select(c => data.Likeability.RoleOf(c.CharacterId)).OfType<AffinityRole>().DistinctBy(r => r.Id)
             .Select(r => saved.FirstOrDefault(s => Same(s.RoleId, r.Id)) ?? new LikeabilityRole(r.Id, 0, r.FirstLevel))];
     }
 

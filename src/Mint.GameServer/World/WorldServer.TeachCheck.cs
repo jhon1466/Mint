@@ -68,7 +68,7 @@ public sealed partial class WorldServer
                 var lent = QuestSystem.Trial(data, options.GetPlayerProfile()!)!.Characters;
                 var team = lent.Select(c => c.CharacterId).ToList();
                 Expect(session.FormationPawns.Select(p => p.CharacterId).SequenceEqual(team), $"team {string.Join(",", session.FormationPawns.Select(p => p.CharacterId))} instead of {string.Join(",", team)}");
-                Expect(session.Gauges.Count == team.Count(id => data.Gauges.Of(id) is not null), $"{session.Gauges.Count} gauges");
+                Expect(session.Gauges.Count == team.Count(id => data.Gauges.Of(id) is not null || Gauge.Silent.Contains(id)), $"{session.Gauges.Count} gauges");
                 foreach (var who in lent)
                     foreach (var skill in data.CharacterAbilities.GetValueOrDefault(who.CharacterId) ?? [])
                         Expect(who.Skills is null || who.Skills.TryGetValue(skill.SkillId, out int level) && options.GetCharacterAbilityLevel(who.CharacterId, skill.SkillId) == level, $"{who.CharacterId}: level of {skill.SkillId}");

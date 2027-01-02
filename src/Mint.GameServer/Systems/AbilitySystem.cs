@@ -229,6 +229,11 @@ internal static class AbilitySystem
         public HashSet<string> Lesson { get; } = new(StringComparer.OrdinalIgnoreCase);
         /// <summary>Effects that the quests in progress keep on this character.</summary>
         public HashSet<string> Story { get; } = new(StringComparer.OrdinalIgnoreCase);
+        /// <summary>Effects that it is born with (awakenings, passives, weapon, modules), and the stars of the weapon that gave their figures.</summary>
+        public HashSet<string> Born { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public int BornStars { get; set; }
+        /// <summary>Times that each periodic effect has acted since it began.</summary>
+        public Dictionary<string, (float Since, int Count)> Turns { get; } = new(StringComparer.OrdinalIgnoreCase);
         public float EnergyHelp => Helps.Where(h => h.Value.Energy != 0 && BuffOf(h.Key) is not null).Sum(h => h.Value.Energy);
         /// <summary>Part of its rest that a skill keeps.</summary>
         public float RestPart => 1 - Math.Min(100, Helps.Where(h => h.Value.Cooldown != 0 && BuffOf(h.Key) is not null).Sum(h => h.Value.Cooldown)) / 100;

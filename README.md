@@ -51,6 +51,20 @@ Servidor privado de **NTE: Neverness To Everness** para jugar en solitario en tu
 
 ---
 
+## Qué puedes hacer
+
+- **Jugar la historia** desde el prólogo, con sus cinemáticas, personajes prestados y cambios de mapa, además de misiones secundarias y de personajes. Hay 233 misiones con todos sus pasos programados.
+- **Usar 29 personajes**, con hasta 6 equipos, despertares, armas, módulos, trajes y vínculos con regalos.
+- **Explorar la ciudad**: torres y cabinas para viajar, cofres, objetos del mapa, anomalías y jefes del mundo.
+- **Conducir**: compra coches y motos, llámalos en la calle, repáralos y participa en carreras.
+- **Vivir en la ciudad**: compra una casa, pon muebles e invita a personajes. También hay feria, tiendas y nivel de magnate.
+- **Conseguir recompensas**: sorteos, correo, logros, tareas diarias, guía y pase gratuito.
+- **Ir a tu ritmo**: empieza de cero o usa GM Tools para darte personajes, objetos y niveles.
+
+Todo se guarda en tu PC. Algunas partes aún tienen fallos: en [Estado](#estado) está lo que ya se ha visto funcionar y lo que no.
+
+---
+
 ## Instalación recomendada: Mint GM Tools
 
 No hace falta instalar .NET, Rust ni Node, ni compilar nada.
@@ -87,6 +101,9 @@ Mint **no modifica archivos del juego**. Mientras está encendido añade unas l�
 - **Servidor**: instala, actualiza, enciende y apaga Mint, abre el juego y muestra los registros. Antes de actualizar copia las cuentas.
 - **Dar y mejorar**: personajes, armas, objetos, trajes y vehículos, con buscador e iconos. Si estás jugando, llega al momento.
 - **Progreso**: nivel de cuenta, nivel, ruptura y despertar de personajes, y teletransportes.
+- **Equipos y builds**: monta una build completa, organiza equipos, reparte armas y módulos, y calcula los materiales que te faltan.
+- **Vínculos y clasificación**: consulta la relación con cada personaje y haz tu propia lista.
+- **Idiomas**: español, inglés, chino, japonés y coreano. El servidor y GM Tools se actualizan solos.
 - **Cuentas**: inventario, misiones atascadas y borrado de cuentas con copia de seguridad.
 
 ---
@@ -104,29 +121,45 @@ Mint **no modifica archivos del juego**. Mientras está encendido añade unas l�
 
 ## Estado
 
+Mint cambia casi a diario. Cada versión pasa 26 grupos de pruebas automáticas antes de publicarse.
+
 ### Visto en el juego
 
-- [x] Entrada al mundo y movimiento
-- [x] Equipo de 4 y cambio de personaje con las teclas 1-4
-- [x] Prólogo y primeras misiones de la historia
-- [x] Combate básico y recarga de habilidades
+- [x] Entrada al mundo, movimiento y cambio de personaje con las teclas 1-4
+- [x] Prólogo, primeros capítulos de la historia y cambios de mapa
+- [x] Combate, recarga de habilidades y definitivas
+- [x] Formación con varios equipos, y elegir o cambiar despertares
+- [x] Sorteos y su tablero
+- [x] Viajes desde el mapa a torres y cabinas
+- [x] Cofres con guardianes y anomalías con premio
+- [x] Jefe del mundo: la ballena, con su recompensa
+- [x] Motos y coches: llamarlos y conducirlos
+- [x] Feria de Pukaland: casa encantada, tiro y carrusel
+- [x] Regalos a personajes, modo selfi y dron
+- [x] GM Tools: dar objetos que cuentan como ganados jugando
 
-### Programado, falta confirmarlo en el juego
+### Programado, falta confirmarlo del todo en el juego
 
+- [ ] Casas: muebles, confort, invitados y sus acciones; acuario
 - [ ] Mejoras de personajes, armas y módulos
-- [ ] Sorteos, tiendas, correo, logros, diarias, guía y pase gratuito
-- [ ] Vehículos, taxi, pedidos y carreras
-- [ ] Casas, acuario, pesca y tienda propia
-- [ ] Mazmorras, jefes semanales y abismo
+- [ ] Tiendas, correo, logros, diarias, guía y pase gratuito
+- [ ] Carreras, taxi, pedidos, reparaciones y garaje
+- [ ] Magnate, tienda propia y pesca
+- [ ] Mazmorras, jefes semanales, abismo y los demás jefes del mundo
+- [ ] Resto de atracciones de Pukaland y máquina de garra
 - [ ] Lecciones de personajes y eventos por tiempo limitado
 
 ### Todavía no funciona
 
-- [ ] Torre final, dominios de anomalías, adivinación, robo del banco, voleibol y subastas
+- [ ] Torre final, adivinación, robo del banco, voleibol y subastas
 - [ ] Muchos minijuegos de ciudad y eventos de temporada
-- [ ] Algunos enemigos salen invisibles y hay misiones que pueden atascarse
+- [ ] Algunas habilidades propias de 10 personajes, como el disparo apuntado de Nanally
+- [ ] Exponer vehículos en casa
+- [ ] Algunos enemigos pueden salir invisibles y hay misiones que pueden atascarse
 - [ ] Multijugador: Mint es para una sola persona
 - [ ] Compras con dinero real y pase de pago: no se van a añadir
+
+¿Encontraste un fallo? Cuéntalo en [Discord](https://discord.gg/sfPVdxpv98): muchos de los arreglos salen de lo que reportan los jugadores.
 
 ---
 

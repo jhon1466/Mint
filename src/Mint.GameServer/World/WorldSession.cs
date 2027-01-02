@@ -87,6 +87,9 @@ internal sealed class WorldSession
     public HashSet<string> TakenStones { get; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>Actor channel and NetGUID of the selfie drone, from Server_ChangeToDrone to Server_RestoreFromDrone.</summary>
     public (int Channel, ulong ActorGuid)? Drone { get; set; }
+    /// <summary>The free camera of the decoration screen: Server_ChangeToSpectator opens it and, while it is there, closes it.</summary>
+    public (int Channel, ulong ActorGuid)? Spectator { get; set; }
+    public bool CameraLeft { get; set; }
 
     /// <summary>Lesson that this connection is following.</summary>
     public TeachSystem.Run? Watched { get; set; }
@@ -114,10 +117,8 @@ internal sealed class WorldSession
     public (ulong Pawn, IReadOnlyList<string> Effects, bool Armed) ParkLent { get; set; } = (0, [], false);
     public byte[]? ParkToken { get; set; }
     public SemaphoreSlim ParkGate { get; } = new(1, 1);
-    /// <summary>Characters that live in the house where the player is: house, character and channel.</summary>
-    public Dictionary<string, (string Room, int Index, int Channel)> Guests { get; } = new(StringComparer.OrdinalIgnoreCase);
-    public string GuestRoom { get; set; } = "";
-    public SemaphoreSlim GuestGate { get; } = new(1, 1);
+    /// <summary>Character that holds the water gun or the spray of a house, and the effect that gave it.</summary>
+    public (ulong Pawn, string Effect)? RoomTool { get; set; }
     /// <summary>Vehicle that the player drives.</summary>
     public string? Vehicle { get; set; }
     /// <summary>Round of the store run by hand.</summary>
@@ -315,7 +316,12 @@ internal sealed class WorldSession
     public ConcurrentDictionary<ulong, (ulong Attributes, ulong AbilitySystem, ulong CharacterAttributes)> PawnSubobjects { get; } = new();
     /// <summary>Own gauge of each pawn, by its object (F-266).</summary>
     public ConcurrentDictionary<ulong, (ulong Pawn, Gauge Gauge)> Gauges { get; } = new();
+    /// <summary>Who has taken part in a blow, as the client names it: the characters by their number and the enemies by their key.</summary>
+    internal ConcurrentDictionary<string, CombatSystem.NetCharacter> Fighters { get; } = new();
     /// <summary>Until when, in seconds of the fight clock, the team is fighting.</summary>
+    /// <summary>Whether the effects were told that there is a fight, and who was playing then.</summary>
+    public bool InFight { get; set; }
+    public ulong ReactedPawn { get; set; }
     public double FightUntil { get; set; } = double.MinValue;
     /// <summary>One sender of gauges at a time: the last value sent has to be the newest.</summary>
     public SemaphoreSlim GaugeGate { get; } = new(1, 1);
